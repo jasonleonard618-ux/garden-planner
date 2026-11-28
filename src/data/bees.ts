@@ -15,6 +15,12 @@ export const BEE_SRC = {
   ncsu: { label: "NC State Extension: How to become a beekeeper in North Carolina (rev. 2025)", href: "https://content.ces.ncsu.edu/how-to-become-a-beekeeper-in-north-carolina" },
   ugaBees: { label: "UGA CAES: A beginner's guide to successful beekeeping (2026)", href: "https://fieldreport.caes.uga.edu/beginners-guide-to-beekeeping/" },
   mu: { label: "MU Extension G7600: Beekeeping tips for beginners", href: "https://extension.missouri.edu/publications/g7600" },
+  nyBees: { label: "NY Agriculture and Markets: Honey bee health and beekeeper registration", href: "https://agriculture.ny.gov/plant-industry/honey-bee-health" },
+  nyForm: { label: "NY Agriculture and Markets: Beekeeper registration form PI-136 (10/25)", href: "https://agriculture.ny.gov/system/files/documents/2025/10/pi-136andpi-136a_beekeeperregistration_1.pdf" },
+  maFaq: { label: "Mass. Dept. of Agricultural Resources (MDAR): Honey bee FAQ", href: "https://www.mass.gov/info-details/honey-bee-faq" },
+  maReg: { label: "MDAR: Apiary and colony registration form", href: "https://www.mass.gov/forms/apiary-and-colony-registration-form" },
+  maProgram: { label: "MDAR: Apiary Program (honey bees)", href: "https://www.mass.gov/apiary-program-honey-bees" },
+  riLaw: { label: "Rhode Island General Laws § 4-12-12: Registration of apiaries", href: "https://webserver.rilegislature.gov/Statutes/TITLE4/4-12/4-12-12.htm" },
 } as const;
 export type BeeSrc = keyof typeof BEE_SRC | "practical";
 
@@ -86,6 +92,25 @@ export const CT_HELP: { text: string; src: BeeSrc }[] = [
   { text: "Clubs named by CAES: Connecticut Beekeepers Association, Backyard Beekeepers Association, Eastern Connecticut Beekeepers Association.", src: "caes09" },
   { text: "CAES suggests asking your insurer whether bee stings are covered.", src: "caesSite" },
 ];
+/** State registration rules, by two-letter code. A state without an entry gets the general advice. */
+export const STATE_BEE_RULES: Record<string, { name: string; rules: { text: string; src: BeeSrc }[] }> = {
+  CT: { name: "Connecticut", rules: CT_RULES },
+  NY: { name: "New York", rules: [
+    { text: "Since December 23, 2021, every beekeeper in New York must register with the Department of Agriculture and Markets and renew every year.", src: "nyBees" },
+    { text: "Registration is online with an NY.gov account, or on paper form PI-136 by email or mail. It asks for each yard's location and number of colonies.", src: "nyForm" },
+    { text: "The form also lets you join your county's swarm catcher list, if you want to.", src: "nyForm" },
+  ] },
+  MA: { name: "Massachusetts", rules: [
+    { text: "No state permit is needed, and no state law permits or forbids beekeeping. Your town or city may have its own rules, so ask the Board of Health or town offices.", src: "maFaq" },
+    { text: "Registering your apiary is voluntary but highly recommended. The main benefit is direct notice of bee health threats near you.", src: "maReg" },
+    { text: "The state Apiary Program will inspect on request; give at least 30 days' notice when you can. It notifies registered beekeepers within 5 to 6 miles of a confirmed American foulbrood case.", src: "maProgram" },
+  ] },
+  RI: { name: "Rhode Island", rules: [
+    { text: "Every apiary must be registered with the Director of Environmental Management (RIDEM) each year, no later than March 1, with the location and number of colonies.", src: "riLaw" },
+    { text: "If you sell or give away bees or colonies, tell the Director in writing within 30 days, with the new owner's name and address.", src: "riLaw" },
+  ] },
+};
+
 export const TOWN_QUESTIONS = ["Are honey bees allowed in my zone?", "Is there a limit on the number of hives?", "Are there setbacks from lot lines or streets?", "Do I need a permit?", "Does an HOA or deed rule apply?"];
 
 export type GearLine = { item: string; note: string; per: "hive" | "shared" | "site"; qtyPerHive?: number; src: BeeSrc };
