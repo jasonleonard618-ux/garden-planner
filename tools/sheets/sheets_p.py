@@ -10,29 +10,48 @@ import model as M
 
 CEDAR = '#F6F1E8'
 CALL811 = src('<a href="https://call811.com">call811.com</a>')
-UGA = src('<a href="https://extension.uga.edu/publications/detail.html?number=C1027-9">UGA Extension C1027-9</a>')
+UGA_LINK = '<a href="https://extension.uga.edu/publications/detail.html?number=C1027-9">UGA Extension C1027-9</a>'
+UGA = src(UGA_LINK)
 
 
 def ft(x): return fmt_ft(x)
 
 
+DRAWN_HERE = ['A-101', 'B-201', 'F-100', 'F-201']       # sheets this generator draws to the garden
+TITLES = {'G-001': 'Cover, site plan', 'A-101': 'Garden layout', 'B-201': 'Bed framing, cut list', 'F-100': 'Fence layout, posts',
+          'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame'}
+
+
+def issued_sheets(g):
+    """Audit 5.17: the set is exactly the sheets that go out. The drawn-to-garden sheets, plus the standard detail
+    sheets this garden's picks call for (bed level, fence level, gate details for Excellent, drip if chosen).
+    A garden file can list them itself in "issued"."""
+    if g.get('issued'):
+        return list(g['issued'])
+    # The bid prices every other level as an alternate, so its standard sheet goes out too (a bidder can't price
+    # an alternate without its sheet). Gate details (F-501) go with the Excellent fence, picked or alternate.
+    out = ['A-101'] + [v['sheet'] for v in M.BED_TIERS.values()] + ['B-201', 'F-100'] + [v['sheet'] for v in M.FENCE_TIERS.values()] + ['F-201', 'F-501']
+    if g.get('drip'): out.append('D-101')
+    return out
+
+
+def sheet_title(no):
+    for k, v in M.BED_TIERS.items():
+        if v['sheet'] == no: return f'Bed, {v["name"].lower()}'
+    for k, v in M.FENCE_TIERS.items():
+        if v['sheet'] == no: return f'Fence, {v["name"].lower()}'
+    return TITLES.get(no, no)
+
+
 def sheet_index(g):
-    bt = M.BED_TIERS[g['bed']['tier']]; flt = M.FENCE_TIERS[g['fence']['tier']]
-    rows = [('G-001', 'Cover, site plan'), ('A-101', 'Garden layout ●'), (bt['sheet'], f'Bed, {bt["name"].lower()}'),
-            ('B-201', 'Bed framing, cut list ●'), ('F-100', 'Fence layout, posts ●'), (flt['sheet'], f'Fence, {flt["name"].lower()}'),
-            ('F-201', 'Fence cut list ●'), ('F-501', 'Gate details')]
-    if g.get('drip'): rows.append(('D-101', 'Drip'))
+    rows = [(no, sheet_title(no) + (' ●' if no in DRAWN_HERE else '')) for no in issued_sheets(g)]
     rows.append(('●', 'Drawn to this garden'))
     return rows
 
 
 def tb(g, no, title, level):
-    t = titleblock(no, title, level, sheet_index(g))
-    t = t.replace('<div style="font-size: 13px; font-weight: 600">Example yard</div><div>[OWNER\'S ADDRESS]</div>',
-                  f'<div style="font-size: 13px; font-weight: 600">{esc(g["project"])}</div><div>{esc(g["address"])}</div>')
-    t = t.replace('11/26/2026', esc(g['date'])).replace('0 · Issued for review', esc(g['rev']))
-    t = t.replace('Light &amp; Loam', 'Hortara')  # storyboard placeholder name (title + DRAWN)
-    return t
+    b = M.R['brand']
+    return titleblock(no, title, level, sheet_index(g), g['project'], g['address'], g['issued_date'], f'{g["rev_no"]} · Issued {g["issued_date"]}', b)
 
 
 def general_notes():
@@ -175,6 +194,7 @@ def sheet_A101(g, bt, ft_):
         'Set corner A, then B, C and D from the dimensions. Pull string lines just outside the posts.',
         (f'Check square: diagonals A–C and B–D both {ft(diag[0])}. Adjust until they match within 1/2".' if diag and abs(diag[0] - diag[1]) < 0.5 else 'Check each corner with a 3-4-5 triangle.') + ' ' + pc(),
         'Mark posts from F-100. Mark beds from the schedule below, corner nearest A first.',
+        f'Gate starts on the {gg["side"]["name"].lower()} side; move it to suit your yard.',
         f'Build beds per {bt["sheet"]} and B-201; fence per F-100, {ft_["lay"] and M.FENCE_TIERS[g["fence"]["tier"]]["sheet"]} and F-201.',
     ]
     rows = [[f'<b>{b["n"]}</b>', f'{ft(b["w"])} × {ft(b["l"])}', f'{ft(b["x"])} E, {ft(b["y"])} N', f'{round(M.bed_cuft(b["n"]))}'] for b in sorted(g['beds'], key=lambda b: b['n'])]
@@ -187,7 +207,7 @@ def sheet_A101(g, bt, ft_):
     kn = keynotes([
         (1, f'Fence line, {M.FENCE_TIERS[g["fence"]["tier"]]["name"].lower()} level. Posts and bays on F-100.'),
         (2, 'Corner post. All posts tagged on F-100.'),
-        (3, f'1\'-0" apron outside the fence. {UGA}'),
+        (3, f'{ft(M.R["fenceTiers"][g["fence"]["tier"]]["apronIn"])} apron outside the fence. Fence height and apron follow {UGA_LINK}.'),
         (4, f'{ft(g["fence"]["gate_clear_in"])} gate, swings in. See F-501.'),
         (5, f'Raised bed, {bt["name"].lower()} level. See {bt["sheet"]}, cut list on B-201.'),
     ])
@@ -375,25 +395,9 @@ def sheet_B201(g, bt, bk):
         ('Order', table(['Material', 'Stock', 'Qty', 'Footage'], order_rows(bk['packs']), ['46%', '18%', '14%', '22%'])),
         ('Also order', table(['Item', 'Qty', 'Note'], [[esc(a), f'{q} {u}', esc(nt)] for a, q, u, nt in bk['other']], ['40%', '22%', '38%'])),
         ('Notes', numbered(notes)),
-        ('Compared with the generic list', generic_bed_compare(g, bk)),
     ])
     lvl = f'Beds · {t["name"]} ({round(h)}" tall{", seat cap" if cap else ""})'
     return page('B-201 Bed framing and cut list', sheet_frame(''.join(svg), html, tb(g, 'B-201', 'Bed framing, cut list', lvl)))
-
-
-def generic_bed_compare(g, bk):
-    """What the app's generic per-bed math (src/lib/build.ts bedLines) asks for, beside the packed plan."""
-    n = bk['n']; t = M.BED_TIERS[g['bed']['tier']]; h = bk['h']
-    plen = h + M.R['bed']['postIntoSoil']['value']; per8 = int((96 + M.KERF) // (plen + M.KERF))
-    gen_posts = math.ceil(4 * n * plen / 96)
-    pk = bk['packs']['4x4']
-    li = [f'4×4 posts: the app divides total length and asks for {gen_posts} × 8 ft. An 8 ft board only yields {per8} posts of {ft(plen)}, '
-          f'so {gen_posts} boards give {gen_posts * per8} of the {4 * n} needed. This plan: {stock_txt(pk)}.']
-    if t['cap']:
-        li.append(f'Seat cap: the long cap piece is {ft(max(ln for tg, m, d, ln, q, nt in bk["parts"] if tg == "C1"))}, longer than an 8 ft board, but B-103 and the app list 8 ft 2×6. This plan: {stock_txt(bk["packs"]["2x6"])}.')
-    pk10 = bk['packs']['2x10']
-    li.append(f'2×10: the app lists {3 * t["courses"] * n} × 8 ft. This plan: {stock_txt(pk10)}, {pk10["feet"]} ft either way, fewer cuts.')
-    return numbered(li)
 
 
 def tagmark(v, x, y, tg, dx, dy):
@@ -513,6 +517,7 @@ def sheet_F100(g, ft_, gg):
         f'Bottom of concrete at frost depth ({M.FOOTING["minDepth"]["value"]:g}" min) over {M.FOOTING["gravelBelow"]:g}" of gravel; post bottom {M.FOOTING["postIntoGravel"]:g}" into the gravel; concrete crowned 1 1/2" above grade. See detail 6 on this sheet (same as ' + tier['sheet'] + ' detail 6).',
         'Pergola beam (elevations): joints centred on posts and staggered between the two faces. ' + pc(),
         'Elevations are drawn as seen from outside the garden, left to right.',
+        f'Fence height and apron follow {UGA_LINK}.',
     ]
     # A2 (12/1): both redline questions are answered (corner beams approved, cloth on every bay and the gate), so the block is gone.
     sched = sched.removesuffix('</div>') + '<div style="font-size: 10.5px; line-height: 1.42">' + sec(*general_notes()) + '</div></div>'

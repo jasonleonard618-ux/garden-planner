@@ -1,8 +1,6 @@
 {
  "project": "Sample garden",
- "address": "[OWNER'S ADDRESS], Connecticut",
- "date": "11/30/2026",
- "rev": "B \u00b7 Jason's notes 11/29",
+ "address": "48 Sample Lane, Meriden, CT 06451",
  "outline_ft": [
   [
    0,
@@ -79,5 +77,6 @@
  "frost_in": 42,
  "frost_note": "42 in per the Connecticut State Building Code (Table R301.2). Your town can ask for deeper.",
  "drip": true,
- "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29."
+ "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29.",
+ "address_note": "Made-up address for the sample (audit 5.4). The app fills the real one from the saved garden at export."
 }

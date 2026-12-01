@@ -31,16 +31,18 @@ renderVals() {{ return {{}}; }}
 </html>
 '''
 
-def titleblock(sheet_no, sheet_title, tier_line, sheets_list):
+def titleblock(sheet_no, sheet_title, tier_line, sheets_list, project, address, issued, rev, brand):
+    """brand: rules.json "brand" (src/brand.ts), the one brand setting (audit 5.9). rev/issued: filled at export (5.1)."""
     rows=''.join(f'<div style="display: flex; justify-content: space-between; gap: 6px"><span>{esc(a)}</span><span style="color: {GREY}">{esc(b)}</span></div>' for a,b in sheets_list)
+    B=lambda k: esc(brand[k])
     return f'''<aside style="position: absolute; left: 1556px; top: 16px; width: 228px; bottom: 16px; border-left: 2px solid {INK}; display: grid; grid-template-rows: auto auto auto 1fr auto auto auto; font-family: {SANS}; color: {INK}; font-size: 10.5px; line-height: 1.4">
-<div style="padding: 14px 14px 12px; border-bottom: 1px solid {INK}"><div style="font-family: {SERIF}; font-size: 30px; line-height: 1">Light &amp; Loam</div><div style="font-size: 9.5px; letter-spacing: 0.08em; color: {GREY}; margin-top: 4px">GARDEN PLANNER · PLANNING SET</div></div>
-<div style="padding: 10px 14px; border-bottom: 1px solid {INK}"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">PROJECT</div><div style="font-size: 13px; font-weight: 600">Example yard</div><div>[OWNER'S ADDRESS]</div></div>
+<div style="padding: 14px 14px 12px; border-bottom: 1px solid {INK}"><div style="font-family: {SERIF}; font-size: 30px; line-height: 1">{B('name')}</div><div style="font-size: 9.5px; letter-spacing: 0.08em; color: {GREY}; margin-top: 4px">{B('product').upper()} · {B('setLabel').upper()}</div></div>
+<div style="padding: 10px 14px; border-bottom: 1px solid {INK}"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">PROJECT</div><div style="font-size: 13px; font-weight: 600">{esc(project)}</div><div>{esc(address)}</div></div>
 <div style="padding: 10px 14px; border-bottom: 1px solid {INK}"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">LEVEL</div><div style="font-size: 13px; font-weight: 600">{esc(tier_line)}</div></div>
 <div style="padding: 10px 14px; border-bottom: 1px solid {INK}; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}; margin-bottom: 2px">SHEET INDEX</div>{rows}</div>
-<div style="padding: 10px 14px; border-bottom: 1px solid {INK}; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px"><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">DATE</div>11/26/2026</div><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">REV</div>0 · Issued for review</div><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">PRINT</div>24 × 36 (ARCH D)</div><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">DRAWN</div>Light &amp; Loam</div></div>
+<div style="padding: 10px 14px; border-bottom: 1px solid {INK}; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px"><div style="grid-column: 1 / -1"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">REV</div>{esc(rev)}</div><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">PRINT</div>24 × 36 (ARCH D)</div><div><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">DRAWN</div>{B('name')}</div></div>
 <div style="padding: 10px 14px; border-bottom: 1px solid {INK}; font-size: 9.5px; color: {RED}; font-weight: 600; letter-spacing: 0.04em">PLANNING DRAWING · NOT FOR PERMIT. VERIFY LOCAL CODE, HOA RULES AND UTILITIES (CALL 811) BEFORE BUILDING.</div>
-<div style="padding: 10px 14px 14px"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">SHEET</div><div style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em">{esc(sheet_title.upper())}</div><div style="font-size: 54px; font-weight: 600; line-height: 1.05; letter-spacing: -0.01em">{esc(sheet_no)}</div></div>
+<div style="padding: 10px 14px 14px"><div style="font-size: 9px; letter-spacing: 0.08em; color: {GREY}">SHEET</div><div style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em">{esc(sheet_title.upper())}</div><div style="font-size: 54px; font-weight: 600; line-height: 1.05; margin-top: 6px; letter-spacing: -0.01em">{esc(sheet_no)}</div></div>
 </aside>'''
 
 def notes_col(x,y,w,blocks):

@@ -20,11 +20,15 @@ import sheets_p, bid, check
 sheets_p.build(garden, out)
 bid.build(garden, out)
 problems = check.run(garden, out)
+names = ['CD-A-101', 'CD-B-201', 'CD-F-100', 'CD-F-201']
+lab = subprocess.run(['node', os.path.join(HERE, 'check_labels.js'), out, *names, 'BID-01', 'BID-02', 'BID-03'], capture_output=True, text=True)
+if lab.returncode not in (0, 1): problems.append('S-LABELS check could not run: ' + lab.stderr.strip()[-300:])
+problems += [l for l in lab.stdout.splitlines() if l.strip()]
 for p in problems: print('CHECK FAILED:', p)
 print(f'sheets and bid written to {out}' + ('' if problems else '; numbers match the takeoff'))
+slug = check.M.R['brand']['name'].lower().replace(' ', '-')
 if '--render' in sys.argv:
-    names = ['CD-A-101', 'CD-B-201', 'CD-F-100', 'CD-F-201']
     subprocess.run(['node', os.path.join(HERE, 'render.js'), out, *names], check=True)
-    subprocess.run(['node', os.path.join(HERE, 'render_pdf.js'), out, os.path.join(out, 'hortara-sample-garden-sheets.pdf'), *names], check=True)
-    subprocess.run(['node', os.path.join(HERE, 'render_bid.js'), out, os.path.join(out, 'hortara-sample-bid-form.pdf')], check=True)
+    subprocess.run(['node', os.path.join(HERE, 'render_pdf.js'), out, os.path.join(out, f'{slug}-garden-sheets.pdf'), *names], check=True)
+    subprocess.run(['node', os.path.join(HERE, 'render_bid.js'), out, os.path.join(out, f'{slug}-bid-form.pdf')], check=True)
 sys.exit(1 if problems else 0)

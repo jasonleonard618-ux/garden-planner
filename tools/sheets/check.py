@@ -31,7 +31,32 @@ def run(garden, out):
     for n in M.GENERAL_NOTES:
         for k in ('CD-A-101', 'CD-B-201', 'CD-F-100', 'CD-F-201', 'BID-01'):
             expect.append((k, n['text'].removeprefix(n['title'] + '. ')[:60], f'general note {n["id"]} (A3)'))
-    return [f'{k}: {why}: "{v}" not found' for k, v, why in expect if v not in T[k]]
+    brand = M.R['brand']['name']
+    for k in T: expect.append((k, brand, 'brand name from src/brand.ts (5.9)'))
+    bad = [f'{k}: {why}: "{v}" not found' for k, v, why in expect if v not in T[k]]
+    bad += [f'{k}: old name or placeholder "{x}" still printed' for k in T for x in ('Light & Loam', "Jason's notes", "[OWNER'S ADDRESS]") if x in T[k]]
+    return bad + s_index(g, out)
+
+
+SHEET_NO = re.compile(r'\b([ABDEFGHL]-\d{3})\b')
+
+
+def s_index(g, out):
+    """S-INDEX (audit 5.17): every sheet's index lists exactly the issued sheets, the bid lists the same, and
+    no sheet or bid page points to a sheet that isn't issued."""
+    import sheets_p as S
+    issued = S.issued_sheets(g); bad = []
+    for k in ['CD-' + n for n in S.DRAWN_HERE] + ['BID-01', 'BID-02', 'BID-03']:
+        raw = open(os.path.join(out, k + '.dc.html')).read()
+        if k.startswith('CD-'):
+            idx = re.search(r'SHEET INDEX</div>(.*?)</div>\s*<div style="padding', raw, re.S)
+            listed = SHEET_NO.findall(idx.group(1)) if idx else []
+            if listed != issued: bad.append(f'S-INDEX {k}: index lists {listed}, issued set is {issued}')
+        for ref in sorted(set(SHEET_NO.findall(text(os.path.join(out, k + '.dc.html'))))):
+            if ref not in issued: bad.append(f'S-INDEX {k}: refers to {ref}, which is not in the issued set')
+    sheets_row = re.search(r'Sheets (.*?) Scope', text(os.path.join(out, 'BID-01.dc.html')))
+    if not sheets_row or SHEET_NO.findall(sheets_row.group(1)) != issued: bad.append('S-INDEX BID-01: sheet list differs from the issued set')
+    return bad
 
 
 if __name__ == '__main__':

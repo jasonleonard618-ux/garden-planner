@@ -24,13 +24,13 @@ def ftin(x):
 
 def head(g, n, total, title):
     return f'''<header style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid {INK}; padding-bottom: 10px">
-<div><div style="font-family: {SERIF}; font-size: 28px; line-height: 1">Hortara</div><div style="font-size: 9px; letter-spacing: 0.1em; color: {GREY}; margin-top: 4px">BID FORM · {esc(title.upper())}</div></div>
-<div style="text-align: right; font-size: 10px; line-height: 1.45"><div style="font-weight: 600; font-size: 12px">{esc(g["project"])}</div><div>{esc(g["address"])}</div><div style="color: {GREY}">Plan set {esc(g["date"])} · Rev {esc(g["rev"].split(" ")[0])} · Page {n} of {total}</div></div>
+<div><div style="font-family: {SERIF}; font-size: 28px; line-height: 1">{esc(M.R["brand"]["name"])}</div><div style="font-size: 9px; letter-spacing: 0.1em; color: {GREY}; margin-top: 4px">BID FORM · {esc(title.upper())}</div></div>
+<div style="text-align: right; font-size: 10px; line-height: 1.45"><div style="font-weight: 600; font-size: 12px">{esc(g["project"])}</div><div>{esc(g["address"])}</div><div style="color: {GREY}">Plan set Rev {g["rev_no"]} · Issued {esc(g["issued_date"])} · Page {n} of {total}</div></div>
 </header>'''
 
 
 def foot():
-    return f'<footer style="margin-top: auto; border-top: 1px solid {RULE}; padding-top: 6px; font-size: 8.5px; color: {GREY}; display: flex; justify-content: space-between"><span>Planning drawings, not for permit. Quantities are for pricing and comparison; bidder verifies in the field.</span><span>Hortara · garden planner</span></footer>'
+    return f'<footer style="margin-top: auto; border-top: 1px solid {RULE}; padding-top: 6px; font-size: 8.5px; color: {GREY}; display: flex; justify-content: space-between"><span>Planning drawings, not for permit. Quantities are for pricing and comparison; bidder verifies in the field.</span><span>{esc(M.R["brand"]["name"])} · {esc(M.R["brand"]["product"].lower())}</span></footer>'
 
 
 def blank(w='100%'): return f'<span style="display: inline-block; width: {w}; border-bottom: 1px solid {INK}; height: 15px"></span>'
@@ -65,6 +65,8 @@ def pages(g):
     n = len(g['beds']); b = g['bed']; size = f'{b["w_ft"]}\'-0" × {b["l_ft"]}\'-0"'
     lay = ft_['lay']; perim = lay['perim'] / 12; gate = g['fence']['gate_clear_in']
     def soil(tier): return M.bed_soil(g, tier)
+    def fence_scope(lf, perim_ft):   # audit 4.8: one wording everywhere
+        return f'{lf:.0f} lin ft of fence plus one {ftin(gate)} gate ({perim_ft:.0f} ft perimeter)'
     def soil_txt(tier): return ' and '.join(f'{p["order_yd"]:g} cu yd {p["key"]}' for p in soil(tier)['parts'])
     alt = {t: M.alt_fence_qty(g, t) for t in M.FENCE_TIERS}
     bed_pick, fence_pick = b['tier'], g['fence']['tier']
@@ -72,9 +74,9 @@ def pages(g):
 
     # ---------- page 1: project, bidder, instructions
     proj_rows = [('Project', esc(g['project'])), ('Address', esc(g['address'])), ('Owner', blank('70%')),
-                 ('Plan set', f'{esc(g["date"])}, Rev {esc(g["rev"])}'),
+                 ('Plan set', f'Rev {g["rev_no"]}, issued {esc(g["issued_date"])}'),
                  ('Sheets', esc(', '.join(f'{a}' for a, _ in index))),
-                 ('Scope', f'{n} raised beds {size}; critter fence {perim:.0f} lin ft with a {ftin(gate)} gate' + ('; drip irrigation' if g.get('drip') else '')),
+                 ('Scope', f'{n} raised beds {size}; critter fence, {fence_scope(ft_["fence_lf"] / 12, perim)}' + ('; drip irrigation' if g.get('drip') else '')),
                  ('Bids due', blank('50%')), ('Return to', blank('70%'))]
     bidder = ['Company', 'Contact name', 'Phone', 'Email', 'Mailing address', 'CT home improvement contractor reg. no.', 'Insurance carrier (liability / workers\' comp)']
     instr = [
@@ -106,13 +108,13 @@ def pages(g):
                   'better': f'4 ft welded wire, 18" floppy top, 2 ft apron, T-posts, {ftin(gate)} gate kit',
                   'best': '8 ft deer fence on 4×4 PT posts, 1" mesh on the bottom 2 ft, apron, 8 ft gate',
                   'excellent': 'Cedar-framed cattle-panel bays, kickboard, deer wires to 8 ft, doubled 2×8 pergola beam with rafter tails, cedar gate with header and hardware, '
-                               f'{M.R["rabbitCloth"]["heightIn"]["value"]}" tall {M.R["rabbitCloth"]["mesh"]["value"].split(",")[0]} continuous around the whole perimeter including the gate'
+                               f'{M.R["rabbitCloth"]["heightIn"]["value"]}" tall galvanized hardware cloth, {M.R["rabbitCloth"]["mesh"]["value"].split(" in")[0]}" mesh, continuous around the whole perimeter including the gate'
                                + (f' ({M.count("hw-cloth-2x50")} rolls)' if fence_pick == 'excellent' else '')}
     def bed_sheets(t): return f'A-101, {M.BED_TIERS[t]["sheet"]}' + (', B-201' if t == bed_pick else '')
     def fence_sheets(t): return ('A-101, F-100, ' if t == fence_pick else 'A-101, ') + M.FENCE_TIERS[t]['sheet'] + (', F-201, F-501' if t == fence_pick and t == 'excellent' else (', F-501' if t == 'excellent' else ''))
     def fence_q(t):
-        if t == fence_pick: return f'{ft_["fence_lf"] / 12:.0f} lin ft + gate, {len(lay["posts"])} posts' + (f' at {ftin(ft_["post_len"])}' if t == 'excellent' else '')
-        return f'{alt[t]["lf"]:.0f} lin ft, {alt[t]["posts"]} posts'
+        if t == fence_pick: return f'{len(lay["posts"])} posts' + (f' at {ftin(ft_["post_len"])}' if t == 'excellent' else '')
+        return f'{alt[t]["posts"]} posts'
     bn, fn = M.BED_TIERS[bed_pick]['name'], M.FENCE_TIERS[fence_pick]['name']
     base = [
         ['1', '<b>General conditions</b><br>Mobilization, 811 locate, permits per instruction 4, layout of garden, clean-up and haul-away', 'A-101', '1', 'LS', '', '', ''],
@@ -121,7 +123,7 @@ def pages(g):
         [f'3{"ab"[i]}', f'<b>{esc(p["desc"])}, deliver and mix</b><br>{round(p["frac"] * 100)}% of the {soil(bed_pick)["name"].lower()} by volume, beds filled to 1" below top; name the supplier', 'B-201', f'{p["order_yd"]:g}', 'cu yd', '', '', '']
         for i, p in enumerate(soil(bed_pick)['parts'])
     ] + [
-        ['4', f'<b>Critter fence, {fn} level</b><br>{fence_desc[fence_pick]}', fence_sheets(fence_pick), f'{ft_["fence_lf"] / 12:.0f}', 'lin ft', '', '', ''],
+        ['4', f'<b>Critter fence, {fn} level</b><br>{fence_scope(ft_["fence_lf"] / 12, perim)[0].upper() + fence_scope(ft_["fence_lf"] / 12, perim)[1:]}. {fence_desc[fence_pick]}', fence_sheets(fence_pick), f'{ft_["fence_lf"] / 12:.0f}', 'lin ft', '', '', ''],
     ]
     if g.get('drip'):
         base.append(['5', '<b>Drip irrigation</b><br>Backflow preventer, timer, 25 psi regulator, filter, 1/2" main, 3 lines of emitter tubing per bed', 'D-101', str(n), 'beds', '', '', ''])
@@ -134,7 +136,7 @@ def pages(g):
     for t in ('good', 'better', 'best', 'excellent'):
         if t == fence_pick: continue
         sign = 'Add' if rank[t] > rank[fence_pick] else 'Deduct'
-        alts.append([f'A{k}', f'<b>Fence, {M.FENCE_TIERS[t]["name"]} level</b> in lieu of {fn} <span style="color: {GREY}">({sign.lower()})</span><br>{fence_desc[t]}', fence_sheets(t), fence_q(t), '', '', '']); k += 1
+        alts.append([f'A{k}', f'<b>Fence, {M.FENCE_TIERS[t]["name"]} level</b> in lieu of {fn} <span style="color: {GREY}">({sign.lower()})</span><br>{fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[0].upper() + fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[1:]}. {fence_desc[t]}', fence_sheets(t), fence_q(t), '', '', '']); k += 1
     if g.get('drip'):
         alts.append([f'A{k}', f'<b>Delete drip irrigation</b> <span style="color: {GREY}">(deduct)</span><br>Owner waters by hand or soaker hose', 'D-101', f'{n} beds', '', '', ''])
     p2 = f'''{head(g, 2, 3, "Base bid and alternates")}

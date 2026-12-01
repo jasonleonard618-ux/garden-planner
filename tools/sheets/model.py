@@ -8,7 +8,7 @@ comes from the TypeScript model in src/model/ through two generated files:
 
 It only reshapes them into the dictionaries sheets_p.py and bid.py already draw from. Inches unless a name ends in _ft.
 """
-import json, os, re
+import datetime, json, os, re
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -67,6 +67,9 @@ def load(path, takeoff_path=None):
     geo = {b['n']: b for b in t['beds']}
     g['beds'] = [dict(n=b['n'], x=b['at']['x'], y=b['at']['y'], w=geo[b['n']]['outside']['w'], l=geo[b['n']]['outside']['l']) for b in f['beds']]
     g['state'] = f['region']['state']; g['frost_in'] = f['frost']['depthIn']; g['frost_basis'] = f['frost']['basis']
+    # Audit 5.1: the rev block is filled at export: Rev 0, issued on the export date (HORTARA_ISSUED=YYYY-MM-DD to pin it).
+    d = datetime.date.fromisoformat(os.environ.get('HORTARA_ISSUED') or datetime.date.today().isoformat())
+    g['issued_date'] = f'{d.month}/{d.day}/{d.year}'; g['rev_no'] = g.get('rev_no', 0)
     g['findings'] = _D['findings']; g['input_hash'] = t['inputHash']; g['rules_version'] = t['rulesVersion']
     return g
 
@@ -196,4 +199,4 @@ def gate():
 
 def alt_fence_qty(g, tier):
     a = _takeoff()['alternates']['fence'][tier]
-    return dict(posts=a['posts'], lf=a['perimeterIn'] / 12)
+    return dict(posts=a['posts'], lf=a['perimeterIn'] / 12, fence_lf=a['fenceLengthIn'] / 12)
