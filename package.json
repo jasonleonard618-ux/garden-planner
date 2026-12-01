@@ -9,7 +9,9 @@
     "lint": "eslint",
     "postinstall": "node scripts/copy-maplibre-worker.mjs",
     "test:model": "node --experimental-strip-types --no-warnings --test \"src/model/**/*.test.ts\"",
-    "model:rules": "node --experimental-strip-types --no-warnings scripts/export-rules.ts"
+    "model:rules": "node --experimental-strip-types --no-warnings scripts/export-rules.ts",
+    "model:takeoff": "node --experimental-strip-types --no-warnings scripts/export-takeoff.ts",
+    "sheets": "npm run -s model:rules && npm run -s model:takeoff && python3 tools/sheets/build.py"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",

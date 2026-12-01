@@ -13,7 +13,7 @@ import {
   add, compassLabel, dist, dot, interiorAngles, mul, pointInPoly, rectFootprint, segSegDist, signedArea, sub, unit, bearingOf,
 } from "./geometry.ts";
 import type {
-  BedGeometry, BedInstance, CostLine, CostScope, Count, DripTakeoff, FenceLayout, FenceRun, FenceSide, GardenFile, GateGeometry,
+  BeamRun, BedGeometry, BedInstance, CostLine, CostScope, Count, DripTakeoff, FenceLayout, FenceRun, FenceSide, GardenFile, GateGeometry,
   PackResult, PathTakeoff, Piece, Post, SoilTakeoff, Takeoff, XY,
 } from "./types.ts";
 
@@ -168,7 +168,7 @@ function beamPieces(postS: number[], start: number, end: number, maxLen: number,
   return { pieces, used };
 }
 
-type FenceOut = { pieces: Piece[]; counts: Count[]; postSpec: Takeoff["postSpec"]; notes: string[] };
+type FenceOut = { pieces: Piece[]; counts: Count[]; postSpec: Takeoff["postSpec"]; notes: string[]; beams?: BeamRun[] };
 
 function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   const f = file.fence!, tier = FENCE_TIERS[f.tier], frost = file.frost.depthIn;
@@ -234,6 +234,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   if (nSides % 2 === 1 || angles.some((a) => Math.abs(a - 90) > 1)) notes.push("Pergola beam corners on this outline are not square: the corner beam detail is by the builder.");
   const longest = lay.sides.reduce((m, s) => (s.lengthIn > m.lengthIn + EPS ? s : m), lay.sides[0]).index;
   let hangingSides = 0, joints = 0, tails = 0;
+  const beams: BeamRun[] = [];
   for (const s of lay.sides) {
     for (const r of s.runs) {
       if (r.gate) continue;
@@ -253,6 +254,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
     if (!runThrough) hangingSides++;
     const nt = Math.floor((a1 - a0) / EXCELLENT.tailOC) + 1;
     tails += nt;
+    beams.push({ side: s.index, a0, a1, faces: { outside: f1.pieces as [number, number][], inside: f2.pieces as [number, number][] }, runThrough, tails: nt });
     pieces.push({ tag: "T", member: "2x4", species: "cedar", lengthIn: EXCELLENT.tailLen, qty: nt, scope: "fence", sheet: "F-104", desc: "Rafter tail, 16 in O.C." });
   }
   pieces.push({ tag: "PS", member: "4x4", species: "cedar", lengthIn: postLen, qty: nposts, scope: "fence", sheet, desc: "Post, 9'-0\" above grade" });
@@ -284,7 +286,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   c("screw-tails", "Exterior screws for rafter tails, 3 in, box", Math.ceil((2 * tails) / 75), "boxes", "2 per tail");
   c("gate-hw-excellent", "Gate hardware set HW-1 to HW-5 (F-501)", 1, "set", "F-501", "gate");
   postSpec = { linePostLenIn: postLen, cornerGatePostLenIn: postLen, embedIn: embed, bagsPerConcretePost: bags, concretePosts: nposts };
-  return { pieces, counts, postSpec, notes };
+  return { pieces, counts, postSpec, notes, beams };
 }
 
 // ================================================================ gate
@@ -432,10 +434,10 @@ export function takeoff(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): T
 
   // fence and gate
   const lay = fenceLayout(file);
-  let gate: GateGeometry | null = null, postSpec: Takeoff["postSpec"] = null;
+  let gate: GateGeometry | null = null, postSpec: Takeoff["postSpec"] = null, beams: BeamRun[] = [];
   if (lay) {
     const fo = fenceTakeoff(file, lay);
-    pieces.push(...fo.pieces); counts.push(...fo.counts); notes.push(...fo.notes); postSpec = fo.postSpec;
+    pieces.push(...fo.pieces); counts.push(...fo.counts); notes.push(...fo.notes); postSpec = fo.postSpec; beams = fo.beams ?? [];
     gate = gateGeometry(file, lay, beds);
   }
 
@@ -472,7 +474,7 @@ export function takeoff(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): T
   if (file.frost.basis === "assumed") notes.push(`Frost depth ${file.frost.depthIn} in is assumed. Confirm your town's frost depth with its building department before setting posts.`);
 
   const cost = priceIt(file, packs, counts, pieces, prices);
-  return { inputHash: inputHash(file, prices), rulesVersion: RULES_VERSION, priceBookVersion: prices.version, beds, gate, fence: lay, postSpec, pieces, packs, counts, soil, drip, path, cost, notes };
+  return { inputHash: inputHash(file, prices), rulesVersion: RULES_VERSION, priceBookVersion: prices.version, beds, gate, fence: lay, beams, postSpec, pieces, packs, counts, soil, drip, path, cost, notes };
 }
 
 const SPECIES_NAME: Record<string, string> = { cedar: "Cedar", pine: "Untreated pine", pt: "Pressure-treated", steel: "" };

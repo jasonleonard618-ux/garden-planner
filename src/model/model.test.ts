@@ -248,3 +248,11 @@ test("A3: general notes (Not engineered, footing rule) export to rules.json", ()
   assert.deepEqual(json.generalNotes, JSON.parse(JSON.stringify(GENERAL_NOTES)));
   assert.equal(json.rabbitCloth.heightIn.value, 24);
 });
+
+test("M2: beam runs are in the takeoff so sheets draw the same pieces they count", () => {
+  const t = takeoff(sample());
+  assert.equal(t.beams.length, 4);
+  const faces = t.beams.reduce((s, b) => s + b.faces.outside.length + b.faces.inside.length, 0);
+  assert.equal(faces, t.pieces.filter((p) => p.tag === "B").reduce((s, p) => s + p.qty, 0));
+  assert.equal(t.beams.filter((b) => b.runThrough).length, 2);   // N and S run through, E and W hang (A2)
+});

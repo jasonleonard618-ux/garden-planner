@@ -94,6 +94,9 @@ export type PathTakeoff = { areaSqFt: number; surface: PathSurface; depthIn: num
 
 export type CostLine = { sku: string; item: string; qty: number; unit: string; unitUsd: number; extUsd: number; scope: CostScope; price: { region: string; asOf: string; source: string; placeholder: boolean } | null };
 
+/** Excellent pergola beam on one side: run from a0 to a1 (inches along the side), two faces of pieces with joints on posts. */
+export type BeamRun = { side: number; a0: number; a1: number; faces: { outside: [number, number][]; inside: [number, number][] }; runThrough: boolean; tails: number };
+
 export type Takeoff = {
   inputHash: string;
   rulesVersion: string;
@@ -101,6 +104,7 @@ export type Takeoff = {
   beds: BedGeometry[];
   gate: GateGeometry | null;
   fence: FenceLayout | null;
+  beams: BeamRun[];
   postSpec: null | { linePostLenIn: number; cornerGatePostLenIn: number | null; embedIn: number; bagsPerConcretePost: number; concretePosts: number };
   pieces: Piece[];
   packs: PackResult[];
