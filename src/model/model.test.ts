@@ -25,7 +25,7 @@ test("sample garden: round trip matches the stored numbers", () => {
   // fence (same as model.py)
   assert.equal(t.fence!.posts.length, 20);
   assert.equal(t.postSpec!.linePostLenIn, 152);              // 108 + 42 + 2
-  assert.equal(t.postSpec!.bagsPerConcretePost, 5);          // D1 at 42 in
+  assert.equal(t.postSpec!.bagsPerConcretePost, 7);          // D1 with Jason's 12 in hole (3× post) at 42 in
   const by = (k: string) => t.packs.find((p) => p.key === k)!.byLength;
   assert.deepEqual(by("fence:cedar-4x4"), { 14: 20 });       // D2: 14 ft stock
   assert.deepEqual(by("fence:cedar-2x8"), { 8: 1, 12: 9, 14: 5, 16: 10 });
@@ -34,7 +34,7 @@ test("sample garden: round trip matches the stored numbers", () => {
   assert.deepEqual(by("bed:cedar-2x10"), { 12: 32 });
   assert.deepEqual(by("bed:cedar-4x4"), { 14: 4 });          // D7: optimizer, 32 corner posts
   const count = (sku: string) => t.counts.filter((c) => c.sku === sku).reduce((s, c) => s + c.qty, 0);
-  assert.equal(count("concrete-50"), 100);
+  assert.equal(count("concrete-50"), 140);
   assert.equal(count("bolt-8"), 68);
   assert.equal(count("screw-3in"), 6);                       // 384 screws (D9) in boxes of 75
   // gate (Jason's rule: full 90°, path = gate + 6 in)
@@ -50,9 +50,9 @@ test("sample garden: round trip matches the stored numbers", () => {
 });
 
 test("D1/D2: concrete and post length follow the frost rule", () => {
-  assert.equal(bagsPerPost(36), 4);
-  assert.equal(bagsPerPost(42), 5);
-  assert.equal(bagsPerPost(24), 4);                          // never shallower than 36 in
+  assert.equal(bagsPerPost(36), 6);                          // 12 in hole (3× the 3.5 in post), 6 bags before the bell
+  assert.equal(bagsPerPost(42), 7);
+  assert.equal(bagsPerPost(24), 6);                          // never shallower than 36 in
   const f = { ...sample(), frost: { depthIn: 36, basis: "town-confirmed" as const } };
   const t = takeoff(f);
   assert.equal(t.postSpec!.linePostLenIn, 146);              // 12 ft is too short; 14 ft stock
@@ -65,8 +65,19 @@ test("D3: Best keeps 10 ft line posts; concrete only at corners and gates", () =
   const line = t.pieces.find((p) => p.tag === "PL")!, cg = t.pieces.find((p) => p.tag === "PC")!;
   assert.equal(line.lengthIn, 120);
   assert.equal(cg.qty, 6);                                   // 4 corners + 2 gate posts
-  assert.equal(t.counts.find((c) => c.sku === "concrete-50")!.qty, 5 * 6);
+  assert.equal(t.counts.find((c) => c.sku === "concrete-50")!.qty, 7 * 6);
   assert.deepEqual(codes(f), []);
+});
+
+test("gate posts are in concrete at every fence level (Jason, 12/1)", () => {
+  for (const tier of ["good", "better"] as const) {
+    const f = sample(); f.fence!.tier = tier;
+    const t = takeoff(f);
+    assert.equal(t.pieces.find((p) => p.tag === "PG")!.qty, 2);
+    assert.equal(t.counts.find((c) => c.sku === "concrete-50")!.qty, 7 * 2);
+    assert.equal(t.counts.find((c) => c.sku.startsWith("tpost"))!.qty, t.fence!.posts.length - 2);
+    assert.deepEqual(codes(f), []);
+  }
 });
 
 test("gate: a path too narrow or a bed in the swing is an error", () => {

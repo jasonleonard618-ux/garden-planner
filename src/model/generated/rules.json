@@ -354,7 +354,7 @@
       "maxBayOC": 96,
       "linePost": "tpost-4",
       "lineEmbed": 18,
-      "cornerGate": "same",
+      "cornerGate": "gate-only",
       "apronIn": 12,
       "basis": {
         "kind": "source",
@@ -370,7 +370,7 @@
       "maxBayOC": 96,
       "linePost": "tpost-6",
       "lineEmbed": 24,
-      "cornerGate": "same",
+      "cornerGate": "gate-only",
       "apronIn": 24,
       "floppyTopIn": 18,
       "basis": {
@@ -422,7 +422,8 @@
         "note": "bottom of concrete at local frost depth or 36 in, whichever is deeper; confirm locally"
       }
     },
-    "holeDia": 10,
+    "holeDia": 12,
+    "minHoleDiaPostMultiple": 3,
     "gravelBelow": 6,
     "postIntoGravel": 2,
     "crown": 1.5,
@@ -440,6 +441,11 @@
       "decidedBy": "Jason",
       "on": "2026-11-30",
       "ref": "D1"
+    },
+    "gatePostsInConcrete": {
+      "kind": "owner",
+      "decidedBy": "Jason",
+      "on": "2026-12-01"
     },
     "postLengthRule": {
       "kind": "owner",

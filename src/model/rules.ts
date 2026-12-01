@@ -118,13 +118,13 @@ export const FENCE_TIERS: Record<FenceTier, {
   heightAboveGrade: number; maxBayOC: number;
   linePost: "tpost-4" | "tpost-6" | "pt-4x4" | "cedar-4x4";
   lineEmbed: number | "frost";           // inches, or set in concrete to the frost rule
-  cornerGate: "same" | "concrete";       // corner and gate posts
+  cornerGate: "gate-only" | "concrete";  // gate-only: only gate posts are concreted; concrete: corners and gate
   apronIn: number; floppyTopIn?: number;
   basis: Basis;
 }> = {
-  good: { name: "Good", sheet: "F-101", keeps: "Rabbits", heightAboveGrade: 30, maxBayOC: 96, linePost: "tpost-4", lineEmbed: 18, cornerGate: "same", apronIn: 12,
+  good: { name: "Good", sheet: "F-101", keeps: "Rabbits", heightAboveGrade: 30, maxBayOC: 96, linePost: "tpost-4", lineEmbed: 18, cornerGate: "gate-only", apronIn: 12,
     basis: source("UGA Extension Circular 1027-9", "2022") },
-  better: { name: "Better", sheet: "F-102", keeps: "Rabbits, raccoons, groundhogs", heightAboveGrade: 48, maxBayOC: 96, linePost: "tpost-6", lineEmbed: 24, cornerGate: "same", apronIn: 24, floppyTopIn: 18,
+  better: { name: "Better", sheet: "F-102", keeps: "Rabbits, raccoons, groundhogs", heightAboveGrade: 48, maxBayOC: 96, linePost: "tpost-6", lineEmbed: 24, cornerGate: "gate-only", apronIn: 24, floppyTopIn: 18,
     basis: source("UGA Extension Circular 1027-9", "2022") },
   // D3: Best keeps 10 ft PT line posts at 24 in; concrete only at corners and gates.
   best: { name: "Best", sheet: "F-103", keeps: "Deer, plus the above", heightAboveGrade: 96, maxBayOC: 96, linePost: "pt-4x4", lineEmbed: 24, cornerGate: "concrete", apronIn: 12,
@@ -135,7 +135,11 @@ export const FENCE_TIERS: Record<FenceTier, {
 
 export const FOOTING = {
   minDepth: { value: 36, basis: practical("bottom of concrete at local frost depth or 36 in, whichever is deeper; confirm locally") } as Rule<number>,
-  holeDia: 10,
+  /** Jason's general footing rule (2026-12-01): hole at least 3× the post width (3.5 in actual → 10.5 in, so a 12 in auger),
+   *  bottom below frost, 6 in compacted gravel, concrete belled slightly at the bottom. The bell adds volume we don't count:
+   *  it is a small cushion in the bag count. */
+  holeDia: 12,
+  minHoleDiaPostMultiple: 3,
   gravelBelow: 6,
   postIntoGravel: 2,
   crown: 1.5,
@@ -143,6 +147,8 @@ export const FOOTING = {
   bagYieldCuFt: { value: 0.375, basis: source("50 lb post-hole concrete, yield printed on the bag", "2026-11") } as Rule<number>,
   /** D1: bags = ceil((hole area − post area) × (max(frost,36) + crown) ÷ bag yield), rounded up per post. */
   concreteRule: owner("2026-11-30", "D1"),
+  /** Gate posts at every fence level go in concrete (Jason, 2026-12-01), since they move the most day to day. */
+  gatePostsInConcrete: owner("2026-12-01"),
   /** D2: post length = height above grade + max(frost,36) + 2 in into gravel, rounded up to stock. */
   postLengthRule: owner("2026-11-30", "D2"),
 };

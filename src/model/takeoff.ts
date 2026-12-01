@@ -182,8 +182,13 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
 
   if (f.tier === "good" || f.tier === "better") {
     const sku = tier.linePost;
-    c(sku, `Steel T-post, ${sku === "tpost-4" ? 4 : 6} ft`, nposts, "posts", `${nposts} posts on the layout (${sheet})`);
-    postSpec = { linePostLenIn: tier.heightAboveGrade + (tier.lineEmbed as number), cornerGatePostLenIn: null, embedIn: tier.lineEmbed as number, bagsPerConcretePost: 0, concretePosts: 0 };
+    // Gate posts go in concrete at every level (Jason, 2026-12-01): two PT 4x4s replace two steel T-posts.
+    const gp = gatePosts, gpLen = tier.heightAboveGrade + embed + FOOTING.postIntoGravel;
+    c(sku, `Steel T-post, ${sku === "tpost-4" ? 4 : 6} ft`, nposts - gp, "posts", `${nposts - gp} line and corner posts (${sheet})`);
+    pieces.push({ tag: "PG", member: "4x4", species: "pt", lengthIn: gpLen, qty: gp, scope: "fence", sheet, desc: "Gate post, set in concrete" });
+    c("concrete-50", "Post-hole concrete, 50 lb bag", bags * gp, "bags", `${bags} per gate post × ${gp} (D1)`);
+    c("gravel-cuft", '3/4" crushed gravel', +(gravelPerPostCuFt() * gp).toFixed(1), "cu ft", "6 in under each gate post");
+    postSpec = { linePostLenIn: tier.heightAboveGrade + (tier.lineEmbed as number), cornerGatePostLenIn: gpLen, embedIn: tier.lineEmbed as number, bagsPerConcretePost: bags, concretePosts: gp };
     if (f.tier === "good") c("hex-3x50", "1 in hex mesh, 3 ft × 50 ft (2 ft up, 12 in apron)", Math.ceil(lf / 50), "rolls", `${lf.toFixed(1)} lin ft of fence`);
     else {
       c("weld-4x50", "Welded wire, 4 ft × 50 ft", Math.ceil(lf / 50), "rolls", `${lf.toFixed(1)} lin ft of fence`);
