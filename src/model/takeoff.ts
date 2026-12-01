@@ -4,7 +4,7 @@
  * Ported from construction-set/project-set/model.py, with Jason's D1-D11 decisions (2026-11-30).
  */
 import {
-  BED, BED_TIERS, BEST, DRIP, EXCELLENT, FENCE_TIERS, FOOTING, LIGHT_FRAME, LUMBER, PATHS, RULES_VERSION, SITE,
+  BED, BED_TIERS, BEST, RABBIT_CLOTH, DRIP, EXCELLENT, FENCE_TIERS, FOOTING, LIGHT_FRAME, LUMBER, PATHS, RULES_VERSION, SITE,
   SOIL_MIXES, SOIL_ORDER, TANKS, TANK_BASE, labelFor, type FenceTier, type Member, type MixId, type Species, type WoodTier,
 } from "./rules.ts";
 import { DEFAULT_PRICES, findPrice, type PriceBook } from "./prices.ts";
@@ -273,6 +273,13 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   c("standoff", "Wire standoff", EXCELLENT.wireStrands.length * nposts, "ea", "one per strand per post");
   c("hex-3x50", "1 in hex mesh, 3 ft × 50 ft (slit into 1 ft apron strips)", Math.ceil(lf / 150), "rolls", `${lf.toFixed(1)} lin ft of 1 ft apron`);
   c("staples-25", "Landscape staples, pack of 25", Math.ceil(lf / 25), "packs", "12 in O.C. along the apron");
+  // A2: 24 in hardware cloth, continuous along every bay and across the gate (the whole perimeter); apron above stays.
+  const RC = RABBIT_CLOTH, clothSplices = Math.ceil(P / RC.rollFt.value) - 1;
+  const clothFt = P + (clothSplices * RC.spliceLapIn.value) / 12;
+  c("hw-cloth-2x50", `${RC.mesh.value}, 24 in × 50 ft (low 24 in of every bay and the gate)`, Math.ceil(clothFt / RC.rollFt.value), "rolls",
+    `${P.toFixed(1)} ft perimeter incl. ${(f.gate.clearIn / 12).toFixed(1)} ft gate + ${clothSplices} × 6 in laps; ${RC.source}`);
+  c("cloth-staples-250", '1" HDG poultry staples, box of 250', Math.ceil((2 * Math.ceil((P * 12) / RC.fastenOC.value)) / RC.staplesPerBox), "boxes",
+    `top and bottom edges of the cloth, ${RC.fastenOC.value} in O.C.; ${RC.source}`);
   c("fence-staples-lb", '1 1/2" HDG fence staples', Math.ceil(lf / 50 + 1), "lb", "panels to frames");
   c("screw-tails", "Exterior screws for rafter tails, 3 in, box", Math.ceil((2 * tails) / 75), "boxes", "2 per tail");
   c("gate-hw-excellent", "Gate hardware set HW-1 to HW-5 (F-501)", 1, "set", "F-501", "gate");

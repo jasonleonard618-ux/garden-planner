@@ -10,6 +10,7 @@ import { fromProjectSetJson, fromSiteProfileV1, type ProjectSetJson } from "./mi
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
+import { FOOTING, GENERAL_NOTES, RABBIT_CLOTH } from "./rules.ts";
 import type { GardenFile } from "./types.ts";
 import type { SiteProfile } from "../lib/types.ts";
 
@@ -194,4 +195,43 @@ test("sheet guardrails: level ground lines, no overlaps, tables continue", () =>
   assert.ok(c.includes("S-GROUND"));                          // view 3 sits 4 units low
   assert.ok(c.includes("S-TABLES"));                          // 300 > 200, no continuation
   assert.ok(c.includes("S-LABELS"));                          // label k1 sits on view 1
+});
+
+test("A2: Excellent fence gets 24 in hardware cloth around the whole perimeter, gate included", () => {
+  const f = sample(), t = takeoff(f);
+  const lines = (sku: string) => t.counts.filter((c) => c.sku === sku);
+  const cloth = lines("hw-cloth-2x50");
+  assert.equal(cloth.length, 1);
+  // 30 × 24 ft = 108 ft perimeter (gate width included), 2 splices × 6 in laps = 109 ft → 3 rolls of 50 ft
+  assert.equal(cloth[0].qty, 3);
+  assert.match(cloth[0].from, /108\.0 ft perimeter incl\. 4\.0 ft gate/);
+  assert.match(cloth[0].from, /Jason 2026-12-01 \(A2\)/);
+  // 1296 in ÷ 6 in = 216 staples per edge × 2 edges = 432 → 2 boxes of 250
+  assert.equal(lines("cloth-staples-250")[0].qty, 2);
+  // the 12 in apron stays
+  assert.equal(lines("hex-3x50").length, 1);
+  assert.equal(RABBIT_CLOTH.heightIn.value, 24);
+  // a bigger garden needs more rolls: 60 × 40 ft = 200 ft + 3 laps → 4.03 rolls → 5
+  const big = { ...f, outline: f.outline.map((p) => ({ x: p.x * 2, y: p.y * 2 })), beds: [] };
+  assert.equal(takeoff(big).counts.find((c) => c.sku === "hw-cloth-2x50")!.qty, 5);
+  // other fence tiers don't get it
+  for (const tier of ["good", "better", "best"] as const) {
+    assert.equal(takeoff({ ...f, fence: { ...f.fence!, tier } }).counts.some((c) => c.sku === "hw-cloth-2x50"), false);
+  }
+  // priced (placeholder) so the bid total includes it
+  assert.ok(t.cost.lines.some((l) => l.sku === "hw-cloth-2x50" && l.extUsd > 0));
+});
+
+test("A3: general notes (Not engineered, footing rule) export to rules.json", () => {
+  assert.deepEqual(GENERAL_NOTES.map((n) => n.id), ["GN-1", "GN-2"]);
+  assert.ok(GENERAL_NOTES.every((n) => n.appliesTo === "every-sheet" && n.basis.kind === "owner"));
+  assert.match(GENERAL_NOTES[0].text, /^Not engineered\./);
+  assert.match(GENERAL_NOTES[1].text, new RegExp(`${FOOTING.holeDia} in hole`));
+  assert.match(GENERAL_NOTES[1].text, /36 in minimum/);
+  assert.match(GENERAL_NOTES[1].text, /6 in of compacted gravel/);
+  assert.match(GENERAL_NOTES[1].text, /belled/);
+  assert.match(GENERAL_NOTES[1].text, /Gate posts are set in concrete at every fence level/);
+  const json = JSON.parse(readFileSync(new URL("./generated/rules.json", import.meta.url), "utf8"));
+  assert.deepEqual(json.generalNotes, JSON.parse(JSON.stringify(GENERAL_NOTES)));
+  assert.equal(json.rabbitCloth.heightIn.value, 24);
 });

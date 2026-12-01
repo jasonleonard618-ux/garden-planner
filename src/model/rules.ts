@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-01.1";
+export const RULES_VERSION = "2026-12-01.2";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -164,6 +164,20 @@ export const EXCELLENT = {
   gate: { stile: 71, brace: 84, headerExtra: 7 },
 };
 
+/** A2 (Jason, 2026-12-01): rabbits. 24 in hardware cloth runs continuously around the whole fence perimeter,
+ *  every bay and across the gate. Mesh matches F-501 keynote 6 (1/2 in galvanized); F-104 itself is silent on mesh size.
+ *  The 12 in apron (FENCE_TIERS.excellent.apronIn) stays as it is. */
+export const RABBIT_CLOTH = {
+  heightIn: { value: 24, basis: owner("2026-12-01", "A2") } as Rule<number>,
+  mesh: { value: '1/2 in galvanized hardware cloth, 19 ga', basis: practical("matches F-501 keynote 6; F-104 materials list is silent") } as Rule<string>,
+  rollFt: { value: 50, basis: practical("common 24 in × 50 ft roll") } as Rule<number>,
+  spliceLapIn: { value: 6, basis: practical("overlap 6 in where one roll meets the next") } as Rule<number>,
+  fastenOC: { value: 6, basis: practical("1 in HDG poultry staples every 6 in along the top and bottom edges, into kickboard, frame rail and gate frame") } as Rule<number>,
+  staplesPerBox: 250,
+  tiers: ["excellent"] as FenceTier[],
+  source: "Jason 2026-12-01 (A2)",
+};
+
 export const BEST = {
   braceHeight: { value: 60, basis: practical("H-brace rail about 5 ft up; tension wire on the diagonal") } as Rule<number>,
   braceWireExtra: 0.10,
@@ -221,6 +235,27 @@ export const PATHS = {
   fabricRollSqFt: 150,
   cardboardSqFtPerBox: 20,
 };
+
+// ---------------------------------------------------------------- general sheet notes (A3)
+
+/** Printed as general notes on EVERY sheet (A3, Jason 2026-12-01). The sheet generators read these from rules.json;
+ *  they never keep their own copy of this text. */
+export type GeneralNote = { id: string; title: string; text: string; appliesTo: "every-sheet"; basis: Basis };
+
+export const GENERAL_NOTES: GeneralNote[] = [
+  {
+    id: "GN-1", title: "Not engineered", appliesTo: "every-sheet", basis: owner("2026-12-01", "A3"),
+    text: "Not engineered. These drawings are a homeowner's guide to planning and building a garden. They are not a permit set "
+      + "and have not been checked by a licensed engineer. Confirm local codes, frost depth, setbacks and property lines, "
+      + "call 811 before digging, and have a licensed engineer or contractor check anything that carries a load.",
+  },
+  {
+    id: "GN-2", title: "Post footings", appliesTo: "every-sheet", basis: owner("2026-12-01", "A1"),
+    text: `Every post set in concrete: hole at least ${FOOTING.minHoleDiaPostMultiple}× the post width (${FOOTING.holeDia} in hole for a 4×4); `
+      + `bottom of concrete below the local frost depth, ${FOOTING.minDepth.value} in minimum; ${FOOTING.gravelBelow} in of compacted gravel at the base; `
+      + "concrete belled slightly at the bottom to resist uplift. Gate posts are set in concrete at every fence level.",
+  },
+];
 
 // ---------------------------------------------------------------- tolerances (validation)
 

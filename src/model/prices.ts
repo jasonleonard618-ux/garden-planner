@@ -64,6 +64,8 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "weld-4x50", item: "Welded wire, 4 ft × 50 ft", unit: "roll", usd: 70, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "deer-8x100", item: "Deer fence, 8 ft × 100 ft", unit: "roll", usd: 110, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "staples-25", item: "Landscape staples, pack of 25", unit: "pack", usd: 8, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hw-cloth-2x50", item: '1/2 in galvanized hardware cloth, 24 in × 50 ft', unit: "roll", usd: 75, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
+    { sku: "cloth-staples-250", item: '1" HDG poultry staples, box of 250', unit: "box", usd: 8, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "fence-staples-lb", item: '1 1/2" HDG fence staples', unit: "lb", usd: 6, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "concrete-50", item: "Post-hole concrete, 50 lb bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "gravel-cuft", item: '3/4" crushed gravel', unit: "cu ft", usd: 2, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },

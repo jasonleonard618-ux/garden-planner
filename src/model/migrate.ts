@@ -69,6 +69,7 @@ export function fromSiteProfileV1(
     name: p.name,
     savedAt: p.savedAt,
     region: { state: p.place.state ?? p.summary.site?.state ?? "US", county: p.summary.site?.county, zip: p.place.zip },
+    // Sample frost stays 42 in "assumed" until Jason answers audit 4.12 (Meriden 32 in → 36 in minimum). M1, 2026-12-01.
     frost: { depthIn: opts.frostIn ?? 42, basis: opts.frostConfirmed ? "town-confirmed" : "assumed" },
     anchor,
     outline,
