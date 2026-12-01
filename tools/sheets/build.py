@@ -16,11 +16,12 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 garden = os.path.abspath(args[0] if args else os.path.join(ROOT, 'src', 'model', 'fixtures', 'sample-garden.json'))
 out = os.path.abspath(args[1] if len(args) > 1 else os.path.join(HERE, 'out'))
 
-import sheets_p, bid, check
-sheets_p.build(garden, out)
+import sheets_p, bid, check, standard
+g, *_ = sheets_p.build(garden, out)
+std = standard.build(g, out)
 bid.build(garden, out)
 problems = check.run(garden, out)
-names = ['CD-A-101', 'CD-B-201', 'CD-F-100', 'CD-F-201']
+names = ['CD-' + n for n in sheets_p.issued_sheets(g)]
 lab = subprocess.run(['node', os.path.join(HERE, 'check_labels.js'), out, *names, 'BID-01', 'BID-02', 'BID-03'], capture_output=True, text=True)
 if lab.returncode not in (0, 1): problems.append('S-LABELS check could not run: ' + lab.stderr.strip()[-300:])
 problems += [l for l in lab.stdout.splitlines() if l.strip()]

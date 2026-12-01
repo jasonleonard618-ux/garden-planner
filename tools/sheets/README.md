@@ -11,6 +11,10 @@ the TypeScript model (`src/model/`) through two generated files:
 |---|---|
 | `model.py` | Loads rules.json + takeoff.json and reshapes them for the drawing code. No math. |
 | `sheets_p.py` | A-101 garden layout, B-201 bed framing + cut list, F-100 fence layout + posts, F-201 fence cut list |
+| `drip.py` | D-101 drip irrigation drawn to the garden (when the garden has drip) |
+| `standard.py` | Writes every issued sheet not drawn here: the per-level sheets B-101..103, B-104, F-101..104 and F-501, from `beds.py`, `stocktank.py`, `fences.py`, `gate.py`. Fails if an issued sheet has no generator. |
+| `beds.py`, `stocktank.py`, `fences.py`, `gate.py` | Standard sheets (moved from the project folder in M4); sizes, footing, frost, cloth, rim gaps and cap stock read from rules.json |
+| `cover.py` | G-001 cover (generic, not in a garden's set) |
 | `bid.py` | 3-page Letter bid form (base bid = owner's picks, other levels as alternates) |
 | `check.py` | Confirms the numbers printed on the sheets and bid are the takeoff's, the general notes and brand name are on every page, and S-INDEX (index = issued set, no reference to an unissued sheet) |
 | `check_labels.js` | S-LABELS: no text overlaps other text, runs off the sheet or into the title block |
@@ -20,4 +24,4 @@ the TypeScript model (`src/model/`) through two generated files:
 
 Run: `npm run sheets` (sample garden → `tools/sheets/out/`), or
 `npm run -s model:takeoff -- my-garden.json && python3 tools/sheets/build.py my-garden.json OUTDIR --render`.
-PDFs need `pypdf`. The brand name comes from `src/brand.ts` (via rules.json); the rev block reads "Rev 0 · Issued" plus the export date (`HORTARA_ISSUED=YYYY-MM-DD` pins it). Drawing geometry (board heights in elevations, the footing bell) is fixed in M3/M4.
+PDFs need `pypdf`. The brand name comes from `src/brand.ts` (via rules.json); the rev block reads "Rev 0 · Issued" plus the export date (`HORTARA_ISSUED=YYYY-MM-DD` pins it). Footing (12 in belled hole, A1), frost (A4), pergola post stock (D2) and rabbit cloth (A2) are drawn from rules.json since M4. Bottom-row views on each sheet share one grade line.

@@ -17,7 +17,7 @@ UGA = src(UGA_LINK)
 def ft(x): return fmt_ft(x)
 
 
-DRAWN_HERE = ['A-101', 'B-201', 'F-100', 'F-201']       # sheets this generator draws to the garden
+DRAWN_HERE = ['A-101', 'B-201', 'F-100', 'F-201', 'D-101']       # sheets this generator draws to the garden
 TITLES = {'G-001': 'Cover, site plan', 'A-101': 'Garden layout', 'B-201': 'Bed framing, cut list', 'F-100': 'Fence layout, posts',
           'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame'}
 
@@ -412,11 +412,13 @@ def footing_detail(ft_, x0, y0):
     Bottom of concrete at frost depth, 6" gravel below, post bottom 2" into the gravel, concrete crowned 1 1/2" (F-100 note 3, F-104 detail 6, Build 03b)."""
     frost = ft_['frost']; emb = ft_['embed']; F = M.FOOTING; gv = F['gravelBelow']; hole_r = F['holeDia'] / 2; post = F['post']; crown = F['crown']
     v = View(x0 + 98, y0 + 22 * 6.25, 6.25)          # 1 1/2" = 1'-0"; origin = grade at post centre
-    E = hole_r + 4; bot = frost + gv
-    v.hatch(-E, -bot, E - hole_r, bot, 'earth', 'x'); v.hatch(hole_r, -bot, E - hole_r, bot, 'earth', 'x')
-    v.hatch(-hole_r, -bot, 2 * hole_r, gv, 'gravel', 'x')
-    v.rect(-hole_r, -bot, 2 * hole_r, gv, 'light')
-    v.poly([(-hole_r, -frost), (hole_r, -frost), (hole_r, 0.2), (post / 2, crown), (-post / 2, crown), (-hole_r, 0.2)], 'med', fill='url(#concrete)')
+    bl = F['bellIn']['value']; bh = F['bellHeightIn']['value']   # A1: belled slightly at the bottom
+    E = hole_r + bl + 4; bot = frost + gv
+    hole = [(-hole_r, 0.2), (-hole_r, -(frost - bh)), (-hole_r - bl, -frost), (hole_r + bl, -frost), (hole_r, -(frost - bh)), (hole_r, 0.2)]
+    v.hatch(-E, -bot, 2 * E, bot, 'earth', 'x')
+    v.rect(-hole_r - bl, -bot, 2 * (hole_r + bl), gv, 'light', fill='url(#gravel)')
+    v.poly(hole[:5] + [(hole_r, 0.2), (post / 2, crown), (-post / 2, crown)], 'med', fill='#fff')
+    v.poly(hole + [(post / 2, crown), (-post / 2, crown)], 'med', fill='url(#concrete)')
     v.line(-E - 3, 0, -hole_r, 0, 'heavy'); v.line(hole_r, 0, E + 3, 0, 'heavy')
     top = 20
     v.rect(-post / 2, -emb, post, emb + top, 'cut', fill='#fff')
@@ -426,10 +428,10 @@ def footing_detail(ft_, x0, y0):
     v.dim(-E, 0, -E, -emb, -12, ft(emb), size=8)
     v.dim(-E, 0, -E, -frost, -30, ft(frost), size=8)
     v.dim(-E, -frost, -E, -bot, -30, ft(gv), size=8)
-    v.dim(-hole_r, -bot, hole_r, -bot, 14, f'{F["holeDia"]:g}" DIA', size=8)
+    v.dim(-hole_r - bl, -bot, hole_r + bl, -bot, 14, f'BELL {2 * bl + F["holeDia"]:g}"', size=8)
     labels = [(post / 2, 12, ['4×4 CEDAR POST,', 'SEE POST SCHEDULE']),
               (post / 2 + 0.8, crown - 0.4, ['CONCRETE CROWNED 1 1/2"', 'ABOVE GRADE, SHEDS WATER']),
-              (hole_r - 1.5, -16, ['CONCRETE FILL,', f'{F["holeDia"]:g}" DIA HOLE']),
+              (hole_r - 1.5, -16, ['CONCRETE FILL,', f'{F["holeDia"]:g}" DIA HOLE, BELLED', 'AT THE BOTTOM (A1)']),
               (E, -frost, [f'BOTTOM OF CONCRETE AT', f'FROST DEPTH, {frost}" HERE (NOTE 2)']),
               (post / 2 - 0.5, -emb + 1, ['POST BOTTOM 2" INTO', 'GRAVEL FOR DRAINAGE']),
               (hole_r - 1, -bot + 2, [f'{gv:g}" COMPACTED 3/4"', 'GRAVEL'])]
@@ -628,6 +630,34 @@ def sheet_F201(g, ft_):
         pk = ft_['packs'][m]
         nm = {'4x4': '4×4 cedar posts', '2x8': '2×8 cedar', '2x4': '2×4 cedar', '2x6': '2×6 PT sill', 'panel': 'Cattle panel, 16 ft × 50 in'}[m]
         d, hgt = cutdiag(790, cy, 420, pk, f'3 · {nm}'); svg.append(d); cy += hgt + 22
+    # A2: 24 in hardware cloth, walked around the perimeter (gate included) roll by roll, laps at each splice
+    rc = M.R['rabbitCloth']
+    if g['fence']['tier'] in rc['tiers']:
+        roll = rc['rollFt']['value'] * 12; lap = rc['spliceLapIn']['value']
+        rolls = [[]]; left = roll
+        for sd in lay['sides']:
+            need = sd['L']
+            while need > 1e-6:
+                take = min(need, left); rolls[-1].append((sd['name'], take)); need -= take; left -= take
+                if left <= 1e-6 and need > 1e-6: rolls.append([]); left = roll - lap
+        svg.append(f'<text x="790" y="{cy + 10:.0f}" font-family="{SANS}" font-size="11.5" font-weight="600" letter-spacing="0.08em" fill="{INK}">3 · HARDWARE CLOTH, {rc["heightIn"]["value"]:g} IN × {rc["rollFt"]["value"]:g} FT</text>'
+                   f'<text x="1210" y="{cy + 10:.0f}" font-family="{SANS}" font-size="9" text-anchor="end" fill="{GREY}">{len(rolls)} rolls · {lap:g}" laps</text>'
+                   f'<line x1="790" y1="{cy + 15:.0f}" x2="1210" y2="{cy + 15:.0f}" stroke="{INK}" stroke-width="1.4"/>')
+        kk = 376 / roll; yy2 = cy + 26
+        for i, segs in enumerate(rolls):
+            x = 834 + (lap * kk if i else 0)
+            svg.append(f'<text x="790" y="{yy2 + 11:.0f}" font-family="{SANS}" font-size="9.5" font-weight="600" fill="{INK}">ROLL {i + 1}</text>'
+                       f'<rect x="834" y="{yy2}" width="{roll * kk:.1f}" height="14" fill="url(#cd-hatch)" stroke="{INK}" stroke-width="0.9"/>')
+            if i: svg.append(f'<rect x="834" y="{yy2}" width="{lap * kk:.1f}" height="14" fill="{RED}" fill-opacity="0.35" stroke="{INK}" stroke-width="0.6"/>')
+            for nm, ln in segs:
+                svg.append(f'<rect x="{x:.1f}" y="{yy2}" width="{ln * kk:.1f}" height="14" fill="{CEDAR}" stroke="{INK}" stroke-width="0.9"/>')
+                lbl = f'{nm} · {ft(ln)}' if ln * kk > 70 else (nm[0] if ln * kk > 10 else '')
+                if lbl: svg.append(f'<text x="{x + ln * kk / 2:.1f}" y="{yy2 + 10.5:.1f}" font-family="{SANS}" font-size="8" text-anchor="middle" fill="{INK}">{esc(lbl)}</text>')
+                x += ln * kk
+            yy2 += 24
+        svg.append(f'<text x="790" y="{yy2 + 4:.0f}" font-family="{SANS}" font-size="9.5" fill="{GREY}">Covers the low {rc["heightIn"]["value"]:g}" of every bay and the gate, outside face, in order around</text>'
+                   f'<text x="790" y="{yy2 + 17:.0f}" font-family="{SANS}" font-size="9.5" fill="{GREY}">the fence. Red = {lap:g}" lap onto the previous roll. Short pieces are lettered by side. (A2)</text>')
+        cy = yy2 + 40
     svg.append(f'<text x="790" y="{cy:.0f}" font-family="{SANS}" font-size="9.5" fill="{GREY}">Diagrams to proportion, not to scale. Hatched = offcut. 1/8" kerf per cut.</text>')
     notes = [
         f'Members per {tier["sheet"]} (bays) and F-501 (gate). Lengths are from this garden\'s post spacing on F-100.',
@@ -651,6 +681,9 @@ def build(path, out):
     os.makedirs(out, exist_ok=True)
     a, gg = sheet_A101(g, bt, ft_)
     files = {'CD-A-101': a, 'CD-B-201': sheet_B201(g, bt, bk), 'CD-F-100': sheet_F100(g, ft_, gg), 'CD-F-201': sheet_F201(g, ft_)}
+    if g.get('drip'):
+        import drip
+        files['CD-D-101'] = drip.sheet(g, ft_, gg)
     for k, html in files.items():
         html = html.replace('url(#cd-panel)', 'url(#panel)')
         open(os.path.join(out, k + '.dc.html'), 'w').write(html)

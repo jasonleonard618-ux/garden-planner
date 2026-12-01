@@ -1,5 +1,45 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from draft import *
+import json
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+RULES = json.load(open(os.environ.get('HORTARA_RULES', os.path.join(_ROOT, 'src', 'model', 'generated', 'rules.json'))))
+# Set per garden by the build (standard.py); the defaults are the generic per-level sheets the app fills in.
+CONTEXT = dict(project='%%PROJECT%%', address='%%ADDRESS%%', issued='%%DATE%%', rev='0 · Issued %%DATE%%', index=None)
+
+
+def frost_depth():
+    """Bottom of concrete: the garden's frost depth (A4) or the 36 in minimum, whichever is deeper."""
+    return max(CONTEXT.get('frost') or 0, RULES['footing']['minDepth']['value'])
+
+
+def post_stock_ft(above):
+    """D2: post = height above grade + frost rule + 2 in into the gravel, rounded up to a stocked 4x4 length."""
+    need = above + frost_depth() + RULES['footing']['postIntoGravel']
+    return min(f for f in RULES['lumber']['4x4']['stockFt'] if f * 12 >= need)
+
+
+def footing(v, cx, depth=None, crown=True, w='med'):
+    """A1 footing in section or elevation: 12 in hole (3x post), concrete to the frost rule, belled slightly at the
+    bottom, 6 in compacted gravel under it, crown above grade. All sizes from rules.json. Returns (concrete bottom, gravel bottom)."""
+    F = RULES['footing']; r = F['holeDia'] / 2; b = F['bellIn']['value']; bh = F['bellHeightIn']['value']; gv = F['gravelBelow']
+    d = depth or frost_depth()
+    v.poly([(cx - r, 0.2), (cx - r, -(d - bh)), (cx - r - b, -d), (cx + r + b, -d), (cx + r, -(d - bh)), (cx + r, 0.2)], w, fill='url(#concrete)')
+    v.rect(cx - r - b, -d - gv, 2 * (r + b), gv, 'light', fill='url(#gravel)')
+    if crown:
+        p = F['post'] / 2
+        v.poly([(cx - r, 0.2), (cx - p, F['crown']), (cx + p, F['crown']), (cx + r, 0.2)], w, fill='url(#concrete)')
+    return d, d + gv
+
+
+def gn_items():
+    """A3: general notes on every sheet, word for word from rules.json."""
+    return [f'<b>{esc(n["title"])}.</b> ' + esc(n['text'].removeprefix(n['title'] + '. ')) for n in RULES['generalNotes']]
+
+
+def std_titleblock(no, title, level):
+    """Title block for the standard per-level sheets, filled from CONTEXT (the garden's issued set)."""
+    c = CONTEXT
+    return titleblock(no, title, level, c['index'] or [(no, title)], c['project'], c['address'], c['issued'], c['rev'], RULES['brand'])
 FONTS='''<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&amp;family=Instrument+Serif&amp;display=swap">'''
 W,Hh=1800,1200
 

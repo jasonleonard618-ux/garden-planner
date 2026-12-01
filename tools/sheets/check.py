@@ -46,7 +46,7 @@ def s_index(g, out):
     no sheet or bid page points to a sheet that isn't issued."""
     import sheets_p as S
     issued = S.issued_sheets(g); bad = []
-    for k in ['CD-' + n for n in S.DRAWN_HERE] + ['BID-01', 'BID-02', 'BID-03']:
+    for k in ['CD-' + n for n in S.issued_sheets(g)] + ['BID-01', 'BID-02', 'BID-03']:
         raw = open(os.path.join(out, k + '.dc.html')).read()
         if k.startswith('CD-'):
             idx = re.search(r'SHEET INDEX</div>(.*?)</div>\s*<div style="padding', raw, re.S)

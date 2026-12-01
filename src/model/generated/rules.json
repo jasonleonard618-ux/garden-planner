@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-01.3",
+  "rulesVersion": "2026-12-01.4",
   "brand": {
     "name": "Hortara",
     "product": "Garden planner",
@@ -433,6 +433,20 @@
     "postIntoGravel": 2,
     "crown": 1.5,
     "post": 3.5,
+    "bellIn": {
+      "value": 2,
+      "basis": {
+        "kind": "practical",
+        "note": "bell drawn 2 in each side over the bottom 6 in; not counted in bags"
+      }
+    },
+    "bellHeightIn": {
+      "value": 6,
+      "basis": {
+        "kind": "practical",
+        "note": "bell drawn 2 in each side over the bottom 6 in; not counted in bags"
+      }
+    },
     "bagYieldCuFt": {
       "value": 0.375,
       "basis": {

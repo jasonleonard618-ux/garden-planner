@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-01.3";
+export const RULES_VERSION = "2026-12-01.4";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -144,6 +144,9 @@ export const FOOTING = {
   postIntoGravel: 2,
   crown: 1.5,
   post: 3.5,
+  /** "Belled slightly" (A1): drawn 2 in wider each side over the bottom 6 in. Not counted in the bag count (cushion). */
+  bellIn: { value: 2, basis: practical("bell drawn 2 in each side over the bottom 6 in; not counted in bags") } as Rule<number>,
+  bellHeightIn: { value: 6, basis: practical("bell drawn 2 in each side over the bottom 6 in; not counted in bags") } as Rule<number>,
   bagYieldCuFt: { value: 0.375, basis: source("50 lb post-hole concrete, yield printed on the bag", "2026-11") } as Rule<number>,
   /** D1: bags = ceil((hole area − post area) × (max(frost,36) + crown) ÷ bag yield), rounded up per post. */
   concreteRule: owner("2026-11-30", "D1"),
