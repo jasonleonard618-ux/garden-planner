@@ -1,0 +1,186 @@
+/**
+ * Round-trip and rule tests for the garden model. Run: npm run test:model
+ * The sample garden is project-set/sample-garden.json (30 × 24 ft, 8 Better cedar beds, Excellent fence, 48 in gate).
+ * Its fence and bed board counts match construction-set/project-set/model.py exactly.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fromProjectSetJson, fromSiteProfileV1, type ProjectSetJson } from "./migrate.ts";
+import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
+import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
+import { toLocal, toLonLat } from "./geometry.ts";
+import type { GardenFile } from "./types.ts";
+import type { SiteProfile } from "../lib/types.ts";
+
+const sampleJson = JSON.parse(readFileSync(new URL("./fixtures/sample-garden.json", import.meta.url), "utf8")) as ProjectSetJson;
+const sample = () => fromProjectSetJson(sampleJson);
+const TODAY = { today: "2026-12-01" };
+const codes = (f: GardenFile) => validate(f, takeoff(f), TODAY).findings.filter((x) => x.severity === "error").map((x) => x.code);
+
+test("sample garden: round trip matches the stored numbers", () => {
+  const f = sample(), t = takeoff(f), v = validate(f, t, TODAY);
+  assert.deepEqual(v.findings.filter((x) => x.severity === "error"), []);
+  assert.equal(renderGate(t, v), "render");
+  // fence (same as model.py)
+  assert.equal(t.fence!.posts.length, 20);
+  assert.equal(t.postSpec!.linePostLenIn, 152);              // 108 + 42 + 2
+  assert.equal(t.postSpec!.bagsPerConcretePost, 5);          // D1 at 42 in
+  const by = (k: string) => t.packs.find((p) => p.key === k)!.byLength;
+  assert.deepEqual(by("fence:cedar-4x4"), { 14: 20 });       // D2: 14 ft stock
+  assert.deepEqual(by("fence:cedar-2x8"), { 8: 1, 12: 9, 14: 5, 16: 10 });
+  assert.deepEqual(by("fence:cedar-2x4"), { 8: 1, 16: 36 });
+  assert.deepEqual(by("fence:steel-panel"), { 16: 7 });
+  assert.deepEqual(by("bed:cedar-2x10"), { 12: 32 });
+  assert.deepEqual(by("bed:cedar-4x4"), { 14: 4 });          // D7: optimizer, 32 corner posts
+  const count = (sku: string) => t.counts.filter((c) => c.sku === sku).reduce((s, c) => s + c.qty, 0);
+  assert.equal(count("concrete-50"), 100);
+  assert.equal(count("bolt-8"), 68);
+  assert.equal(count("screw-3in"), 6);                       // 384 screws (D9) in boxes of 75
+  // gate (Jason's rule: full 90°, path = gate + 6 in)
+  assert.equal(t.gate!.maxOpenDeg, 90);
+  assert.equal(t.gate!.clearanceAt90In, 3);
+  assert.equal(t.gate!.pathWidthAtGateIn, 54);
+  // soil: inside dims (D11), 1 in rim gap, +10%, half-yard per part (D4)
+  assert.equal(t.beds[0].fillDepthIn, 17.5);
+  assert.equal(t.soil[0].netCuFt, (45 * 93 * 17.5 * 8) / 1728);
+  assert.deepEqual(t.soil[0].parts.map((p) => p.orderCuYd), [9.5, 5]);
+  // cost total is the sum of its lines
+  assert.equal(Math.round(t.cost.totalUsd * 100), Math.round(t.cost.lines.reduce((s, l) => s + l.extUsd, 0) * 100));
+});
+
+test("D1/D2: concrete and post length follow the frost rule", () => {
+  assert.equal(bagsPerPost(36), 4);
+  assert.equal(bagsPerPost(42), 5);
+  assert.equal(bagsPerPost(24), 4);                          // never shallower than 36 in
+  const f = { ...sample(), frost: { depthIn: 36, basis: "town-confirmed" as const } };
+  const t = takeoff(f);
+  assert.equal(t.postSpec!.linePostLenIn, 146);              // 12 ft is too short; 14 ft stock
+  assert.deepEqual(t.packs.find((p) => p.key === "fence:cedar-4x4")!.byLength, { 14: 20 });
+});
+
+test("D3: Best keeps 10 ft line posts; concrete only at corners and gates", () => {
+  const f = sample(); f.fence!.tier = "best";
+  const t = takeoff(f);
+  const line = t.pieces.find((p) => p.tag === "PL")!, cg = t.pieces.find((p) => p.tag === "PC")!;
+  assert.equal(line.lengthIn, 120);
+  assert.equal(cg.qty, 6);                                   // 4 corners + 2 gate posts
+  assert.equal(t.counts.find((c) => c.sku === "concrete-50")!.qty, 5 * 6);
+  assert.deepEqual(codes(f), []);
+});
+
+test("gate: a path too narrow or a bed in the swing is an error", () => {
+  const f = sample();
+  f.beds = f.beds.map((b) => (b.n === 7 ? { ...b, at: { x: b.at.x - 12, y: b.at.y } } : b));   // bed 7 crowds the gate path
+  const c = codes(f);
+  assert.ok(c.includes("G-GATE-PATH"));
+  const g = sample();
+  g.beds = g.beds.map((b) => (b.n === 6 ? { ...b, at: { x: b.at.x + 6, y: b.at.y } } : b));    // bed 6 into the leaf's swing
+  const t = takeoff(g);
+  assert.ok(t.gate!.maxOpenDeg < 90);
+  assert.ok(codes(g).includes("G-GATE-SWING"));
+});
+
+test("beds: overlap, outside the outline and tight paths are caught", () => {
+  const f = sample();
+  f.beds[1] = { ...f.beds[1], at: { x: f.beds[0].at.x + 24, y: f.beds[0].at.y } };
+  assert.ok(codes(f).includes("G-OVERLAP"));
+  const g = sample();
+  g.beds[0] = { ...g.beds[0], at: { x: -6, y: g.beds[0].at.y } };
+  assert.ok(codes(g).includes("G-INSIDE"));
+});
+
+test("any outline, any bed angle: a five-sided garden with beds at 30°", () => {
+  const outline = [{ x: 0, y: 0 }, { x: 420, y: 0 }, { x: 480, y: 240 }, { x: 240, y: 420 }, { x: 0, y: 300 }];
+  const f: GardenFile = {
+    ...sample(), outline,
+    beds: [
+      { n: 1, at: { x: 120, y: 60 }, bearingDeg: 30, type: { kind: "wood", tier: "good", species: "cedar", wFt: 4, lFt: 8 } },
+      { n: 2, at: { x: 260, y: 60 }, bearingDeg: 30, type: { kind: "wood", tier: "good", species: "cedar", wFt: 4, lFt: 8 } },
+    ],
+    fence: { tier: "better", gate: { side: 0, centerIn: 60, clearIn: 48, swing: "in", hinge: "left" } },
+  };
+  const t = takeoff(f);
+  assert.equal(t.fence!.sides.length, 5);
+  assert.ok(t.fence!.sides.every((s) => s.runs.every((r) => r.gate || r.ocIn <= 96 + 1e-9)));
+  assert.equal(Math.round(t.beds[0].footprint[1].x - t.beds[0].footprint[0].x), Math.round(48 * Math.cos(Math.PI / 6)));
+  const v = validate(f, t, TODAY);
+  assert.deepEqual(v.findings.filter((x) => x.severity === "error").map((x) => x.code), []);
+});
+
+test("stock tank and low-sun beds are their own types", () => {
+  const f = sample();
+  f.beds = f.beds.slice(0, 2);
+  f.beds[0] = { ...f.beds[0], type: { kind: "stockTank", size: "2x8", perBed: 2 } };
+  f.beds[1] = { ...f.beds[1], type: { kind: "lowSun", tier: "good", species: "cedar", wFt: 4, lFt: 8, lightFrame: true } };
+  f.fence = null;
+  const t = takeoff(f);
+  assert.equal(t.beds[0].fillDepthIn, 21);                   // D6: 3 in rim gap
+  const tank = t.soil.find((s) => s.mix === "tank")!;
+  assert.deepEqual(tank.parts.map((p) => [p.key, p.fraction]), [["soilless", 0.5], ["compost", 0.5]]);   // D5
+  assert.ok(tank.parts[0].orderBags! > 0);
+  assert.ok(!t.pieces.some((p) => p.desc.endsWith("(Bed 1)")));                    // no wood for the tank bed
+  assert.ok(t.pieces.some((p) => p.sheet === "E-101" && p.tag === "LP"));
+  assert.equal(t.counts.find((c) => c.sku === "tank-2x8x2")!.qty, 2);
+  assert.deepEqual(codes(f), []);
+});
+
+test("Best seat cap pieces drive the stock length (D8)", () => {
+  const f = sample(); f.beds = f.beds.map((b) => ({ ...b, type: { kind: "wood", tier: "best", species: "cedar", wFt: 4, lFt: 8 } }));
+  const t = takeoff(f);
+  const cap = t.packs.find((p) => p.key === "bed:cedar-2x6")!;
+  assert.ok(Object.keys(cap.byLength).every((ft) => Number(ft) >= 10));            // 8'-5" piece needs 10 ft or longer
+});
+
+test("drip and paths come from the same takeoff", () => {
+  const t = takeoff(sample());
+  assert.equal(t.drip!.feeds, 8);
+  assert.equal(t.drip!.runs, 24);
+  assert.equal(t.path.areaSqFt, 30 * 24 - 8 * 32);
+  assert.ok(t.counts.some((c) => c.sku === "drip-emitter-50" && c.qty === t.drip!.emitterRolls));
+});
+
+test("alternates: base bid is the owner's picks, others add or deduct", () => {
+  const { alts } = alternates(sample());
+  assert.ok(!alts.some((a) => a.id === "beds-better" || a.id === "fence-excellent"));
+  assert.ok(alts.find((a) => a.id === "fence-good")!.deltaUsd < 0);
+  assert.ok(alts.find((a) => a.id === "beds-best")!.deltaUsd > 0);
+});
+
+test("a stale takeoff can't render", () => {
+  const f = sample(), t = takeoff(f);
+  const changed = { ...f, frost: { depthIn: 48, basis: "assumed" as const } };
+  const v = validate(changed, t, TODAY);
+  assert.ok(v.findings.some((x) => x.code === "S-HASH"));
+  assert.equal(renderGate(t, v), "blocked");
+  assert.notEqual(inputHash(f), inputHash(changed));
+});
+
+test("v1 saved profile migrates through the tangent-plane projection", () => {
+  const anchor = { lon: -72.8, lat: 41.6 };
+  const ll = (x: number, y: number) => toLonLat(anchor, { x, y });
+  const back = toLocal(anchor, ...ll(360, 288));
+  assert.ok(Math.abs(back.x - 360) < 1 / 16 && Math.abs(back.y - 288) < 1 / 16);
+  const garden = [ll(0, 0), ll(360, 0), ll(360, 288), ll(0, 288)];
+  const p = { id: "x", name: "Test", savedAt: "2026-11-30", place: { label: "", lat: 41.6, lon: -72.8, state: "CT" }, garden, objects: [], imagery: "esri",
+    beds: { widthFt: 4, lengthFt: 8, pathFt: 3, walkways: [] }, build: { bed: "best", fence: "better", drip: true, mat: "steel" }, summary: {} } as unknown as SiteProfile;
+  const f = fromSiteProfileV1(p, [{ n: 1, ring: [ll(60, 60), ll(108, 60), ll(108, 156), ll(60, 156)] }]);
+  assert.equal(f.schemaVersion, 2);
+  assert.equal(f.beds[0].type.kind, "stockTank");            // old "steel" saves are stock tanks
+  assert.ok(Math.abs(f.beds[0].bearingDeg) < 0.01);
+  assert.equal(f.fence!.gate.side, 0);                       // south-most side is only the starting spot (D10)
+  assert.equal(f.frost.basis, "assumed");
+});
+
+test("sheet guardrails: level ground lines, no overlaps, tables continue", () => {
+  const view = (id: string, x: number, groundY: number) => ({ id, title: id, kind: "detail" as const, scale: '1" = 1\'-0"', groundY,
+    box: { x, y: 100, w: 200, h: 300 }, titleBox: { x, y: 420, w: 200, h: 20 } });
+  const s: SheetPlan = { number: "B-201", size: "ARCH-D", width: 1800, height: 1200, titleBlock: { x: 1600, y: 0, w: 200, h: 1200 },
+    rows: [{ groundY: 380, views: [view("1", 40, 380), view("2", 300, 380), view("3", 560, 384)] }],
+    tables: [{ id: "cut", box: { x: 900, y: 100, w: 600, h: 200 }, rows: 30, rowHeight: 10, fontPt: 7 }],
+    labels: [{ id: "k1", box: { x: 100, y: 150, w: 30, h: 20 } }] };
+  const c = validateSheet(s).map((f) => f.code);
+  assert.ok(c.includes("S-GROUND"));                          // view 3 sits 4 units low
+  assert.ok(c.includes("S-TABLES"));                          // 300 > 200, no continuation
+  assert.ok(c.includes("S-LABELS"));                          // label k1 sits on view 1
+});

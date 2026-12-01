@@ -1,0 +1,83 @@
+{
+ "project": "Sample garden",
+ "address": "[OWNER'S ADDRESS], Connecticut",
+ "date": "11/30/2026",
+ "rev": "B \u00b7 Jason's notes 11/29",
+ "outline_ft": [
+  [
+   0,
+   0
+  ],
+  [
+   30,
+   0
+  ],
+  [
+   30,
+   24
+  ],
+  [
+   0,
+   24
+  ]
+ ],
+ "bed": {
+  "w_ft": 4,
+  "l_ft": 8,
+  "path_ft": 3,
+  "tier": "better",
+  "mat": "cedar"
+ },
+ "beds_ft": [
+  {
+   "n": 1,
+   "x": 1.75,
+   "y": 13.5
+  },
+  {
+   "n": 2,
+   "x": 8.75,
+   "y": 13.5
+  },
+  {
+   "n": 3,
+   "x": 17.25,
+   "y": 13.5
+  },
+  {
+   "n": 4,
+   "x": 24.25,
+   "y": 13.5
+  },
+  {
+   "n": 5,
+   "x": 1.75,
+   "y": 2.5
+  },
+  {
+   "n": 6,
+   "x": 8.75,
+   "y": 2.5
+  },
+  {
+   "n": 7,
+   "x": 17.25,
+   "y": 2.5
+  },
+  {
+   "n": 8,
+   "x": 24.25,
+   "y": 2.5
+  }
+ ],
+ "fence": {
+  "tier": "excellent",
+  "gate_side": 0,
+  "gate_center_ft": 15,
+  "gate_clear_in": 48
+ },
+ "frost_in": 42,
+ "frost_note": "Assumed 42 in for this sample. Confirm your town's frost depth with its building department.",
+ "drip": true,
+ "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29."
+}
