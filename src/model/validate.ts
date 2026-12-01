@@ -33,6 +33,7 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string } 
   }
   const fr = file.frost.depthIn;
   if (!(fr >= FROST_RANGE.min && fr <= FROST_RANGE.max)) err("I-FROST", `Frost depth ${fr} in is outside ${FROST_RANGE.min}-${FROST_RANGE.max} in. Check the number with your town.`);
+  else if (file.frost.basis === "state-code") F.push({ code: "I-FROST", severity: "info", message: `Frost depth ${fr} in is the ${file.region.state} State Building Code value. Your town can ask for deeper; check with its building department.` });
   else if (file.frost.basis === "assumed") warn("I-FROST", `Frost depth ${fr} in is assumed. Confirm it with your town's building department before setting posts.`);
   for (const b of file.beds) {
     const tp = b.type;

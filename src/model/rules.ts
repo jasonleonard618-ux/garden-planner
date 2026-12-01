@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-01.2";
+export const RULES_VERSION = "2026-12-01.3";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -152,6 +152,17 @@ export const FOOTING = {
   /** D2: post length = height above grade + max(frost,36) + 2 in into gravel, rounded up to stock. */
   postLengthRule: owner("2026-11-30", "D2"),
 };
+
+/** A4 (Jason, 2026-12-01): frost depth follows the state's general building code. Connecticut lists one statewide value.
+ *  A state not listed here falls back to an assumed depth the owner must confirm. */
+export const STATE_FROST: Record<string, Rule<number>> = {
+  CT: { value: 42, basis: source("2022 Connecticut State Building Code, residential portion (2021 IRC), Table R301.2: frost line depth 42 in", "2022",
+    "https://portal.ct.gov/das/office-of-state-building-inspector") },
+};
+export const FROST_FALLBACK_IN = 42;
+export const frostFor = (state: string): { depthIn: number; basis: "state-code" | "assumed" } =>
+  STATE_FROST[state] ? { depthIn: STATE_FROST[state].value, basis: "state-code" } : { depthIn: FROST_FALLBACK_IN, basis: "assumed" };
+export const frostRule = owner("2026-12-01", "A4");
 
 export const EXCELLENT = {
   beamMaxPiece: 192,         // 16 ft

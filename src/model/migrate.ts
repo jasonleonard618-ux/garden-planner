@@ -4,7 +4,7 @@
  * - fromProjectSetJson: the project-set generator's sample-garden.json (feet, beds as SW corners).
  */
 import type { LngLat, SiteProfile } from "../lib/types.ts";
-import { SITE, type FenceTier, type TankSize, type WoodTier } from "./rules.ts";
+import { SITE, frostFor, type FenceTier, type TankSize, type WoodTier } from "./rules.ts";
 import { bearingVec, dist, dot, normBearing, signedArea, sub, toLocal, bearingOf } from "./geometry.ts";
 import type { BedInstance, BedType, GardenFile, PathSurface, Water, XY } from "./types.ts";
 
@@ -69,8 +69,8 @@ export function fromSiteProfileV1(
     name: p.name,
     savedAt: p.savedAt,
     region: { state: p.place.state ?? p.summary.site?.state ?? "US", county: p.summary.site?.county, zip: p.place.zip },
-    // Sample frost stays 42 in "assumed" until Jason answers audit 4.12 (Meriden 32 in → 36 in minimum). M1, 2026-12-01.
-    frost: { depthIn: opts.frostIn ?? 42, basis: opts.frostConfirmed ? "town-confirmed" : "assumed" },
+    // A4: frost from the state building code (CT 42 in); a number the owner typed and confirmed with the town wins.
+    frost: opts.frostIn != null ? { depthIn: opts.frostIn, basis: opts.frostConfirmed ? "town-confirmed" : "assumed" } : frostFor(p.place.state ?? p.summary.site?.state ?? "US"),
     anchor,
     outline,
     beds,
@@ -101,7 +101,7 @@ export function fromProjectSetJson(j: ProjectSetJson, anchor = { lon: -72.8, lat
     name: j.project,
     savedAt: "2026-11-30T00:00:00Z",
     region: { state: "CT" },
-    frost: { depthIn: j.frost_in, basis: "assumed" },
+    frost: frostFor("CT").depthIn === j.frost_in ? frostFor("CT") : { depthIn: j.frost_in, basis: "assumed" },   // A4
     anchor,
     outline: ccw(j.outline_ft.map(([x, y]) => ({ x: x * 12, y: y * 12 }))),
     beds: j.beds_ft.map((b) => ({ n: b.n, at: { x: b.x * 12, y: b.y * 12 }, bearingDeg: 0, type })),

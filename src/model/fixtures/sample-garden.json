@@ -77,7 +77,7 @@
   "gate_clear_in": 48
  },
  "frost_in": 42,
- "frost_note": "Assumed 42 in for this sample. Confirm your town's frost depth with its building department.",
+ "frost_note": "42 in per the Connecticut State Building Code (Table R301.2). Your town can ask for deeper.",
  "drip": true,
  "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29."
 }

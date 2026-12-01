@@ -33,7 +33,7 @@ export type GardenFile = {
   name: string;
   savedAt: string;
   region: { state: string; county?: string; zip?: string };
-  frost: { depthIn: number; basis: "town-confirmed" | "assumed" };
+  frost: { depthIn: number; basis: "town-confirmed" | "state-code" | "assumed" };
   anchor: { lon: number; lat: number };
   outline: XY[];
   beds: BedInstance[];

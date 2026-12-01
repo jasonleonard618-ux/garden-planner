@@ -10,7 +10,7 @@ import { fromProjectSetJson, fromSiteProfileV1, type ProjectSetJson } from "./mi
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
-import { FOOTING, GENERAL_NOTES, RABBIT_CLOTH } from "./rules.ts";
+import { FOOTING, GENERAL_NOTES, RABBIT_CLOTH, STATE_FROST, frostFor } from "./rules.ts";
 import type { GardenFile } from "./types.ts";
 import type { SiteProfile } from "../lib/types.ts";
 
@@ -181,7 +181,20 @@ test("v1 saved profile migrates through the tangent-plane projection", () => {
   assert.equal(f.beds[0].type.kind, "stockTank");            // old "steel" saves are stock tanks
   assert.ok(Math.abs(f.beds[0].bearingDeg) < 0.01);
   assert.equal(f.fence!.gate.side, 0);                       // south-most side is only the starting spot (D10)
-  assert.equal(f.frost.basis, "assumed");
+  assert.deepEqual(f.frost, { depthIn: 42, basis: "state-code" });   // A4: CT code, 42 in
+});
+
+test("A4: frost depth follows the state building code (CT 42 in)", () => {
+  assert.deepEqual(frostFor("CT"), { depthIn: 42, basis: "state-code" });
+  assert.equal(STATE_FROST.CT.basis.kind, "source");
+  assert.deepEqual(frostFor("ZZ"), { depthIn: 42, basis: "assumed" });   // unlisted state: owner must confirm
+  const f = sample();
+  assert.deepEqual(f.frost, { depthIn: 42, basis: "state-code" });
+  const v = validate(f, takeoff(f), TODAY).findings.filter((x) => x.code === "I-FROST");
+  assert.deepEqual(v.map((x) => x.severity), ["info"]);
+  assert.equal(takeoff(f).postSpec!.bagsPerConcretePost, 7);
+  const json = JSON.parse(readFileSync(new URL("./generated/rules.json", import.meta.url), "utf8"));
+  assert.equal(json.stateFrost.CT.value, 42);
 });
 
 test("sheet guardrails: level ground lines, no overlaps, tables continue", () => {
