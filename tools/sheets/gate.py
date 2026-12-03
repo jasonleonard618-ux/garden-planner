@@ -42,27 +42,34 @@ def elevation(svg):
     along(L+r+4,mid0+r+5.6,R-r-4,T-r-1.9,'2×4 BRACE (PUSHES)',off=-6,t=0.24)
     along(L+8,T-2-(6/(R-L-4))*(T-B-4),R-14,B+2+(12/(R-L-4))*(T-B-4),'HW-4 CABLE (PULLS)',col=RED,off=-5,t=0.84)
     # rails and brace dimensioned from the gate bottom (ordinates on the hinge side)
-    ords=[(0,'0 GATE BOTTOM'),(r,None),(mid0-B,None),(mid0+r-B,'BRACE START'),(T-r-B,'BRACE END'),(T-B,None)]
-    for h,lbl in ords:
-        z=B+h; p=v.P(-3.5,z); v.add(f'<line x1="{p[0]-6:.1f}" y1="{p[1]:.1f}" x2="{p[0]+2:.1f}" y2="{p[1]:.1f}" stroke="{INK}" stroke-width="0.9"/>')
+    # rails and brace as ordinates from the gate bottom, on one line with the footing dimension string below
+    # (Jason's redline 2026-12-03: moved out from the post face to align with that string)
+    xf=-3.5-RULES['footing']['holeDia']/2+1.75; sx=v.P(xf,0)[0]-26
+    ords=[0,r,mid0-B,mid0+r-B,T-r-B,T-B]
+    pa=v.P(xf,B); pb=v.P(xf,T); v.add(f'<line class="dim" x1="{sx:.1f}" y1="{pa[1]+6:.1f}" x2="{sx:.1f}" y2="{pb[1]-6:.1f}" stroke="{INK}" stroke-width="{LW["dim"]}"/>')
+    for i,h in enumerate(ords):
+        z=B+h; p=v.P(-3.5,z)
+        v.add(f'<line class="dim" x1="{p[0]-2:.1f}" y1="{p[1]:.1f}" x2="{sx-5:.1f}" y2="{p[1]:.1f}" stroke="{INK}" stroke-width="{LW["hair"]}"/>'
+              f'<line x1="{sx-4:.1f}" y1="{p[1]+4:.1f}" x2="{sx+4:.1f}" y2="{p[1]-4:.1f}" stroke="{INK}" stroke-width="1.1"/>')
         t=fmt_ft(h) if h else '0'
-        v.add(f'<text x="{p[0]-9:.1f}" y="{p[1]+3:.1f}" font-family="{SANS}" font-size="8" text-anchor="end" fill="{INK}">{esc(t)}</text>')
-    pa=v.P(-3.5,B); pb=v.P(-3.5,T); v.add(f'<line x1="{pa[0]-2:.1f}" y1="{pa[1]:.1f}" x2="{pb[0]-2:.1f}" y2="{pb[1]:.1f}" stroke="{INK}" stroke-width="0.6"/>')
+        v.add(f'<text class="dimt" x="{sx-7:.1f}" y="{p[1]+(3 if i%2==0 or h<=r else 3):.1f}" font-family="{SANS}" font-size="8" text-anchor="end" fill="{INK}">{esc(t)}</text>')
     v.dim(L+r,62,R-r,62,0,fmt_ft(R-L-2*r)+' BETWEEN STILES',size=8)
     # dims
     v.dim(0,95,48,95,-2,"4'-0\" CLEAR"); v.dim(L,T,R,T,-5,"3'-11\" GATE")
-    v.dim(51.5,0,51.5,B,44,'1"'); v.dim(51.5,B,51.5,T,44,"6'-0\"")
+    v.dim(51.5,0,51.5,B,44,'1"'); v.dim(51.5,B,51.5,T,44,"6'-0\"",at=0.72)
     v.dim(51.5,0,51.5,40,74,"3'-4\"")
-    v.dim(51.5,0,51.5,FR.GATE['hdr0'],104,fmt_ft(FR.GATE['hdr0'])); v.dim(51.5,FR.GATE['hdr0'],51.5,FR.GATE['hdr1'],104,fmt_ft(FR.GATE['hdr1']-FR.GATE['hdr0']))
+    v.dim(51.5,0,51.5,FR.GATE['hdr0'],104,fmt_ft(FR.GATE['hdr0']),at=0.6); v.dim(51.5,FR.GATE['hdr0'],51.5,FR.GATE['hdr1'],104,fmt_ft(FR.GATE['hdr1']-FR.GATE['hdr0']))
     v.dim(-3.5-RULES['footing']['holeDia']/2+1.75,0,-3.5-RULES['footing']['holeDia']/2+1.75,-D,-26,fmt_ft(D)+(' MIN' if D<=RULES['footing']['minDepth']['value'] else ''))
     v.dim(51.5,0,51.5,108,134,"9'-0\"")
     v.key(30,104.4,19,60,-40)
     # keys: hinge side to the left, latch side to the right beyond the dims
-    v.key(-1.75,60,1,-75,0); v.key(-1.75,86.4,16,-75,0); v.key(14,86.4,2,-125,-30)
-    v.key(L+1.75,48,3,-100,0); v.key(12,25,4,-140,10); v.key(8,T-1.75,7,-145,-30)
-    v.key(14,12,6,-170,10); v.key(24,-0.75,11,-180,40)
-    v.key(34,59,5,250,-60); v.key(36,FR.STRANDS[-1],13,230,-60); v.key(48.4,62,9,215,-20); v.key(46,40,8,225,0)
-    v.key(40,12,10,230,10); v.key(m['pull'][0],m['pull'][1],17,235,30)
+    KX=95   # left keynote column, clear of the ordinate labels
+    def kl(x,z,n,y): p=v.P(x,z); v.key(x,z,n,KX-p[0],y-p[1])
+    kl(-1.75,88.2,16,v.P(0,92)[1]); kl(14,86.4,2,v.P(0,99)[1]); kl(8,T-1.75,7,v.P(0,79)[1])
+    kl(-1.75,60,1,v.P(0,60)[1]); kl(L+1.75,48,3,v.P(0,48)[1]); kl(12,15,4,v.P(0,15)[1])
+    kl(14,8,6,v.P(0,-8)[1]); kl(24,-0.75,11,v.P(0,-18)[1]); kl(1.5,-1.0,21,v.P(0,-30)[1])
+    p5=v.P(42,67.4); v.key(42,67.4,5,v.P(34,59)[0]+250-p5[0],v.P(34,59)[1]-60-p5[1]); v.key(36,FR.STRANDS[-1],13,230,-60); v.key(48.4,62,9,215,-20); v.key(46,40,8,225,0)
+    v.key(40,12,10,230,10); v.key(m['pull'][0],m['pull'][1],17,235,26)
     svg.append(v.svg()); svg.append(view_title(40,555,560,1,NO,'Gate elevation, viewed from the garden','3/4" = 1\'-0"'))
 
 def plan(svg):
@@ -186,7 +193,7 @@ def gate_sheet():
         (8,'Gravity latch HW-2, bar at 3\'-4" (40") above grade. '+pc()),
         (9,'Gate stop HW-5; gate closes against it and cannot swing out.'),
         (10,'Anti-sag cable HW-4, top hinge corner to bottom latch corner; works in tension. Snug only.'),
-        (11,'2×6 ground-contact pressure-treated sill, top flush with grade.'),
+        (11,'2×6 ground-contact pressure-treated sill, top flush with grade; ends on the footing leave-outs (21).'),
         (12,'1/2" hardware cloth stapled under the sill, 12" down and 6" out toward the outside, so animals cannot dig under. '+pc()),
         (13,f'Top deer wire ({fmt_ft(FR.STRANDS[-1])}) continues across the opening above the header; the lower strands stop at the gate posts (F-104 keynote 8).'),
         (14,'HW-1a carriage bolts through post, washer and nut on the far face.'),
@@ -194,12 +201,13 @@ def gate_sheet():
         (16,'(2) 1/2" × 8" HDG through-bolts per post, washers both sides. '+pc()),
         (17,'Pull HW-3, each face of the latch stile, top 3" below the latch bar; pull string to the bar.'),
         (18,'Padlock hole in keeper.'),
-        (19,'Pergola beam continues over the gate; posts run to 9\'-0". See F-104 keynotes 10 and 11.'),
-        (20,'Hinges for the in-swing: garden face, post leaf flat on the post, HW-1a bolts through (not wrapped); knuckle in the 1/2" gap, so the gate opens a full 90°. '+pc())]
+        (19,'Pergola beam continues over the gate; posts run to 9\'-0" (F-104 keynotes 10, 11).'),
+        (20,'Hinges for the in-swing: garden face, post leaf flat on the post, HW-1a bolts through (not wrapped); knuckle in the 1/2" gap, so the gate opens a full 90°. '+pc()),
+        (21,'Sill leave-out: hold each gate-post footing 1 1/2" below grade on the opening side; the sill ends bear on it, top flush with grade. Form with a 2×6 offcut; HDG angle at each end. '+pc())]
     gn=['Gate swings into the garden, hinges on the garden side. '+pc(),
         'Hardware specs are suggestions. Check each maker\'s load rating against the gate weight before you buy.',
         'Fasteners touching pressure-treated wood: hot-dip galvanized or stainless. '+IRC]
-    steps=['Set both posts plumb, 4\'-0" clear apart, in concrete (F-104 detail 6). Let the concrete cure per the bag.',
+    steps=['Set both posts plumb, 4\'-0" clear apart, in concrete (F-104 detail 6), with a 2×6 offcut in the wet concrete on the opening side of each for the sill leave-out (21). Let the concrete cure per the bag.',
            'Bolt the doubled 2×8 header to both posts, top at 7\'-6" (2, 16).',
            'Lay 2" gravel, staple the dig-guard cloth, set the sill flush with grade (15, 12, 11).',
            'Cut stiles and rails; half-lap and glue the corners; screw the frame square (3).',

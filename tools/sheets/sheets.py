@@ -111,5 +111,5 @@ def pc(): return f'<span style="color: {GREY}">(practical choice)</span>'
 
 def sheet_frame(svg_inner, html_inner, tb):
     return f'''<div style="position: relative; width: {W}px; height: {Hh}px; background: #FFFFFF; overflow: hidden">
-<svg width="{W}" height="{Hh}" viewBox="0 0 {W} {Hh}" style="position: absolute; left: 0; top: 0" role="img" aria-label="Construction drawing">{defs()}<rect x="16" y="16" width="{W-32}" height="{Hh-32}" fill="none" stroke="{INK}" stroke-width="2"/>{svg_inner}</svg>
+<svg width="{W}" height="{Hh}" viewBox="0 0 {W} {Hh}" style="position: absolute; left: 0; top: 0" role="img" aria-label="Construction drawing">{defs()}<rect x="16" y="16" width="{W-32}" height="{Hh-32}" fill="none" stroke="{INK}" stroke-width="2"/>{dim_breaks(svg_inner)}</svg>
 {html_inner}{tb}</div>'''

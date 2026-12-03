@@ -406,7 +406,8 @@ def sheet_B201(g, bt, bk):
 
 def tagmark(v, x, y, tg, dx, dy):
     a = v.P(x, y); b = (a[0] + dx, a[1] + dy); w = 10 + 6.5 * len(tg)
-    return (f'<circle cx="{a[0]:.1f}" cy="{a[1]:.1f}" r="1.8" fill="{INK}"/><line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{INK}" stroke-width="{LW["hair"]}"/>'
+    e = clip_box(a, b, 9) if abs(a[1] - b[1]) * w / 2 >= abs(a[0] - b[0]) * 9 else (b[0] + (w / 2) * (1 if a[0] > b[0] else -1), b[1] + (a[1] - b[1]) * (w / 2) / max(abs(a[0] - b[0]), 1e-6))
+    return (f'<circle cx="{a[0]:.1f}" cy="{a[1]:.1f}" r="1.8" fill="{INK}"/>' + leader([a, e]) +
             f'<rect x="{b[0] - w / 2:.1f}" y="{b[1] - 9:.1f}" width="{w:.1f}" height="18" rx="9" fill="#fff" stroke="{INK}" stroke-width="0.9"/>'
             f'<text x="{b[0]:.1f}" y="{b[1] + 3.6:.1f}" font-family="{SANS}" font-size="10" font-weight="600" text-anchor="middle" fill="{INK}">{esc(tg)}</text>')
 
@@ -444,7 +445,7 @@ def footing_detail(ft_, x0, y0, sc=6.25):
     lx = x0 + 168 * f + 30 * (1 - f)
     for (mx, my, lines), yy in zip(labels, ly):
         c = v.P(mx, my)
-        v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="1.6" fill="{INK}"/><polyline points="{c[0]:.1f},{c[1]:.1f} {lx - 18:.1f},{yy:.1f} {lx - 4:.1f},{yy:.1f}" fill="none" stroke="{INK}" stroke-width="{LW["hair"]}"/>')
+        v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="1.6" fill="{INK}"/>' + leader([c, (lx - 18, yy), (lx - 4, yy)]))
         for i, t in enumerate(lines):
             v.add(f'<text x="{lx:.1f}" y="{yy + 3 + i * 11:.1f}" font-family="{SANS}" font-size="7.8" fill="{INK}" letter-spacing="0.03em">{esc(t)}</text>')
     return v.svg() + view_title(x0, y0 + 22 * sc + bot * sc + 44, 296, 6, 'F-100', 'Post footing, typical', lab(v))
@@ -524,7 +525,7 @@ def sheet_F100(g, ft_, gg):
     p0, p1 = (lp[0], lp[1]) if len(lp) > 1 else (east['posts'][0], lp[0])
     a_ = v.P(*p0['xy']); b_ = v.P(*p1['xy'])
     bx_, by_ = a_[0] + 38, (a_[1] + b_[1]) / 2
-    v.add(f'<line x1="{a_[0]:.1f}" y1="{a_[1]:.1f}" x2="{bx_ - 9:.1f}" y2="{by_ + 9:.1f}" stroke="{INK}" stroke-width="{LW["hair"]}"/><circle cx="{a_[0]:.1f}" cy="{a_[1]:.1f}" r="1.8" fill="{INK}"/>')
+    v.add(leader([a_, clip_circle(a_, (bx_, by_), 13)]) + f'<circle cx="{a_[0]:.1f}" cy="{a_[1]:.1f}" r="1.8" fill="{INK}"/>')
     v.add(detail_tag(bx_, by_, 6, 'F-100'))
     v.add(f'<text x="{bx_:.1f}" y="{by_ - 18:.1f}" font-family="{SANS}" font-size="7.5" font-weight="600" text-anchor="middle" fill="{GREY}">TYP.</text>')
     svg.append(v.svg()); svg.append(north(int(ox + Wd * s + 70), 70))
@@ -539,12 +540,16 @@ def sheet_F100(g, ft_, gg):
         yy += 140 * es / 1.0417 + 120
     # right column: general notes + notes, framing section 8 (Excellent), footing 6 with its title on the elevations' bottom line
     frost = ft_['frost']; emb = ft_['embed']
+    # 6 and 7 at the same scale, the post on one vertical line, labels in one column (Jason's redline 2026-12-03)
     fsc = 3.125; bot = frost + M.FOOTING['gravelBelow']
-    svg.append(footing_detail(ft_, 1240, title_y - 44 - (22 + bot) * fsc, fsc))
+    f_top = title_y - 44 - (22 + bot) * fsc
+    svg.append(footing_detail(ft_, 1240, f_top, fsc))
     if exc:
-        sec_svg, sec_bot = FR.top_section(1300, 548, 4.1667, mode='text', lx=1392, z0=62)
+        post_x = 1240 + 98 * fsc / 6.25; lab_x = 1240 + 168 * fsc / 6.25 + 30 * (1 - fsc / 6.25)
+        sec_top = f_top - 58 - (FR.TOP - 62) * fsc - 26
+        sec_svg, sec_bot = FR.top_section(post_x, sec_top, fsc, mode='text', lx=lab_x, z0=62)
         svg.append(sec_svg)
-        svg.append(view_title(1240, sec_bot + 14, 296, 8, 'F-100', 'Framing at post, section', lab(View(0, 0, 4.1667))))
+        svg.append(view_title(1240, sec_bot + 14, 296, 7, 'F-100', 'Framing at post, section', lab(View(0, 0, fsc))))
     # post schedule
     kinds = {}
     for p in lay['posts']: kinds.setdefault(p['kind'], []).append(p['tag'])
@@ -554,31 +559,12 @@ def sheet_F100(g, ft_, gg):
     post_tbl = sec('Post schedule', table(['Type', 'Tags', 'Qty', 'Post', 'Above / below grade', 'Hole, 6/F-100'], prow, ['11%', '22%', '7%', '26%', '18%', '16%']))
     top = plan_bottom + 56
     if exc:
-        # 7: pergola beam layout plan, piece by piece from the takeoff (A2: long sides run through, the others hang)
-        bs, bx0, by0, bW, bH = plan_fit(ring, 330, 260, 60, 60)
-        box = View(40 + 30 + (300 - bW * bs) / 2 - bx0 * bs, top + 20 + bH * bs + by0 * bs, bs)
-        bv = View(box.ox, box.oy, bs)
-        bv.poly(ring, 'hair', col=LIGHT)
-        for p in lay['posts']: bv.rect(p['xy'][0] - 1.75, p['xy'][1] - 1.75, 3.5, 3.5, 'light', fill=INK)
-        FR.beam_plan(bv, lay)
-        for sd in lay['sides']:
-            b = sd.get('beamrun')
-            if not b: continue
-            (ax, ay), (ux, uy) = sd['a'], sd['u']; nx, ny = uy, -ux
-            m = bv.P(ax + ux * sd['L'] / 2, ay + uy * sd['L'] / 2)
-            ang = math.degrees(math.atan2(-uy, ux)); ang = ang - 180 if ang >= 90 - 1e-6 else ang + 180 if ang < -90 - 1e-6 else ang
-            X, Y = m[0] + nx * 22, m[1] - ny * 22
-            bv.add(f'<text x="{X:.1f}" y="{Y + 3:.1f}" font-family="{SANS}" font-size="7.5" font-weight="600" text-anchor="middle" fill="{INK}" transform="rotate({ang:.1f} {X:.1f} {Y:.1f})">{"RUNS THROUGH" if b["runThrough"] else "HUNG"}</text>')
-        svg.append(bv.svg())
-        plan7_title = top + 20 + bH * bs + 46
-        svg.append(view_title(40, plan7_title, 340, 7, 'F-100', 'Pergola beam layout plan', lab(bv)))
+        # The pergola beam layout plan was dropped (Jason's redline 2026-12-03: not worth the sheet space). The beam
+        # schedule carries each side's run-through or hung beam, its ply pieces, hangers, bolts and tails; 8/F-104 the corner.
         nb = sum(x['n'] for sd in lay['sides'] if sd.get('beamrun') for x in sd['beamrun']['bolts']); nh = sum(len(sd['beamrun']['hangers']) for sd in lay['sides'] if sd.get('beamrun'))
-        beam_tbl = sec('Beam schedule, 7/F-100', table(['Side', 'Beam', 'Outside ply pieces', 'Inside ply pieces', 'Bolts', 'Tails'], beam_rows(lay), ['9%', '17%', '30%', '30%', '7%', '7%']) +
-                       f'<div style="font-size: 9.5px; color: {GREY}">Ply joints on posts: heavy tick on 7 and the elevations. Hangers: red. {nb} through-bolts, {nh} hangers (8/F-104). Plies drawn spread apart to read at this scale.</div>')
-        post_c = sec('Post schedule', table(['Type', 'Tags', 'Qty', 'Post, above / below grade', 'Hole'], prow_c, ['14%', '27%', '9%', '30%', '20%']))
-        right = f'<div style="position: absolute; left: 400px; top: {top}px; width: 330px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 12px">' + post_c + bay_tbl + '</div>'
-        left = f'<div style="position: absolute; left: 40px; top: {max(plan7_title + 50, 1000):.0f}px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 12px">' + beam_tbl + '</div>'
-        sched = right + left
+        beam_tbl = sec('Beam schedule', table(['Side', 'Beam', 'Outside ply pieces', 'Inside ply pieces', 'Bolts', 'Tails'], beam_rows(lay), ['9%', '17%', '30%', '30%', '7%', '7%']) +
+                       f'<div style="font-size: 9.5px; color: {GREY}">Long sides run through past the corners; the short sides hang between them on face-mount hangers (8/F-104). Ply joints centred on posts: heavy tick on the elevations. {nb} through-bolts, {nh} hangers.</div>')
+        sched = f'<div style="position: absolute; left: 40px; top: {top}px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 12px">' + post_tbl + bay_tbl + beam_tbl + '</div>'
     else:
         sched = f'<div style="position: absolute; left: 40px; top: {top}px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 14px">' + post_tbl + bay_tbl + '</div>'
     notes = [
@@ -589,7 +575,7 @@ def sheet_F100(g, ft_, gg):
         f'Fence height and apron follow {UGA_LINK}.',
     ]
     if exc:
-        notes.insert(3, 'Pergola beam: joints centred on posts and staggered face to face (elevations, beam schedule). Connections: 8/F-100 and 7, 8/F-104. ' + pc())
+        notes.insert(3, 'Pergola beam: joints centred on posts and staggered face to face (elevations, beam schedule). Connections: 7/F-100 and 7, 8/F-104. ' + pc())
     html = sched + notes_col(1240, 40, 296, [general_notes('F-100'), ('Notes', numbered(notes))])
     return page('F-100 Fence layout', sheet_frame(''.join(svg), html, tb(g, 'F-100', 'Fence layout, posts', f'Fence · {tier["name"]} ({len(lay["posts"])} posts)')))
 
@@ -647,8 +633,8 @@ def elev_side(svg, sd, ft_, x, gy, s, num, cut=False):
     for p, tg in zip(pts, tags):
         v.text(p, 112, tg, 8, anchor='middle', weight=600, dy=-10)
     for sa, sb in zip(pts, pts[1:]): v.dim(sa, -emb, sb, -emb, 16, ft(sb - sa), size=8)
-    if cut:   # 8/F-100: framing section cut through the beam at the second post
-        FR.cut_line(v, pts[1], 60, 148, 8, 'F-100', look='left')
+    if cut:   # 7/F-100: framing section cut through the beam at the second post
+        FR.cut_line(v, pts[1], 60, 148, 7, 'F-100', look='left')
     svg.append(v.svg())
     ty = gy + emb * s + 40
     svg.append(view_title(x, ty, 450, num, 'F-100', f'{sd["name"]} side, from outside', lab(v)))

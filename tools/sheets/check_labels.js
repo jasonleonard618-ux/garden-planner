@@ -29,6 +29,25 @@ const {chromium} = require('playwright');
         const ox = Math.min(a.r, c.r) - Math.max(a.l, c.l), oy = Math.min(a.b, c.b) - Math.max(a.t, c.t);
         if (ox > TOL && oy > Math.max(TOL, 0.25 * Math.min(a.b - a.t, c.b - c.t))) out.push(`"${a.s}" overlaps "${c.s}"`);
       }
+      // S-LEADERS (Jason's redline 2026-12-03, typical on all sheets): no leader line crosses any text
+      const hit = (x1, y1, x2, y2, r) => {
+        let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+        for (const [p, q] of [[-dx, x1 - r.l], [dx, r.r - x1], [-dy, y1 - r.t], [dy, r.b - y1]]) {
+          if (Math.abs(p) < 1e-9) { if (q < 0) return false; continue; }
+          const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+        }
+        return t1 - t0 > 1e-6;
+      };
+      for (const pl of document.querySelectorAll('polyline.ldr')) {
+        const pts = pl.getAttribute('points').trim().split(/\s+/).map(p => p.split(',').map(Number));
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+          for (const a of items) {
+            const r = {l: a.l + 1, t: a.t + 1.5, r: a.r - 1, b: a.b - 1.5};
+            if (r.r > r.l && r.b > r.t && hit(x1, y1, x2, y2, r)) out.push(`S-LEADERS: a leader from (${x1.toFixed(0)}, ${y1.toFixed(0)}) crosses "${a.s}"`);
+          }
+        }
+      }
       return [...new Set(out)];
     });
     for (const m of probs) { console.log(JSON.stringify({sheet: n, code: 'S-LABELS', message: m})); bad++; }

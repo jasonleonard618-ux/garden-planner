@@ -27,13 +27,6 @@ GC = RULES['site']['defaultGateClear']
 GATE = dict(L=0.5, R=GC - 0.5, B=1.0, T=73.0, rail=W4, mid=25.0, hdr0=82.75, hdr1=90.0, latch=40.0, pull=(31.0, 37.0))
 
 
-def bubble(x, y, n, sheet, r=13):
-    """Detail reference bubble: number over sheet."""
-    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#fff" stroke="{INK}" stroke-width="1.1"/><line x1="{x - r:.1f}" y1="{y:.1f}" x2="{x + r:.1f}" y2="{y:.1f}" stroke="{INK}" stroke-width="0.8"/>'
-            f'<text x="{x:.1f}" y="{y - 3:.1f}" font-family="{SANS}" font-size="9.5" font-weight="600" text-anchor="middle" fill="{INK}">{n}</text>'
-            f'<text x="{x:.1f}" y="{y + 9.5:.1f}" font-family="{SANS}" font-size="7" text-anchor="middle" fill="{INK}">{esc(sheet)}</text>')
-
-
 def cut_line(v, x, z0, z1, n, sheet, look='left'):
     """Section cut on an elevation: chain line through (x, z0..z1), bubble at the top with the viewing arrow."""
     a = v.P(x, z0); b = v.P(x, z1)
@@ -43,19 +36,18 @@ def cut_line(v, x, z0, z1, n, sheet, look='left'):
     v.add(bubble(b[0], b[1], n, sheet))
 
 
-def enlarge_ring(v, x, z, r_in, n, sheet, dx=40, dy=-30):
-    """Dashed circle around the part of a view that is drawn larger elsewhere, tagged with that detail's bubble."""
-    c = v.P(x, z); r = r_in * v.s
-    v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r:.1f}" fill="none" stroke="{INK}" stroke-width="0.8" stroke-dasharray="6 3"/>')
-    ex, ey = c[0] + r * 0.72 * (1 if dx > 0 else -1), c[1] - r * 0.7
-    v.add(f'<line x1="{ex:.1f}" y1="{ey:.1f}" x2="{c[0] + dx:.1f}" y2="{c[1] + dy:.1f}" stroke="{INK}" stroke-width="{LW["hair"]}"/>')
-    v.add(bubble(c[0] + dx + (13 if dx > 0 else -13), c[1] + dy, n, sheet))
+def enlarge_box(v, xa, za, xb, zb, n, sheet, dx=40, dy=-30):
+    """Dotted rectangle with radius corners around the model box (xa, za)-(xb, zb) of view v, the part drawn larger
+    elsewhere, tagged with that detail's bubble dx, dy px off the box's upper corner on that side."""
+    a = v.P(xa, za); b = v.P(xb, zb)
+    cx = max(a[0], b[0]) if dx > 0 else min(a[0], b[0]); cy = min(a[1], b[1])
+    v.add(callout_box(a[0], a[1], b[0], b[1], cx + dx, cy + dy, n, sheet))
 
 
 def _label(v, x, z, lines, lx, ly):
     """Leader from a model point to a text block at (lx, ly) px (F-100 style, no keynote squares)."""
     c = v.P(x, z)
-    v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="1.6" fill="{INK}"/><polyline points="{c[0]:.1f},{c[1]:.1f} {lx - 14:.1f},{ly:.1f} {lx - 3:.1f},{ly:.1f}" fill="none" stroke="{INK}" stroke-width="{LW["hair"]}"/>')
+    v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="1.6" fill="{INK}"/>' + leader([c, (lx - 14, ly), (lx - 3, ly)]))
     for i, t in enumerate(lines):
         v.add(f'<text x="{lx:.1f}" y="{ly + 3 + i * 10:.1f}" font-family="{SANS}" font-size="7.6" fill="{INK}" letter-spacing="0.03em">{esc(t)}</text>')
 
@@ -107,17 +99,17 @@ def top_section(ox, oy_top, scale, mode='keys', lx=None, z0=60):
     zs = [s for s in STRANDS if s > z0 + 2] + [BOT, TOP]
     dx_, do = (TAIL / 2 + 2, 18) if mode == 'keys' else (-TAIL / 2 - 1, -14)
     for i, (za, zb) in enumerate(zip(zs, zs[1:])):
-        lbl = fmt_ft(zb - za) + (' CLEAR' if zb == BOT and mode == 'keys' else '')
-        v.dim(dx_, za, dx_, zb, do if mode == 'keys' or i % 2 == 0 else do - 14, lbl, size=8)
+        lbl = fmt_ft(zb - za) + (' CLEAR' if zb == BOT and mode == 'keys' and v.s >= 6 else '')
+        v.dim(dx_, za, dx_, zb, do if i % 2 == 0 else do + (14 if do > 0 else -14), lbl, size=8)
     top = [s for s in STRANDS if s > z0 + 2][-1]
     v.dim(-HP - SO, top - 3, -HP, top - 3, 12, fmt_ft(SO), size=8)
     v.dim(-TAIL / 2, TOP + W4, TAIL / 2, TOP + W4, -12, fmt_ft(TAIL) + ' TAIL', size=8)
-    v.text(-TAIL / 2, z0 + 1, 'OUTSIDE', 8, col=GREY, weight=600, dy=-4)
-    v.text(TAIL / 2, z0 + 1, 'GARDEN', 8, col=GREY, weight=600, anchor='end', dy=-4)
+    v.text(-HP - 1.5, z0 + 1, 'OUTSIDE', 8, col=GREY, weight=600, anchor='end', dy=-4, dx=-3)
+    v.text(HP + 1.5, z0 + 1, 'GARDEN', 8, col=GREY, weight=600, dy=-4, dx=3)
     mid = STRANDS[1] if STRANDS[1] > z0 + 2 else top
     if mode == 'keys':
         v.key(0, (z0 + BOT) / 2 + 4, 1, 34, 0)
-        v.key(-HP - PLY_T / 2, BOT + 1.2, 10, -60, 6)
+        v.key(-HP - PLY_T / 2, BOT + 1.2, 10, -56, -26)
         v.key(HP + PLY_T + 0.6, BOLT_Z[1], 32, 40, 34)
         v.key(TAIL / 2 - 3, TOP + W4 / 2, 11, 10, -34)
         v.key(-HP - SO / 2, mid, 33, -30, 30)
@@ -171,7 +163,7 @@ def corner_plan(ox, oy, scale, ext=34):
     v.key(HP + PLY_T + 0.8, hi + 1.5, 31, 54, -6)
     v.key(0, HP + PLY_T + 0.6, 32, 46, 30)
     v.key(-TAIL / 2 + 3, tc, 11, -30, -34)
-    v.key(HP + PLY_T / 2, ext - 6, 10, 40, 0)
+    v.key(HP + PLY_T / 2, ext - 6, 10, 30, 0)
     return v.svg(), v
 
 
@@ -240,7 +232,15 @@ def gate_elev(v, x0=0.0, mirror=False, from_garden=True, full=True, wires=True, 
     v.line(X(L + 2), T - 2, X(R - 2), B + 2, 'light', col=RED, dash='4 2')
     # header (doubled 2x8) and sill
     R_(-POST, G['hdr0'], gc + 2 * POST, G['hdr1'] - G['hdr0'], 'med', fill=CED)
+    # sill leave-out (F-501 keynote 21, redline 2026-12-03): the gate-post footings stop 1 1/2" below grade on the
+    # opening side so the sill ends bear on the concrete; clear the crown there before drawing the sill on its shelf
+    lo = RULES['footing']['holeDia'] / 2 - HP
+    for xa in (0, gc - lo):
+        a_ = v.P(X(xa), 0.99); b_ = v.P(X(xa + lo), -1.5); x_ = min(a_[0], b_[0])
+        v.add(f'<rect x="{x_:.1f}" y="{a_[1]:.1f}" width="{abs(b_[0] - a_[0]):.1f}" height="{b_[1] - a_[1]:.1f}" fill="#fff" stroke="none"/>')
     R_(-0.25, -1.5, gc + 0.5, 1.5, 'med', fill='#E9E2D3')
+    for xa in (lo, gc - lo):
+        v.line(X(xa), -1.5, X(xa), 0.2, 'med')
     # hinges (garden face): solid seen from the garden, hidden (dashed) from outside
     for zc in (T - r / 2, G['mid'], B + r / 2):
         pts = [(-2.8, zc - 1.5), (0.6, zc - 1.5), (0.6, zc - 0.75), (12.5, zc - 0.4), (12.5, zc + 0.4), (0.6, zc + 0.75), (0.6, zc + 1.5), (-2.8, zc + 1.5)]

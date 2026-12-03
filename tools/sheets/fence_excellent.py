@@ -68,9 +68,7 @@ def plan_view(svg):
     v.key(BAY * 1.5, 0, 1, 0, -70); v.key(-APRON, BAY * 1.6, 3, -40, 0); v.key(g0 + 24, 28, 6, 40, -50)
     v.key(BAY * 0.4, HP + PLY_T, 10, 0, -96); v.key(-HP - PLY_T, BAY * 1.2, 10, -40, 0)
     v.key(BAY * 1.0, TAIL / 2 - 1, 11, 0, -54); v.key(HP + PLY_T, hi + 0.5, 31, 70, -6)
-    v.add(FR.bubble(*[v.P(-30, 40)[0] - 30, v.P(-30, 40)[1]], 8, NO))
-    a8 = v.P(-HP, HP); v.add(f'<circle cx="{a8[0]:.1f}" cy="{a8[1]:.1f}" r="{24 * v.s:.1f}" fill="none" stroke="{INK}" stroke-width="0.8" stroke-dasharray="6 3"/>'
-                             f'<line x1="{a8[0] - 24 * v.s * 0.7:.1f}" y1="{a8[1] - 24 * v.s * 0.7:.1f}" x2="{v.P(-30, 40)[0] - 30 + 9:.1f}" y2="{v.P(-30, 40)[1] + 9:.1f}" stroke="{INK}" stroke-width="{LW["hair"]}"/>')
+    FR.enlarge_box(v, -HP - PLY_T - 14, -HP - PLY_T - 6, HP + PLY_T + 16, hi + 18, 8, NO, dx=-58, dy=58)
     svg.append(f'<text x="{v.P(150, 150)[0]:.1f}" y="{v.P(150, 150)[1]:.1f}" font-family="{SANS}" font-size="11" fill="{GREY}" letter-spacing="0.08em">GARDEN</text>')
     svg.append(north(452, 74))
     svg.append(v.svg()); svg.append(view_title(40, 520, 430, 1, NO, 'Partial framing plan, corner and gate', lab(v)))
@@ -98,10 +96,15 @@ def elevation(svg, emb):
     svg.append(v.svg()); svg.append(view_title(500, 520, 430, 2, NO, 'Elevation, typical bays and gate, from outside', lab(v)))
 
 
+COL_X = 1118       # post centre of the stacked column: 7 above 6, same scale, post on one line (redline 2026-12-03)
+COL_S = 4.1667     # 1" = 1'-0"
+
+
 def enlarged(svg):
-    """7: enlarged section at the beam (part of section 3), 1 1/2" = 1'-0"."""
-    s_svg, _ = FR.top_section(1088, 112, 6.25, mode='keys', z0=60)
-    svg.append(s_svg); svg.append(view_title(960, 520, 260, 7, NO, 'Section at beam, enlarged', '1 1/2" = 1\'-0"'))
+    """7: enlarged section at the beam (part of section 3), 1" = 1'-0", directly above footing 6 at the same scale."""
+    z0 = 60
+    s_svg, _ = FR.top_section(COL_X, 520 - 50 - (TOP - z0) * COL_S, COL_S, mode='keys', z0=z0)
+    svg.append(s_svg); svg.append(view_title(COL_X - 168, 520, 280, 7, NO, 'Section at beam, enlarged', lab(View(0, 0, COL_S))))
 
 
 def section(svg, emb, BG):
@@ -123,7 +126,7 @@ def section(svg, emb, BG):
     sx.text(-33, -emb - 10, 'OUTSIDE', 9, col=GREY, weight=600, dy=14); sx.text(29, -emb - 10, 'GARDEN', 9, col=GREY, weight=600, anchor='end', dy=14)
     sx.dim(14, 0, 14, 96, 30, "8'-0\""); sx.dim(14, -emb, 14, 0, 30, fmt_ft(emb) + ' MIN')
     sx.dim(mx - APRON, 0, mx, 0, -22, fmt_ft(APRON))
-    FR.enlarge_ring(sx, 0, 86, 30, 7, NO, dx=50, dy=-70)
+    FR.enlarge_box(sx, -TAIL / 2 - 1, 57, TAIL / 2 + 1, TOP + W4 + 2, 7, NO, dx=40, dy=-16)
     sx.key(mx - APRON * 0.5, 0.3, 3, -36, 46); sx.key(mx - 2.5, 40, 4, -60, 0); sx.key(-HP - T4 / 2, 4, 5, -50, -20)
     sx.key(mx - 1.9, CLOTH * 0.7, 30, -46, -20); sx.key(0, 30, 1, 40, -10)
     svg.append(sx.svg()); svg.append(view_title(40, 1110, 240, 3, NO, 'Section through fence', lab(sx)))
@@ -140,10 +143,16 @@ def gate_view(svg, emb, gvb, BG):
     m = FR.gate_elev(v, x0=0, from_garden=True, full=True)
     v.dim(0, TOP + W4 + 2, GC, TOP + W4 + 2, -10, fmt_ft(GC) + ' CLEAR', size=8.5)
     v.dim(GC + POST, GATE['B'], GC + POST, GATE['T'], 22, fmt_ft(GATE['T'] - GATE['B']), size=8.5)
-    for (x, z, n, dx, dy) in [(-HP, 76, 1, -36, 0), (GC / 2, GATE['hdr1'] - 1, 2, -64, -46), (2, 30, 3, -48, 0), (GC - 6, GATE['latch'], 4, 52, -26), (GC / 2, -0.75, 5, -60, 40), (m['brace'][0], m['brace'][1], 6, 56, -52)]:
-        p = v.P(x, z)
-        v.add(f'<line x1="{p[0]:.1f}" y1="{p[1]:.1f}" x2="{p[0] + dx:.1f}" y2="{p[1] + dy:.1f}" stroke="{INK}" stroke-width="0.6"/>' + FR.bubble(p[0] + dx, p[1] + dy, n, 'F-501'))
-    svg.append(v.svg()); svg.append(view_title(297, 1110, 200, 4, NO, 'Gate elevation', lab(v)))
+    # F-501 references (redline 2026-12-03): dotted radius-corner boxes around the parts drawn larger there, and a
+    # proper plan cut for 2/F-501; the whole view is 1/F-501 (named in the title).
+    T_, r_ = GATE['T'], GATE['rail']
+    FR.enlarge_box(v, -POST - 1.5, T_ - r_ / 2 - 4, 14, T_ - r_ / 2 + 4, 3, 'F-501', dx=-34, dy=-2)
+    FR.enlarge_box(v, -POST - 1.5, GATE['hdr0'] - 1.5, 9, GATE['hdr1'] + 1.5, 6, 'F-501', dx=-34, dy=-16)
+    FR.enlarge_box(v, GC - 8, GATE['latch'] - 4, GC + POST + 1.5, GATE['latch'] + 4, 4, 'F-501', dx=34, dy=44)
+    FR.enlarge_box(v, -1.5, -3.5, GC + 1.5, 2, 5, 'F-501', dx=44, dy=36)
+    a2 = v.P(-POST - 8, 47); b2 = v.P(GC + POST + 21, 47)
+    v.add(section_cut(a2[0], a2[1], b2[0], b2[1], 2, 'F-501', look=(0, 1)))
+    svg.append(v.svg()); svg.append(view_title(297, 1110, 200, 4, NO, 'Gate, 1/F-501', lab(v)))
 
 
 def typical_bay(svg, BG):
@@ -166,22 +175,24 @@ def typical_bay(svg, BG):
 
 
 def footing_view(svg, BG):
+    """6: post footing, 1" = 1'-0", under 7 with the post on the same vertical line; title on the bottom row's line."""
     F = RULES['footing']; D = frost_depth(); r = F['holeDia'] / 2; bl = F['bellIn']['value']; gv = F['gravelBelow']; pig = F['postIntoGravel']
-    q = View(856, BG, std(min(2.0833, (1095 - BG) / (D + gv + 4)), 'floor'))
+    gy = 1110 - 44 - (D + gv + 4) * COL_S
+    q = View(COL_X, gy, COL_S)
     q.hatch(-20, -D - gv - 4, 40, D + gv + 4, 'earth', 'x'); q.line(-20, 0, 20, 0, 'heavy')
     footing(q, 0, depth=D)
-    q.rect(-HP, -D - pig, POST, D + pig + 14, 'cut', fill='#fff')
+    q.rect(-HP, -D - pig, POST, D + pig + 14, 'cut', fill='#fff'); FR._break_h(q, -HP - 1, HP + 1, 14)
     q.dim(-r, -D - gv, r, -D - gv, 22, f'{F["holeDia"]:g}" DIA', size=8.5)
     q.dim(r + bl + 3, 0, r + bl + 3, -D, 24, fmt_ft(D) + (' MIN' if D <= F['minDepth']['value'] else ''), size=8.5)
     q.dim(r + bl + 3, -D, r + bl + 3, -D - gv, 24, f'{gv:g}"', size=8.5)
     q.dim(r + bl, -D + F['bellHeightIn']['value'], r + bl, -D, 48, 'BELL', size=8)
-    q.key(0, 10, 17, -50, -10); q.key(-3, -D / 2, 18, -46, 0); q.key(-3, -D - gv / 2, 19, -46, 0); q.key(HP, 1, 20, 40, -30)
-    svg.append(q.svg()); svg.append(view_title(771, 1110, 190, 6, NO, 'Post footing', lab(q)))
+    q.key(0, 10, 17, -44, -10); q.key(-3, -D / 2, 18, -44, 0); q.key(-3, -D - gv / 2, 19, -44, 0); q.key(HP, 1, 20, 50, -30)
+    svg.append(q.svg()); svg.append(view_title(990, 1110, 230, 6, NO, 'Post footing', lab(q)))
 
 
 def corner(svg):
-    c_svg, _ = FR.corner_plan(1072, 900, 4.1667, ext=30)
-    svg.append(c_svg); svg.append(view_title(978, 1110, 240, 8, NO, 'Beam corner, plan', '1" = 1\'-0"'))
+    c_svg, _ = FR.corner_plan(884, 960, 4.1667, ext=30)
+    svg.append(c_svg); svg.append(view_title(771, 1110, 200, 8, NO, 'Beam corner, plan', '1" = 1\'-0"'))
 
 
 def sheet():
