@@ -36,8 +36,8 @@ def bed_sheet(k):
     svg.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="{INK}" stroke-width="1" stroke-dasharray="14 4 3 4"/>')
     svg.append(section_mark(a[0],a[1]+20,'A',no,'right')); svg.append(section_mark(b[0],b[1]-20,'A',no,'right'))
     # detail callout circle at corner
-    c=v.P(3,3); svg.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="26" fill="none" stroke="{INK}" stroke-width="0.9" stroke-dasharray="5 3"/>')
-    svg.append(f'<g transform="translate({c[0]-56:.1f} {c[1]+70:.1f})"><circle r="12" fill="#fff" stroke="{INK}"/><line x1="-12" x2="12" stroke="{INK}" stroke-width="0.7"/><text y="-2" font-family="{SANS}" font-size="9" font-weight="600" text-anchor="middle">4</text><text y="9" font-family="{SANS}" font-size="7" text-anchor="middle">{no}</text></g>'); svg.append(f'<line x1="{c[0]-18:.1f}" y1="{c[1]+19:.1f}" x2="{c[0]-48:.1f}" y2="{c[1]+60:.1f}" stroke="{INK}" stroke-width="0.6"/>')
+    # detail 4 callout at the corner: dotted box with radius corners (redline 2026-12-03, same as every callout)
+    c=v.P(3,3); svg.append(callout_box(c[0]-22,c[1]-22,c[0]+22,c[1]+22,c[0]-56,c[1]+70,4,no,12))
     svg.append(north(580,90))
     svg.append(v.svg()); svg.append(view_title(40,520,560,1,no,'Plan',lab(v)))
     # ---------- 2 ELEVATION ----------

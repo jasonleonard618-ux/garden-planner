@@ -364,7 +364,7 @@ def gate_view(k,t):
     v.dim(0,96,48,96,-16,"4'-0\" CLEAR"); v.dim(51.5,B,51.5,T,32,fmt_ft(gh))
     kn=[]; hw=[]
     if k=='best':
-        v.key(-1.75,70,26,-60,0); v.key(8,zs[2],22,-60,-30); v.key(46,40,23,80,-40); v.key(24,12,24,90,40); v.key(12,mid+10,21,-100,40); v.key(L+1.75,30,28,-60,30)
+        v.key(-1.75,70,26,-60,0); v.key(8,zs[2],22,-60,-30); v.key(46,40,23,80,14); v.key(24,12,24,90,40); v.key(12,mid+10,21,-100,40); v.key(L+1.75,30,28,-60,30)
         kn=[(21,'2×4 ground-contact treated frame, laid flat, half-lap corners, two diagonal braces running up from the hinge side; deer mesh infill. '+pc()),
             (22,'(3) 8" heavy-duty T-hinges, HDG, through-bolted to the post with 5/16" carriage bolts. '+pc()),
             (23,'Two-way gravity latch at 40", padlockable. '+pc()),
@@ -374,9 +374,10 @@ def gate_view(k,t):
         hw=[('Hinges','8" HD T-hinge, HDG, (2) 5/16" × 5" carriage bolts each','3'),('Latch','Two-way gravity latch, padlockable','1'),('Anti-sag','Cable + turnbuckle kit, 4\' gate','1'),('Posts',f'4×4 × {post_stock_ft(96)}\' ground-contact treated, concrete per post schedule','2')]
     else:
         v.rect(-3.5,82.75,55,7.25,'med',fill=CED); v.rect(-0.25,-1.5,48.5,1.5,'med',fill='#E9E2D3'); v.line(0,81,48,81,'light')
-        for (x,y,n,dx,dy) in [(-1.75,zs[2],3,-60,-34),(46,40,4,80,-40),(24,-0.75,5,-70,60),(30,86.4,6,60,-50)]:
-            p=v.P(x,y); svg_b=f'<line x1="{p[0]:.1f}" y1="{p[1]:.1f}" x2="{p[0]+dx:.1f}" y2="{p[1]+dy:.1f}" stroke="{INK}" stroke-width="0.6"/><g transform="translate({p[0]+dx:.1f} {p[1]+dy:.1f})"><circle r="13" fill="#fff" stroke="{INK}" stroke-width="1.1"/><line x1="-13" x2="13" stroke="{INK}" stroke-width="0.7"/><text y="-2.5" font-family="{SANS}" font-size="9.5" font-weight="600" text-anchor="middle" fill="{INK}">{n}</text><text y="9" font-family="{SANS}" font-size="7" text-anchor="middle" fill="{INK}">F-501</text></g>'
-            v.add(svg_b)
+        # F-501 references as dotted radius-corner boxes around the parts drawn larger there (redline 2026-12-03)
+        for (xa,za,xb,zb,n,dx,dy) in [(-5,zs[2]-4,12,zs[2]+4,3,-40,-6),(40,36,53,44,4,40,-10),(-1.5,-3.5,49.5,2,5,-50,40),(-5,81,9,91.5,6,-40,-14)]:
+            A=v.P(xa,za); B=v.P(xb,zb); cx=max(A[0],B[0]) if dx>0 else min(A[0],B[0]); cy=min(A[1],B[1]) if dy<0 else max(A[1],B[1])
+            v.add(callout_box(A[0],A[1],B[0],B[1],cx+dx,cy+dy,n,'F-501'))
     return v.svg()+view_title(340,1110,280,4,no,'Gate elevation' + (' and hardware' if k=='best' else ', see F-501'),lab(v)),kn,hw
 
 if __name__=='__main__':

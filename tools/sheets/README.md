@@ -19,7 +19,7 @@ the TypeScript model (`src/model/`) through two generated files:
 | `cover.py` | G-001 cover (generic, not in a garden's set) |
 | `bid.py` | 3-page Letter bid form (base bid = owner's picks; only the alternates the owner listed, A6) |
 | `check.py` | Confirms the numbers printed on the sheets and bid are the takeoff's, the general notes and brand name are on every page, and S-INDEX (index = issued set, no reference to an unissued sheet) |
-| `check_labels.js` | S-LABELS: no text overlaps other text, runs off the sheet or into the title block |
+| `check_labels.js` | S-LABELS: no text overlaps other text, runs off the sheet or into the title block. S-LEADERS: no leader line crosses any text |
 | `build.py` | Runs the three above |
 | `draft.py`, `sheets.py` | Shared drafting kit (views, dimensions, title block) |
 | `render*.js` | PNGs and PDFs through Playwright (`--render`) |
@@ -27,3 +27,5 @@ the TypeScript model (`src/model/`) through two generated files:
 Run: `npm run sheets` (sample garden → `tools/sheets/out/`), or
 `npm run -s model:takeoff -- my-garden.json && python3 tools/sheets/build.py my-garden.json OUTDIR --render`.
 PDFs need `pypdf`. The brand name comes from `src/brand.ts` (via rules.json); the rev block reads "Rev 0 · Issued" plus the export date (`HORTARA_ISSUED=YYYY-MM-DD` pins it). Footing (12 in belled hole, A1), frost (A4), pergola post stock (D2) and rabbit cloth (A2) are drawn from rules.json since M4. Bottom-row views on each sheet share one grade line. Since M5 the issued set is base picks + F-501 (Excellent) + D-101 (drip) + the sheets of the owner's chosen alternates (`bid_alternates` in the garden file, A6); to check sheets of other levels, build a copy of the garden with those alternates listed and `HORTARA_TAKEOFF` pointing at its takeoff.
+
+Drafting rules from Jason's redlines (2026-12-03), built into the kit so every sheet follows them: leaders are drawn with `leader()` and never cross text (S-LEADERS fails the build); `dim_breaks()` opens every dimension or extension line where a leader crosses it; enlarged-detail callouts are dotted rectangles with radius corners (`callout_box`), plan and section references are cut lines (`section_cut`); details shown together at one post (F-100 6 and 7, F-104 6 and 7) share one scale and one post line. `dim(..., at=)` slides a dimension's text along its line to clear a leader.
