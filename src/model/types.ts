@@ -24,6 +24,10 @@ export type BedInstance = {
 export type GateChoice = { side: number; centerIn: number; clearIn: number; swing: "in" | "out"; hinge: "left" | "right" };
 export type FenceChoice = { tier: FenceTier; gate: GateChoice };
 
+/** A6 (Jason, 2026-12-01): the alternates the owner chose to put on the bid. Only these are priced on the bid form,
+ *  and only their sheets join the issued set. Empty = base bid only (the default). */
+export type AltId = `beds-${WoodTier}` | `fence-${FenceTier}` | "water-nodrip";
+
 export type PathSurface = "chips" | "gravel" | "cardboard" | "grass";
 export type Water = "drip" | "soaker" | "hand";
 
@@ -41,6 +45,8 @@ export type GardenFile = {
   fence: FenceChoice | null;
   water: Water;
   picks: string[];
+  /** A6: alternates the owner put on the bid; [] = base bid only. */
+  bidAlternates: AltId[];
 };
 
 // ---------------------------------------------------------------- derived
@@ -89,13 +95,25 @@ export type SoilTakeoff = {
   parts: { key: SoilPart; label: string; fraction: number; netCuFt: number; orderCuYd: number; orderBags?: number }[];
 };
 
-export type DripTakeoff = { mainlineFt: number; feeds: number; runs: number; emitterFt: number; emitterRolls: number; mainRolls: number; head: string[] };
+/** One drip lateral, as D-101 draws it (M5): tee off the main at `teeAtIn` (inches into the garden from the gate centre),
+ *  run `acrossIn` along the gate side to the bed's centre line, then turn to the bed end at `endIn`. */
+export type DripLateral = { bed: number; teeAtIn: number; acrossIn: number; endIn: number; lengthIn: number };
+export type DripTakeoff = {
+  mainlineFt: number; feeds: number; runs: number; emitterFt: number; emitterRolls: number; mainRolls: number; head: string[];
+  /** Main path from the gate centre straight into the garden (u along the gate side, n inward). */
+  main: { from: XY; u: XY; n: XY; depthIn: number } | null;
+  laterals: DripLateral[];
+};
 export type PathTakeoff = { areaSqFt: number; surface: PathSurface; depthIn: number; volumeCuYd: number; fabricRolls: number; cardboardBoxes: number };
 
 export type CostLine = { sku: string; item: string; qty: number; unit: string; unitUsd: number; extUsd: number; scope: CostScope; price: { region: string; asOf: string; source: string; placeholder: boolean } | null };
 
 /** Excellent pergola beam on one side: run from a0 to a1 (inches along the side), two faces of pieces with joints on posts. */
-export type BeamRun = { side: number; a0: number; a1: number; faces: { outside: [number, number][]; inside: [number, number][] }; runThrough: boolean; tails: number };
+export type BeamRun = {
+  side: number; a0: number; a1: number; faces: { outside: [number, number][]; inside: [number, number][] }; runThrough: boolean; tails: number;
+  /** M5: where each rafter tail sits (inches along the side), every through-bolt column (s, bolts in the column), and the hung ply ends. */
+  tailsAt: number[]; bolts: { s: number; n: number }[]; hangers: { s: number; face: "outside" | "inside" }[];
+};
 
 export type Takeoff = {
   inputHash: string;

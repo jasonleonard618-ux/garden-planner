@@ -28,12 +28,22 @@ def run(garden, out):
     if M.count('hw-cloth-2x50'):
         expect += [('CD-F-201', f'{M.count("hw-cloth-2x50")} rolls', 'hardware cloth rolls (A2)'),
                    ('BID-02', f'({M.count("hw-cloth-2x50")} rolls)', 'hardware cloth on the bid (A2)')]
+    concrete = set(M.R['concretePostSheets'])
     for n in M.GENERAL_NOTES:
         for k in ('CD-A-101', 'CD-B-201', 'CD-F-100', 'CD-F-201', 'BID-01'):
-            expect.append((k, n['text'].removeprefix(n['title'] + '. ')[:60], f'general note {n["id"]} (A3)'))
+            if n['appliesTo'] == 'every-sheet' or k == 'BID-01' or k[3:] in concrete:
+                expect.append((k, n['text'].removeprefix(n['title'] + '. ')[:60], f'general note {n["id"]} (A3/A7)'))
     brand = M.R['brand']['name']
     for k in T: expect.append((k, brand, 'brand name from src/brand.ts (5.9)'))
     bad = [f'{k}: {why}: "{v}" not found' for k, v, why in expect if v not in T[k]]
+    # A7: the footing note stays off sheets that set no posts in concrete (beds, tanks, drip)
+    import sheets_p as S
+    for no in S.issued_sheets(g):
+        if no in concrete: continue
+        txt = text(os.path.join(out, f'CD-{no}.dc.html'))
+        for n in M.GENERAL_NOTES:
+            if n['appliesTo'] != 'every-sheet' and n['text'].removeprefix(n['title'] + '. ')[:60] in txt:
+                bad.append(f'CD-{no}: general note {n["id"]} printed on a sheet with no concrete posts (A7)')
     bad += [f'{k}: old name or placeholder "{x}" still printed' for k in T for x in ('Light & Loam', "Jason's notes", "[OWNER'S ADDRESS]") if x in T[k]]
     return bad + s_index(g, out)
 

@@ -144,7 +144,7 @@ def sheet():
     # tank notes (zinc, heat, life span) sit under the plan so the notes column fits (M4)
     tn=gn[1:]; gn=gn[:1]
     html.append(f'<div style="position: absolute; left: 40px; top: 478px; width: 560px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}"><div style="font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; border-bottom: 1.4px solid {INK}; padding-bottom: 3px; margin-bottom: 4px">TANK NOTES</div>'+numbered(tn)+'</div>')
-    html.append(notes_col(1240,40,296,[('General notes',numbered(gn_items()+gn)),('Keynotes',keynotes(kn))]))
+    html.append(notes_col(1240,40,296,[('General notes',numbered(gn_items("B-104")+gn)),('Keynotes',keynotes(kn))]))
     html.append(f'<div style="position: absolute; left: 650px; top: 650px; width: 570px; font-family: {SANS}; color: {INK}"><div style="font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; border-bottom: 1.4px solid {INK}; padding-bottom: 3px; margin-bottom: 4px">MATERIALS, ONE 2×8 TANK</div>'+table(['Item','Qty','Notes'],mats,['50%','18%','32%'])+'</div>')
     return page(f'{NO} Stock tank planter', sheet_frame(''.join(svg),''.join(html),std_titleblock(NO,'Bed, stock tank','Bed · Stock tank (2×8×2 ft)')))
 if __name__=='__main__': open(f'CD-{NO}.dc.html','w').write(sheet())

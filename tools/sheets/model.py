@@ -188,6 +188,11 @@ def fence_takeoff(g):
                 bags_per_post=ps['bagsPerConcretePost'], fence_lf=t['fence']['fenceLengthIn'])
 
 
+def chosen_alternates():
+    """A6: the alternates the owner put on the bid, in bid order, each with the sheets it brings. [] = base bid only."""
+    return _takeoff().get('chosenAlternates', [])
+
+
 def count(sku):
     """Total quantity of one takeoff line (0 if the plan doesn't have it)."""
     return sum(c['qty'] for c in _takeoff()['takeoff']['counts'] if c['sku'] == sku)

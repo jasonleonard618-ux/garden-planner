@@ -8,8 +8,9 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fromProjectSetJson, type ProjectSetJson } from "../src/model/migrate.ts";
-import { takeoff } from "../src/model/takeoff.ts";
+import { fromProjectSetJson, withDefaults, type ProjectSetJson } from "../src/model/migrate.ts";
+import { alternates, takeoff } from "../src/model/takeoff.ts";
+import { buildSummary } from "../src/model/summary.ts";
 import { validate } from "../src/model/validate.ts";
 import { FENCE_TIERS, type FenceTier, type WoodTier } from "../src/model/rules.ts";
 import type { GardenFile } from "../src/model/types.ts";
@@ -19,7 +20,7 @@ const inPath = resolve(inArg ?? new URL("../src/model/fixtures/sample-garden.jso
 const outPath = resolve(outArg ?? new URL("../tools/sheets/out/takeoff.json", import.meta.url).pathname);
 
 const raw = JSON.parse(readFileSync(inPath, "utf8"));
-const file: GardenFile = raw.schemaVersion === 2 ? raw : fromProjectSetJson(raw as ProjectSetJson);
+const file: GardenFile = raw.schemaVersion === 2 ? withDefaults(raw) : fromProjectSetJson(raw as ProjectSetJson);
 const t = takeoff(file);
 const v = validate(file, t, { today: new Date().toISOString().slice(0, 10) });
 
@@ -41,6 +42,9 @@ const out = {
   source: inPath.split("/").slice(-2).join("/"),
   file, takeoff: t, findings: v.findings,
   alternates: { beds: bedTiers, fence: fenceTiers },
+  // A6: only the alternates the owner put on the bid; their sheets join the issued set. [] = base bid only.
+  chosenAlternates: alternates(file).alts.map(({ id, label, scope, sheets }) => ({ id, label, scope, sheets })),
+  buildSummary: buildSummary(file, t),
 };
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(out, null, 2) + "\n");

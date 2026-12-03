@@ -72,6 +72,10 @@ def pages(g):
     bed_pick, fence_pick = b['tier'], g['fence']['tier']
     index = S.sheet_index(g)[:-1]
 
+    chosen_n = len(M.chosen_alternates())
+    alt_intro = ((f'The owner listed {chosen_n} alternate{"s" if chosen_n > 1 else ""} on page 2. Each <b>alternate</b> swaps in another level and is priced as the change from the base bid: '
+                  'an add for a higher level, a deduct, written in parentheses, for a lower one. ') if chosen_n else
+                 'The owner listed no alternates, so price the base bid only. ') + 'Unit prices cover changes in count or length.'
     # ---------- page 1: project, bidder, instructions
     proj_rows = [('Project', esc(g['project'])), ('Address', esc(g['address'])), ('Owner', blank('70%')),
                  ('Plan set', f'Rev {g["rev_no"]}, issued {esc(g["issued_date"])}'),
@@ -80,7 +84,7 @@ def pages(g):
                  ('Bids due', blank('50%')), ('Return to', blank('70%'))]
     bidder = ['Company', 'Contact name', 'Phone', 'Email', 'Mailing address', 'CT home improvement contractor reg. no.', 'Insurance carrier (liability / workers\' comp)']
     instr = [
-        'Price the base bid and every alternate separately, materials and labor. Write "no bid" for anything you do not offer.',
+        ('Price the base bid and every listed alternate separately, materials and labor. ' if chosen_n else 'Price the base bid, materials and labor. ') + 'Write "no bid" for anything you do not offer.',
         'Quantities and lengths come from the plan set and are for pricing and comparing bids. Check them in the field and note any difference under Clarifications.',
         f'Contractor calls 811 at least two working days before digging and keeps the marks visible. <span style="color: {GREY}">Source: call811.com</span>',
         'Contractor obtains any permits or zoning approvals the town requires (fence height and setbacks are common) and includes the fees, or lists them as an exclusion.',
@@ -96,7 +100,7 @@ def pages(g):
 <div>{h2("Bidder")}<div style="display: flex; flex-direction: column; gap: 12px; font-size: 10px">{"".join(f'<div style="display: grid; gap: 2px"><span style="color: {GREY}; font-size: 8.5px; letter-spacing: 0.04em">{esc(x.upper())}</span>{blank()}</div>' for x in bidder)}</div></div>
 </section>
 <section>{h2("Instructions to bidders")}<ol style="margin: 0; padding-left: 18px; font-size: 10px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px">{"".join(f"<li>{x}</li>" for x in instr)}</ol></section>
-<section>{h2("How this form is laid out")}<div style="font-size: 10px; line-height: 1.5">The <b>base bid</b> is the owner's plan exactly as drawn: {M.BED_TIERS[g['bed']['tier']]['name']} beds and the {M.FENCE_TIERS[g['fence']['tier']]['name']} fence{', with drip irrigation' if g.get('drip') else ''}. Each <b>alternate</b> swaps in another level and is priced as the change from the base bid: an add for a higher level, a deduct, written in parentheses, for a lower one. Unit prices cover changes in count or length.</div></section>
+<section>{h2("How this form is laid out")}<div style="font-size: 10px; line-height: 1.5">The <b>base bid</b> is the owner's plan exactly as drawn: {M.BED_TIERS[g['bed']['tier']]['name']} beds and the {M.FENCE_TIERS[g['fence']['tier']]['name']} fence{', with drip irrigation' if g.get('drip') else ''}. {alt_intro}</div></section>
 {foot()}'''
 
     # ---------- page 2: base bid = the owner's picks; alternates = the other levels, add or deduct
@@ -128,20 +132,23 @@ def pages(g):
     if g.get('drip'):
         base.append(['5', '<b>Drip irrigation</b><br>Backflow preventer, timer, 25 psi regulator, filter, 1/2" main, 3 lines of emitter tubing per bed', 'D-101', str(n), 'beds', '', '', ''])
     base.append(['', '<b>Base bid total</b>, the owner\'s plan as drawn', '', '', '', '', '', ''])
-    alts = []; k = 1
-    for t in ('good', 'better', 'best'):
-        if t == bed_pick: continue
-        sign = 'Add' if rank[t] > rank[bed_pick] else 'Deduct'
-        alts.append([f'A{k}', f'<b>Beds, {M.BED_TIERS[t]["name"]} level</b> in lieu of {bn} <span style="color: {GREY}">({sign.lower()})</span><br>{bed_desc[t][0].upper() + bed_desc[t][1:]}; soil {soil_txt(t)}', bed_sheets(t), f'{n} ea', '', '', '']); k += 1
-    for t in ('good', 'better', 'best', 'excellent'):
-        if t == fence_pick: continue
-        sign = 'Add' if rank[t] > rank[fence_pick] else 'Deduct'
-        alts.append([f'A{k}', f'<b>Fence, {M.FENCE_TIERS[t]["name"]} level</b> in lieu of {fn} <span style="color: {GREY}">({sign.lower()})</span><br>{fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[0].upper() + fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[1:]}. {fence_desc[t]}', fence_sheets(t), fence_q(t), '', '', '']); k += 1
-    if g.get('drip'):
-        alts.append([f'A{k}', f'<b>Delete drip irrigation</b> <span style="color: {GREY}">(deduct)</span><br>Owner waters by hand or soaker hose', 'D-101', f'{n} beds', '', '', ''])
+    # A6: only the alternates the owner put on the bid, in the owner's order. None = base bid only.
+    alts = []; chosen = M.chosen_alternates()
+    for k, a in enumerate(chosen, 1):
+        kind, t = a['id'].split('-', 1)
+        if kind == 'beds':
+            sign = 'Add' if rank[t] > rank[bed_pick] else 'Deduct'
+            alts.append([f'A{k}', f'<b>Beds, {M.BED_TIERS[t]["name"]} level</b> in lieu of {bn} <span style="color: {GREY}">({sign.lower()})</span><br>{bed_desc[t][0].upper() + bed_desc[t][1:]}; soil {soil_txt(t)}', bed_sheets(t), f'{n} ea', '', '', ''])
+        elif kind == 'fence':
+            sign = 'Add' if rank[t] > rank[fence_pick] else 'Deduct'
+            alts.append([f'A{k}', f'<b>Fence, {M.FENCE_TIERS[t]["name"]} level</b> in lieu of {fn} <span style="color: {GREY}">({sign.lower()})</span><br>{fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[0].upper() + fence_scope(alt[t]["fence_lf"], alt[t]["lf"])[1:]}. {fence_desc[t]}', fence_sheets(t), fence_q(t), '', '', ''])
+        elif a['id'] == 'water-nodrip':
+            alts.append([f'A{k}', f'<b>Delete drip irrigation</b> <span style="color: {GREY}">(deduct)</span><br>Owner waters by hand or soaker hose', 'D-101', f'{n} beds', '', '', ''])
+    if not alts:
+        alts.append(['', '<b>None.</b> The owner listed no alternates: price the base bid only.', '', '', '', '', ''])
     p2 = f'''{head(g, 2, 3, "Base bid and alternates")}
 <section>{h2("Base bid: the owner's plan as drawn")}{tbl([("Item", "6%"), ("Description", "38%"), ("Sheets", "13%"), ("Qty", "7%"), ("Unit", "7%"), ("Material", "10%"), ("Labor", "9%"), ("Total", "10%")], base, money=(5, 6, 7))}</section>
-<section>{h2("Alternates: other levels, add or deduct")}{tbl([("Alt", "6%"), ("Description", "40%"), ("Sheets", "14%"), ("Key quantities", "11%"), ("Material", "10%"), ("Labor", "9%"), ("Add or (deduct)", "10%")], alts, money=(4, 5, 6))}</section>
+<section>{h2("Alternates the owner listed: add or deduct")}{tbl([("Alt", "6%"), ("Description", "40%"), ("Sheets", "14%"), ("Key quantities", "11%"), ("Material", "10%"), ("Labor", "9%"), ("Add or (deduct)", "10%")], alts, money=(4, 5, 6))}</section>
 <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 10px">
 <div style="display: grid; gap: 4px"><span style="color: {GREY}; font-size: 8.5px; letter-spacing: 0.04em">ALTERNATES ACCEPTED (OWNER FILLS IN)</span>{blank()}</div>
 <div style="display: grid; gap: 4px"><span style="color: {GREY}; font-size: 8.5px; letter-spacing: 0.04em">CONTRACT SUM, BASE BID PLUS ACCEPTED ALTERNATES</span>{blank()}</div>
@@ -149,9 +156,10 @@ def pages(g):
 {foot()}'''
 
     # ---------- page 3: unit prices, schedule, exclusions, signature
+    ucols = ['Base bid'] + [f'Alt A{k}' for k in range(1, len(M.chosen_alternates()) + 1)]
     units = [
-        [f'Add or delete one raised bed {size}, each level', 'ea', ''],
-        ['Add or delete fence, per lin ft, each level', 'lin ft', ''],
+        [f'Add or delete one raised bed {size}', 'ea', ''],
+        ['Add or delete fence, per lin ft', 'lin ft', ''],
         ['Ledge or boulder in a post hole, remove or core', 'per hole', ''],
         ['Hand-dig a post hole where a machine cannot reach', 'per hole', ''],
         ['Extra topsoil, delivered and placed', 'cu yd', ''],
@@ -162,7 +170,7 @@ def pages(g):
     sched = ['Earliest start date', 'Working days to complete', 'Longest material lead time', 'Weather or ground limits (frozen ground, wet soil)']
     clar = ['Permit fees', 'Haul-away of sod and spoil', 'Paths between beds', 'Plants, seed, mulch', 'Hose bib or water supply for drip', 'Repair of lawn outside the work area']
     p3 = f'''{head(g, 3, 3, "Unit prices, schedule, terms")}
-<section>{h2("Unit prices")}{tbl([("Item", "56%"), ("Unit", "12%"), ("Good", "8%"), ("Better", "8%"), ("Best", "8%"), ("Excellent", "8%")], [[a, b_, '', '', '', ''] for a, b_, _ in units], money=(2, 3, 4, 5))}</section>
+<section>{h2("Unit prices")}{tbl([("Item", f"{88 - 10 * len(ucols)}%"), ("Unit", "12%")] + [(c, "10%") for c in ucols], [[a, b_] + [''] * len(ucols) for a, b_, _ in units], money=tuple(range(2, 2 + len(ucols))))}</section>
 <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px">
 <div>{h2("Schedule")}<div style="display: flex; flex-direction: column; gap: 12px; font-size: 10px">{"".join(f'<div style="display: grid; gap: 2px"><span style="color: {GREY}; font-size: 8.5px; letter-spacing: 0.04em">{esc(x.upper())}</span>{blank()}</div>' for x in sched)}</div></div>
 <div>{h2("Included?  Check one")}<table style="border-collapse: collapse; width: 100%; font-size: 9.5px">{"".join(f'<tr style="height: 24px"><td style="border-bottom: 0.6px solid {RULE}">{esc(x)}</td><td style="width: 44px; border-bottom: 0.6px solid {RULE}">&#9744; Yes</td><td style="width: 40px; border-bottom: 0.6px solid {RULE}">&#9744; No</td></tr>' for x in clar)}</table></div>

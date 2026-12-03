@@ -75,6 +75,8 @@
   "gate_clear_in": 48
  },
  "frost_in": 42,
+ "bid_alternates": ["beds-best"],
+ "bid_alternates_note": "A6: the owner put one alternate on the bid (Best beds). Empty or missing = base bid only.",
  "frost_note": "42 in per the Connecticut State Building Code (Table R301.2). Your town can ask for deeper.",
  "drip": true,
  "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29.",

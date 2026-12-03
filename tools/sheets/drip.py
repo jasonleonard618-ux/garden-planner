@@ -1,6 +1,6 @@
 """D-101 Drip irrigation, drawn to one garden (audit 5.16, M4). Every count comes from the takeoff's drip lines
 and water-scope counts. The drawn route runs each lateral along a path just past one end of the bed so it never
-crosses a bed; the takeoff still measures a lateral to each bed's near edge (a few feet shorter; M5 follow-up)."""
+crosses a bed; the takeoff measures that same route (drip.laterals, M5), so the drawing only plots it."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sheets import *
@@ -16,27 +16,16 @@ def plan(g, ft_, gg):
     ox = 60 + (700 - Wd * s) / 2 - x0 * s; oy = 60 + 30 + Hd * s + y0 * s
     v = View(ox, oy, s)
     S.fence_lines(v, lay, gg); S.posts_plan(v, lay)
-    side = lay['sides'][g['fence']['gate_side']]; (ax, ay), (ux, uy) = side['a'], side['u']; nx, ny = -uy, ux
-    c = g['fence']['gate_center_ft'] * 12; C = (ax + ux * c, ay + uy * c)
-    depth = max((p[0] - C[0]) * nx + (p[1] - C[1]) * ny for p in ring)
+    dr = t['drip']; mn = dr['main']; lat = {l['bed']: l for l in dr['laterals']}
+    C = (mn['from']['x'], mn['from']['y']); ux, uy = mn['u']['x'], mn['u']['y']; nx, ny = mn['n']['x'], mn['n']['y']; depth = mn['depthIn']
     for b in g['beds']:
         v.rect(b['x'], b['y'], b['w'], b['l'], 'med', fill=S.CEDAR)
         runs = M.R['drip']['emitterRunsPerWoodBed']
         for k in range(runs):
             xx = b['x'] + b['w'] * (k + 1) / (runs + 1)
             v.line(xx, b['y'] + 3, xx, b['y'] + b['l'] - 3, 'light', col=TEAL, dash='5 2')
-        # lateral: tee off the main, run along a path just past one end of the bed (never across a bed), riser into the bed end
-        def proj(bb):
-            cs = [(bb['x'], bb['y']), (bb['x'] + bb['w'], bb['y']), (bb['x'], bb['y'] + bb['l']), (bb['x'] + bb['w'], bb['y'] + bb['l'])]
-            us = [(px - C[0]) * ux + (py - C[1]) * uy for px, py in cs]; ns = [(px - C[0]) * nx + (py - C[1]) * ny for px, py in cs]
-            return min(us), max(us), min(ns), max(ns)
-        u0, u1, n0, n1 = proj(b); uc = (u0 + u1) / 2
-        def clear(nn):
-            lo, hi = sorted((0, uc))
-            return all(not (lo < q1 and hi > q0 and q2 < nn < q3) for q0, q1, q2, q3 in map(proj, g['beds']))
-        cands = [nn for nn in (n1 + 6, n0 - 6) if 0 < nn < depth and clear(nn)]
-        nn = cands[0] if cands else (n0 + n1) / 2
-        end = n1 if nn > n1 else n0
+        # lateral, exactly as the takeoff measured it: tee off the main, along the path past the bed end, riser into the bed end
+        L = lat[b['n']]; nn, uc, end = L['teeAtIn'], L['acrossIn'], L['endIn']
         mx, my = C[0] + nx * nn, C[1] + ny * nn
         ex, ey = mx + ux * uc, my + uy * uc
         v.line(mx, my, ex, ey, 'med', col=TEAL)
@@ -86,6 +75,6 @@ def sheet(g, ft_, gg):
              'Lay the drip after the beds are built and filled. Pin emitter tubing on the soil, under mulch.',
              'Flush the mainline before capping the ends. Drain the lines and bring the timer in before the first hard freeze. ' + pc(),
              'Water early in the day. Check that every emitter drips on the first run and after any repair.']
-    html = notes_col(1240, 40, 296, [('General notes', numbered(gn_items())), ('Keynotes', kn), ('Materials', table(['Item', 'Qty', 'Note'], rows, ['44%', '18%', '38%'])), ('Notes', numbered(notes))])
+    html = notes_col(1240, 40, 296, [('General notes', numbered(gn_items("D-101"))), ('Keynotes', kn), ('Materials', table(['Item', 'Qty', 'Note'], rows, ['44%', '18%', '38%'])), ('Notes', numbered(notes))])
     lvl = f'Drip · {d["feeds"]} beds, {d["runs"]} emitter runs'
     return page('D-101 Drip irrigation', sheet_frame(''.join(svg), html, S.tb(g, 'D-101', 'Drip irrigation', lvl)))

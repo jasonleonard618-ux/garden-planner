@@ -7,7 +7,7 @@ import {
 } from "./rules.ts";
 import { FREE_OK } from "./prices.ts";
 import { convexOverlap, distToOutline, pointInPoly, polyGap, selfIntersects, signedArea } from "./geometry.ts";
-import { bagsPerPost, inputHash, packKey, soilTakeoff } from "./takeoff.ts";
+import { alternates, bagsPerPost, inputHash, packKey, soilTakeoff } from "./takeoff.ts";
 import { used } from "./pack.ts";
 import type { GardenFile, Takeoff } from "./types.ts";
 
@@ -35,6 +35,12 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string } 
   if (!(fr >= FROST_RANGE.min && fr <= FROST_RANGE.max)) err("I-FROST", `Frost depth ${fr} in is outside ${FROST_RANGE.min}-${FROST_RANGE.max} in. Check the number with your town.`);
   else if (file.frost.basis === "state-code") F.push({ code: "I-FROST", severity: "info", message: `Frost depth ${fr} in is the ${file.region.state} State Building Code value. Your town can ask for deeper; check with its building department.` });
   else if (file.frost.basis === "assumed") warn("I-FROST", `Frost depth ${fr} in is assumed. Confirm it with your town's building department before setting posts.`);
+  // A6: every chosen alternate must be one the bid can offer for this garden (not the owner's own pick).
+  if (file.bidAlternates?.length) {
+    const offered = new Set(alternates(file).offered.map((a) => a.id));
+    for (const id of file.bidAlternates) if (!offered.has(id)) err("I-ALT", `Alternate "${id}" can't go on this bid: it is the owner's own pick or doesn't apply to this garden.`);
+    if (new Set(file.bidAlternates).size !== file.bidAlternates.length) err("I-ALT", "An alternate is listed twice on the bid.");
+  }
   for (const b of file.beds) {
     const tp = b.type;
     if (tp.kind === "wood" || tp.kind === "lowSun") {

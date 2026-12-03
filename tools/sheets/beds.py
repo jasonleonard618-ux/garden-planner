@@ -142,7 +142,7 @@ def bed_sheet(k):
     if t['liner']: cut.append(['6 mil poly','1 roll','Sides only'])
     fill=h-RULES['bed']['woodRimGap']['value']; cf=(96-3)*(48-3)*fill/1728   # inside the boards, soil 1 in below the rim (D6)
     cut.append(['Soil mix',f'{cf/27:.1f} cu yd',f'{cf:.0f} cu ft net, filled to {fmt_ft(fill)}; order 10% over'])
-    html.append(notes_col(1240,40,296,[('General notes',numbered(gn_items()+gn)),('Keynotes',keynotes(kn)),('Materials, one bed',table(['Item','Qty','Notes'],cut,['42%','14%','44%']))]))
+    html.append(notes_col(1240,40,296,[('General notes',numbered(gn_items(no)+gn)),('Keynotes',keynotes(kn)),('Materials, one bed',table(['Item','Qty','Notes'],cut,['42%','14%','44%']))]))
     return page(f'{no} Raised bed, {t["name"]}', sheet_frame(''.join(svg),''.join(html),std_titleblock(no,f'Raised bed, {t["name"].lower()}',f'Bed · {t["name"]} ({round(h)}" tall{", seat cap" if cap else ""})')))
 
 if __name__=='__main__':

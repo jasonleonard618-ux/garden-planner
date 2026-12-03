@@ -182,7 +182,7 @@ def fence_sheet(k):
         'Check town and HOA rules for fence height, material and setback; some require a permit over 6\'-0".',
         'Fasteners and connectors in contact with pressure-treated lumber: hot-dip galvanized or stainless. '+src('IRC R317.3.1'),
         'Bays split each side into equal spaces no wider than shown. Gate starts on the south side; move it to suit your yard.']
-    blocks=[('General notes',numbered(gn_items()+gn)),('Keynotes',keynotes(sorted(kn,key=lambda x:x[0])))]
+    blocks=[('General notes',numbered(gn_items(no)+gn)),('Keynotes',keynotes(sorted(kn,key=lambda x:x[0])))]
     if ghw: blocks.append(('Gate hardware, suggested',table(['Item','Spec','Qty'],ghw,['62px','190px','40px'])))
     if k=='good': blocks.append(('Where to buy','<p style="margin:0;font-size:10.5px;line-height:1.45">Farm stores and home centers stock 4\' galvanized walk gates and T-post hinge sets. Examples seen Nov 2026: CountyLine 4\' galvanized mesh gate (Tractor Supply); YARDGARD 48" × 48" welded walk-through gate (Home Depot); Wedge-Loc T-post gate hinge set. Not an endorsement.</p>'))
     html.append(notes_col(1240,40,296,blocks))

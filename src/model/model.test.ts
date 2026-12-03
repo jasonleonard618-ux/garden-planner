@@ -6,11 +6,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fromProjectSetJson, fromSiteProfileV1, type ProjectSetJson } from "./migrate.ts";
+import { fromProjectSetJson, fromSiteProfileV1, withDefaults, type ProjectSetJson } from "./migrate.ts";
+import { buildSummary } from "./summary.ts";
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
-import { FOOTING, GENERAL_NOTES, RABBIT_CLOTH, STATE_FROST, frostFor } from "./rules.ts";
+import { BUILD_SUMMARY, CONCRETE_POST_SHEETS, FOOTING, GENERAL_NOTES, RABBIT_CLOTH, STATE_FROST, frostFor, type BuildType } from "./rules.ts";
 import type { GardenFile } from "./types.ts";
 import type { SiteProfile } from "../lib/types.ts";
 
@@ -148,15 +149,61 @@ test("drip and paths come from the same takeoff", () => {
   const t = takeoff(sample());
   assert.equal(t.drip!.feeds, 8);
   assert.equal(t.drip!.runs, 24);
+  // M5: the mainline is the route D-101 draws: the main path plus each lateral (across, then into the bed end), plus the lead
+  const d = t.drip!;
+  assert.equal(d.laterals.length, 8);
+  assert.equal(d.mainlineFt, Math.ceil((d.main!.depthIn + d.laterals.reduce((s, l) => s + l.lengthIn, 0)) / 12 + 10));
+  for (const l of d.laterals) assert.ok(Math.abs(l.lengthIn - (Math.abs(l.acrossIn) + Math.abs(l.endIn - l.teeAtIn))) < 1e-9);
   assert.equal(t.path.areaSqFt, 30 * 24 - 8 * 32);
   assert.ok(t.counts.some((c) => c.sku === "drip-emitter-50" && c.qty === t.drip!.emitterRolls));
 });
 
 test("alternates: base bid is the owner's picks, others add or deduct", () => {
-  const { alts } = alternates(sample());
-  assert.ok(!alts.some((a) => a.id === "beds-better" || a.id === "fence-excellent"));
-  assert.ok(alts.find((a) => a.id === "fence-good")!.deltaUsd < 0);
-  assert.ok(alts.find((a) => a.id === "beds-best")!.deltaUsd > 0);
+  const { offered } = alternates(sample());
+  assert.ok(!offered.some((a) => a.id === "beds-better" || a.id === "fence-excellent"));
+  assert.ok(offered.find((a) => a.id === "fence-good")!.deltaUsd < 0);
+  assert.ok(offered.find((a) => a.id === "beds-best")!.deltaUsd > 0);
+  assert.ok(offered.find((a) => a.id === "water-nodrip")!.deltaUsd < 0);
+});
+
+test("A6: only the alternates the owner chose go on the bid; none chosen = base bid only", () => {
+  const f = sample();
+  assert.deepEqual(f.bidAlternates, ["beds-best"]);                       // the sample's owner chose one
+  assert.deepEqual(alternates(f).alts.map((a) => a.id), ["beds-best"]);
+  assert.deepEqual(alternates(f).alts[0].sheets, ["B-103"]);
+  const none = { ...f, bidAlternates: [] };
+  assert.deepEqual(alternates(none).alts, []);
+  assert.ok(alternates(none).offered.length > 0);                        // still offered on screen
+  const p = JSON.parse(JSON.stringify(sampleJson)); delete p.bid_alternates;
+  assert.deepEqual(fromProjectSetJson(p).bidAlternates, []);             // default: base bid only (Jason, 12/1)
+  const legacy = { ...f } as Partial<GardenFile>; delete legacy.bidAlternates;
+  assert.deepEqual(withDefaults(legacy as GardenFile).bidAlternates, []);
+  // Excellent fence as an alternate brings its gate sheet too
+  const exc = { ...f, fence: { ...f.fence!, tier: "best" as const }, bidAlternates: ["fence-excellent" as const] };
+  assert.deepEqual(alternates(exc).alts[0].sheets, ["F-104", "F-501"]);
+  // the owner's own pick, or a duplicate, can't be an alternate
+  assert.ok(codes({ ...f, bidAlternates: ["beds-better"] }).includes("I-ALT"));
+  assert.ok(codes({ ...f, bidAlternates: ["beds-best", "beds-best"] }).includes("I-ALT"));
+  assert.ok(!codes(f).includes("I-ALT"));
+});
+
+test("M5: every build type has difficulty, estimated hours and tools", () => {
+  const types: BuildType[] = ["bed-good", "bed-better", "bed-best", "tank", "fence-good", "fence-better", "fence-best", "fence-excellent", "gate-good", "gate-better", "gate-best", "gate-excellent"];
+  assert.deepEqual(Object.keys(BUILD_SUMMARY).sort(), [...types].sort());
+  for (const k of types) {
+    const b = BUILD_SUMMARY[k];
+    assert.ok(["easy", "moderate", "hard"].includes(b.difficulty), k);
+    assert.ok(b.estimatedHours.low > 0 && b.estimatedHours.high >= b.estimatedHours.low, k);
+    assert.ok(b.toolsRequired.length >= 3, k);
+    assert.equal(b.basis.kind, "practical", `${k}: estimates are labelled practical choices`);
+  }
+  const rules = JSON.parse(readFileSync(new URL("./generated/rules.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(rules.buildSummary).sort(), [...types].sort());
+  const s = buildSummary(sample(), takeoff(sample()));
+  assert.deepEqual(s.items.map((i) => i.type), ["bed-better", "fence-excellent", "gate-excellent"]);
+  assert.equal(s.items[0].units, 8);
+  assert.equal(s.difficulty, "hard");
+  assert.ok(s.hours.low > 0 && s.tools.includes("Bolt cutters (cattle panel)"));
 });
 
 test("a stale takeoff can't render", () => {
@@ -237,7 +284,10 @@ test("A2: Excellent fence gets 24 in hardware cloth around the whole perimeter, 
 
 test("A3: general notes (Not engineered, footing rule) export to rules.json", () => {
   assert.deepEqual(GENERAL_NOTES.map((n) => n.id), ["GN-1", "GN-2"]);
-  assert.ok(GENERAL_NOTES.every((n) => n.appliesTo === "every-sheet" && n.basis.kind === "owner"));
+  assert.ok(GENERAL_NOTES.every((n) => n.basis.kind === "owner"));
+  assert.equal(GENERAL_NOTES[0].appliesTo, "every-sheet");                 // Not engineered: every sheet (A3)
+  assert.equal(GENERAL_NOTES[1].appliesTo, "concrete-post-sheets");        // footing note: concrete-post sheets only (A7)
+  assert.ok(!CONCRETE_POST_SHEETS.some((s) => s.startsWith("B-") || s === "D-101"));
   assert.match(GENERAL_NOTES[0].text, /^Not engineered\./);
   assert.match(GENERAL_NOTES[1].text, new RegExp(`${FOOTING.holeDia} in hole`));
   assert.match(GENERAL_NOTES[1].text, /36 in minimum/);
@@ -255,4 +305,23 @@ test("M2: beam runs are in the takeoff so sheets draw the same pieces they count
   const faces = t.beams.reduce((s, b) => s + b.faces.outside.length + b.faces.inside.length, 0);
   assert.equal(faces, t.pieces.filter((p) => p.tag === "B").reduce((s, p) => s + p.qty, 0));
   assert.equal(t.beams.filter((b) => b.runThrough).length, 2);   // N and S run through, E and W hang (A2)
+});
+
+test("M5: beam framing details come from the takeoff: bolts, hangers, tails, deer-wire hardware", () => {
+  const t = takeoff(sample());
+  const count = (sku: string) => t.counts.filter((c) => c.sku === sku).reduce((s, c) => s + c.qty, 0);
+  assert.equal(t.beams.reduce((s, b) => s + b.bolts.reduce((u, x) => u + x.n, 0), 0), count("bolt-8"));
+  assert.equal(count("bolt-8"), 68);                                       // 2 × 20 posts + 2 × 14 ply joints
+  assert.equal(t.beams.reduce((s, b) => s + b.hangers.length, 0), count("hanger-2x8"));
+  assert.equal(count("hanger-2x8"), 8);                                   // 2 hung sides × 2 ends × 2 plies
+  for (const b of t.beams) {
+    assert.equal(b.tailsAt.length, b.tails);
+    for (let i = 1; i < b.tailsAt.length; i++) assert.ok(b.tailsAt[i] - b.tailsAt[i - 1] <= 16 + 1e-9);
+    if (b.runThrough) assert.deepEqual([b.tailsAt[0], b.tailsAt.at(-1)], [b.a0, b.a1]);
+    else assert.ok(b.tailsAt[0] >= 13.5 - 1e-9 && b.hangers.every((h) => h.s === b.a0 || h.s === b.a1));
+  }
+  assert.equal(t.pieces.filter((p) => p.tag === "T").reduce((s, p) => s + p.qty, 0), t.beams.reduce((s, b) => s + b.tailsAt.length, 0));
+  assert.equal(count("wire-strainer"), 3 * 4 + 2);                        // 3 strands × 4 sides, + 66 and 80 split at the gate
+  assert.equal(count("crimp-sleeve"), count("wire-strainer") * 4);
+  assert.ok(count("hanger-fasteners-100") >= 1);
 });

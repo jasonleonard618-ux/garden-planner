@@ -31,9 +31,14 @@ def footing(v, cx, depth=None, crown=True, w='med'):
     return d, d + gv
 
 
-def gn_items():
-    """A3: general notes on every sheet, word for word from rules.json."""
-    return [f'<b>{esc(n["title"])}.</b> ' + esc(n['text'].removeprefix(n['title'] + '. ')) for n in RULES['generalNotes']]
+def gn_applies(n, no):
+    """A3/A7: "Not engineered" on every sheet; the footing note only on sheets that set posts in concrete."""
+    return n['appliesTo'] == 'every-sheet' or no is None or no in RULES['concretePostSheets']
+
+
+def gn_items(no=None):
+    """A3: general notes, word for word from rules.json, filtered for sheet `no` (A7). no=None: all (cover, bid)."""
+    return [f'<b>{esc(n["title"])}.</b> ' + esc(n['text'].removeprefix(n['title'] + '. ')) for n in RULES['generalNotes'] if gn_applies(n, no)]
 
 
 def std_titleblock(no, title, level):

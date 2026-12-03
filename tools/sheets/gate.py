@@ -201,7 +201,7 @@ def gate_sheet():
         'Leave 1/2" at the hinge and latch side and 1" above the sill so the gate clears when wood swells.'+' '+pc(),
         'Hardware specs are suggestions. Check each maker\'s load rating against the gate weight before you buy.',
         'Fasteners touching pressure-treated wood: hot-dip galvanized or stainless. '+IRC]
-    html=[hardware_html(), notes_col(1240,40,296,[('General notes',numbered(gn_items()+gn)),('Keynotes',keynotes(kn))])]
+    html=[hardware_html(), notes_col(1240,40,296,[('General notes',numbered(gn_items("F-501")+gn)),('Keynotes',keynotes(kn))])]
     return page('F-501 Gate details', sheet_frame(''.join(svg),''.join(html),std_titleblock(NO,'Gate details','Fence · Excellent, cedar gate')))
 
 if __name__=='__main__':

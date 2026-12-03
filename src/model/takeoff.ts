@@ -13,7 +13,7 @@ import {
   add, compassLabel, dist, dot, interiorAngles, mul, pointInPoly, rectFootprint, segSegDist, signedArea, sub, unit, bearingOf,
 } from "./geometry.ts";
 import type {
-  BeamRun, BedGeometry, BedInstance, CostLine, CostScope, Count, DripTakeoff, FenceLayout, FenceRun, FenceSide, GardenFile, GateGeometry,
+  AltId, BeamRun, BedGeometry, DripLateral, BedInstance, CostLine, CostScope, Count, DripTakeoff, FenceLayout, FenceRun, FenceSide, GardenFile, GateGeometry,
   PackResult, PathTakeoff, Piece, Post, SoilTakeoff, Takeoff, XY,
 } from "./types.ts";
 
@@ -233,7 +233,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   const angles = interiorAngles(file.outline);
   if (nSides % 2 === 1 || angles.some((a) => Math.abs(a - 90) > 1)) notes.push("Pergola beam corners on this outline are not square: the corner beam detail is by the builder.");
   const longest = lay.sides.reduce((m, s) => (s.lengthIn > m.lengthIn + EPS ? s : m), lay.sides[0]).index;
-  let hangingSides = 0, joints = 0, tails = 0;
+  let tails = 0;
   const beams: BeamRun[] = [];
   for (const s of lay.sides) {
     for (const r of s.runs) {
@@ -250,12 +250,23 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
     const f1 = beamPieces(sp, a0, a1, EXCELLENT.beamMaxPiece);
     const f2 = beamPieces(sp, a0, a1, EXCELLENT.beamMaxPiece, f1.used);
     for (const [x0, x1] of [...f1.pieces, ...f2.pieces]) pieces.push({ tag: "B", member: "2x8", species: "cedar", lengthIn: x1 - x0, qty: 1, scope: "fence", sheet: "F-104", desc: "Pergola beam piece, joints on posts" });
-    joints += f1.pieces.length - 1 + f2.pieces.length - 1;
-    if (!runThrough) hangingSides++;
-    const nt = Math.floor((a1 - a0) / EXCELLENT.tailOC) + 1;
+    // M5: tails spaced evenly, 16 in O.C. max; hung sides keep clear of the run-through side's tails at each corner.
+    const BM = EXCELLENT.beam, tc = BM.tailCornerClearIn.value;
+    const [t0, t1] = runThrough ? [a0, a1] : [tc, s.lengthIn - tc];
+    const nt = Math.ceil((t1 - t0) / EXCELLENT.tailOC - EPS) + 1;
+    const tailsAt = Array.from({ length: nt }, (_, i) => t0 + ((t1 - t0) * i) / (nt - 1));
     tails += nt;
-    beams.push({ side: s.index, a0, a1, faces: { outside: f1.pieces as [number, number][], inside: f2.pieces as [number, number][] }, runThrough, tails: nt });
-    pieces.push({ tag: "T", member: "2x4", species: "cedar", lengthIn: EXCELLENT.tailLen, qty: nt, scope: "fence", sheet: "F-104", desc: "Rafter tail, 16 in O.C." });
+    // Through-bolts: 2 at every post the beam crosses; where a ply joint lands on a post, a column each side of it.
+    const jointS = [...f1.used, ...f2.used];
+    const bolts: { s: number; n: number }[] = [];
+    for (const ps of sp.filter((q) => q >= a0 - EPS && q <= a1 + EPS)) {
+      if (jointS.some((j) => Math.abs(j - ps) < EPS)) bolts.push({ s: ps - BM.jointBoltOffsetIn.value, n: 2 }, { s: ps + BM.jointBoltOffsetIn.value, n: 2 });
+      else bolts.push({ s: ps, n: 2 });
+    }
+    if (!runThrough) bolts.splice(0, bolts.length, ...bolts.filter((b) => b.s > 0 + EPS && b.s < s.lengthIn - EPS));
+    const hangers = runThrough ? [] : ([a0, a1].flatMap((x) => (["outside", "inside"] as const).map((face) => ({ s: x, face }))));
+    beams.push({ side: s.index, a0, a1, faces: { outside: f1.pieces as [number, number][], inside: f2.pieces as [number, number][] }, runThrough, tails: nt, tailsAt, bolts, hangers });
+    pieces.push({ tag: "T", member: "2x4", species: "cedar", lengthIn: EXCELLENT.tailLen, qty: nt, scope: "fence", sheet: "F-104", desc: "Rafter tail, 16 in O.C. max" });
   }
   pieces.push({ tag: "PS", member: "4x4", species: "cedar", lengthIn: postLen, qty: nposts, scope: "fence", sheet, desc: "Post, 9'-0\" above grade" });
   const gc = f.gate.clearIn, G = EXCELLENT.gate;
@@ -269,10 +280,18 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   );
   c("concrete-50", "Post-hole concrete, 50 lb bag", bags * nposts, "bags", `${bags} per post × ${nposts} (D1)`);
   c("gravel-cuft", '3/4" crushed gravel', +(gravelPerPostCuFt() * nposts).toFixed(1), "cu ft", "6 in in the bottom of every hole");
-  c("bolt-8", '1/2" × 8" HDG through-bolt, washers, nut', 2 * nposts + 2 * joints, "sets", "2 per post, plus 1 each side of every beam joint");
-  c("hanger-2x8", "Face-mount hanger for 2×8, HDG", 4 * hangingSides, "ea", "hung beams: 2 ends × 2 faces");
-  c("ht-wire-ft", "High-tensile wire, 12.5 ga", Math.ceil(EXCELLENT.wireStrands.length * P * (1 + EXCELLENT.wireExtra)), "ft", "3 strands at 66, 80, 94 in; 10% for ties");
-  c("standoff", "Wire standoff", EXCELLENT.wireStrands.length * nposts, "ea", "one per strand per post");
+  const nBolts = beams.reduce((s, b) => s + b.bolts.reduce((t, x) => t + x.n, 0), 0);
+  const nHangers = beams.reduce((s, b) => s + b.hangers.length, 0);
+  c("bolt-8", '1/2" × 8" HDG through-bolt, washers, nut', nBolts, "sets", "2 per post, plus 1 each side of every beam joint");
+  c("hanger-2x8", "Face-mount hanger for 2×8, HDG", nHangers, "ea", "hung beams: 2 ends × 2 faces");
+  c("hanger-fasteners-100", "Hanger nails or connector screws, maker's listed, box of 100", Math.ceil((nHangers * EXCELLENT.beam.hangerFasteners.value) / EXCELLENT.beam.hangerFastenersPerBox), "boxes", `${EXCELLENT.beam.hangerFasteners.value} per hanger`);
+  // Deer wires (M5): the lower strands stop at the gate posts; only the gate strands cross the opening above the header.
+  const W = EXCELLENT.wire, ns = EXCELLENT.wireStrands.length, crossGate = W.gateStrands.value.length;
+  const runs = ns * nSides + (ns - crossGate);   // each strand per side, plus the gate side split for strands that stop at the gate
+  c("ht-wire-ft", "High-tensile wire, 12.5 ga", Math.ceil((ns * P - (ns - crossGate) * (f.gate.clearIn / 12)) * (1 + EXCELLENT.wireExtra)), "ft", `${ns} strands at ${EXCELLENT.wireStrands.join(", ")} in, only ${W.gateStrands.value.join(", ")} in across the gate; 10% for wraps`);
+  c("standoff", W.standoff.value, ns * nposts, "ea", "one per strand per post");
+  c("wire-strainer", "In-line ratchet wire strainer for 12.5 ga", runs * W.tensionersPerRun.value, "ea", "one per strand per run");
+  c("crimp-sleeve", "Crimp sleeve for 12.5 ga wire", runs * 2 * W.sleevesPerEnd.value, "ea", `${W.sleevesPerEnd.value} per wire end, 2 ends per run`);
   c("hex-3x50", "1 in hex mesh, 3 ft × 50 ft (slit into 1 ft apron strips)", Math.ceil(lf / 150), "rolls", `${lf.toFixed(1)} lin ft of 1 ft apron`);
   c("staples-25", "Landscape staples, pack of 25", Math.ceil(lf / 25), "packs", "12 in O.C. along the apron");
   // A2: 24 in hardware cloth, continuous along every bay and across the gate (the whole perimeter); apron above stays.
@@ -283,7 +302,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   c("cloth-staples-250", '1" HDG poultry staples, box of 250', Math.ceil((2 * Math.ceil((P * 12) / RC.fastenOC.value)) / RC.staplesPerBox), "boxes",
     `top and bottom edges of the cloth, ${RC.fastenOC.value} in O.C.; ${RC.source}`);
   c("fence-staples-lb", '1 1/2" HDG fence staples', Math.ceil(lf / 50 + 1), "lb", "panels to frames");
-  c("screw-tails", "Exterior screws for rafter tails, 3 in, box", Math.ceil((2 * tails) / 75), "boxes", "2 per tail");
+  c("screw-tails", "Exterior screws for rafter tails, 3 in, box", Math.ceil((EXCELLENT.beam.tailScrews.value * tails) / 75), "boxes", `${EXCELLENT.beam.tailScrews.value} per tail`);
   c("gate-hw-excellent", "Gate hardware set HW-1 to HW-5 (F-501)", 1, "set", "F-501", "gate");
   postSpec = { linePostLenIn: postLen, cornerGatePostLenIn: postLen, embedIn: embed, bagsPerConcretePost: bags, concretePosts: nposts };
   return { pieces, counts, postSpec, notes, beams };
@@ -367,20 +386,40 @@ function dripTakeoff(file: GardenFile, beds: BedGeometry[], lay: FenceLayout | n
     if (b.kind === "wood" || b.kind === "lowSun") { feeds += 1; runs += DRIP.emitterRunsPerWoodBed; emitterIn += DRIP.emitterRunsPerWoodBed * b.inside.l; }
     else if (b.kind === "stockTank" && b.tanks) { feeds += b.tanks.count; runs += DRIP.emitterRunsPerTank * b.tanks.count; emitterIn += DRIP.emitterRunsPerTank * b.tanks.count * b.outside.l; }
   }
-  // Mainline: from the gate straight down the main path, plus a lateral to each bed's near edge.
+  // Mainline: from the gate straight down the main path, plus a lateral to each bed along the route D-101 draws (M5):
+  // tee off the main at a path just past one end of the bed (never across another bed), run across to the bed's centre
+  // line, then turn into the bed end. u = along the gate side, n = into the garden, both from the gate centre C.
   let mainIn = 0;
+  const laterals: DripLateral[] = [];
+  let main: DripTakeoff["main"] = null;
   if (lay && file.fence) {
     const side = lay.sides[file.fence.gate.side], inward = { x: -side.u.y, y: side.u.x };
     const C = add(side.a, mul(side.u, file.fence.gate.centerIn));
-    mainIn = Math.max(...file.outline.map((p) => dot(sub(p, C), inward)));
-    for (const b of beds) if (b.kind !== "inGround") { const ss = b.footprint.map((p) => dot(sub(p, C), side.u)); mainIn += Math.min(...ss.map(Math.abs)) * (Math.min(...ss) > 0 || Math.max(...ss) < 0 ? 1 : 0); }
+    const depth = Math.max(...file.outline.map((p) => dot(sub(p, C), inward)));
+    main = { from: C, u: side.u, n: inward, depthIn: depth };
+    mainIn = depth;
+    const proj = (b: BedGeometry) => {
+      const us = b.footprint.map((p) => dot(sub(p, C), side.u)), ns = b.footprint.map((p) => dot(sub(p, C), inward));
+      return [Math.min(...us), Math.max(...us), Math.min(...ns), Math.max(...ns)];
+    };
+    const fed = beds.filter((b) => b.kind !== "inGround");
+    for (const b of fed) {
+      const [u0, u1, n0, n1] = proj(b), uc = (u0 + u1) / 2;
+      const clear = (nn: number) => { const lo = Math.min(0, uc), hi = Math.max(0, uc); return fed.every((o) => { const [q0, q1, q2, q3] = proj(o); return !(lo < q1 && hi > q0 && q2 < nn && nn < q3); }); };
+      const cands = [n1 + DRIP.lateralPathOffsetIn.value, n0 - DRIP.lateralPathOffsetIn.value].filter((nn) => nn > 0 && nn < depth && clear(nn));
+      const nn = cands.length ? cands[0] : (n0 + n1) / 2;
+      const end = nn > n1 ? n1 : n0;
+      const lengthIn = Math.abs(uc) + Math.abs(end - nn);
+      laterals.push({ bed: b.n, teeAtIn: nn, acrossIn: uc, endIn: end, lengthIn });
+      mainIn += lengthIn;
+    }
   } else {
     const xs = file.outline.map((p) => p.x), ys = file.outline.map((p) => p.y);
     mainIn = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   }
   const mainlineFt = Math.ceil(mainIn / 12 + DRIP.leadFt.value);
   const emitterFt = Math.ceil(emitterIn / 12);
-  return { mainlineFt, feeds, runs, emitterFt, emitterRolls: Math.ceil(emitterFt / DRIP.rollFt), mainRolls: Math.ceil(mainlineFt / DRIP.rollFt), head: DRIP.head };
+  return { mainlineFt, feeds, runs, emitterFt, emitterRolls: Math.ceil(emitterFt / DRIP.rollFt), mainRolls: Math.ceil(mainlineFt / DRIP.rollFt), head: DRIP.head, main, laterals };
 }
 
 function pathTakeoff(file: GardenFile, beds: BedGeometry[]): PathTakeoff {
@@ -513,12 +552,16 @@ function priceIt(file: GardenFile, packs: PackResult[], counts: Count[], pieces:
 
 // ================================================================ bid: base = owner's picks, alternates add or (deduct)
 
-export type Alternate = { id: string; label: string; scope: "beds" | "fence"; totalUsd: number; deltaUsd: number };
+export type Alternate = { id: AltId; label: string; scope: "beds" | "fence" | "water"; sheets: string[]; totalUsd: number; deltaUsd: number; chosen: boolean };
 
-export function alternates(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): { baseUsd: number; alts: Alternate[] } {
+/** Every alternate the bid could carry for this garden (`offered`, for the screen where the owner picks), and the ones the
+ *  owner put on the bid (`alts`, A6). Default: none chosen, base bid only. */
+export function alternates(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): { baseUsd: number; alts: Alternate[]; offered: Alternate[] } {
   const base = takeoff(file, prices);
+  const chosen = new Set(file.bidAlternates ?? []);
   const sum = (t: Takeoff, scopes: CostScope[]) => scopes.reduce((s, k) => s + (t.cost.byScope[k] ?? 0), 0);
-  const alts: Alternate[] = [];
+  const offered: Alternate[] = [];
+  const add = (a: Omit<Alternate, "chosen">) => offered.push({ ...a, chosen: chosen.has(a.id) });
   const woodTiers = new Set(file.beds.flatMap((b) => (b.type.kind === "wood" || b.type.kind === "lowSun" ? [b.type.tier] : [])));
   if (woodTiers.size) {
     const bedScopes: CostScope[] = ["bed", "soil", "frame"];
@@ -526,15 +569,20 @@ export function alternates(file: GardenFile, prices: PriceBook = DEFAULT_PRICES)
       if (woodTiers.size === 1 && woodTiers.has(tier)) continue;
       const alt: GardenFile = { ...file, beds: file.beds.map((b) => (b.type.kind === "wood" || b.type.kind === "lowSun" ? { ...b, type: { ...b.type, tier } } : b)) };
       const t = takeoff(alt, prices);
-      alts.push({ id: `beds-${tier}`, label: `${BED_TIERS[tier].name} beds`, scope: "beds", totalUsd: sum(t, bedScopes), deltaUsd: sum(t, bedScopes) - sum(base, bedScopes) });
+      add({ id: `beds-${tier}`, label: `${BED_TIERS[tier].name} beds`, scope: "beds", sheets: [BED_TIERS[tier].sheet], totalUsd: sum(t, bedScopes), deltaUsd: sum(t, bedScopes) - sum(base, bedScopes) });
     }
   }
   if (file.fence) {
     for (const tier of ["good", "better", "best", "excellent"] as FenceTier[]) {
       if (tier === file.fence.tier) continue;
       const t = takeoff({ ...file, fence: { ...file.fence, tier } }, prices);
-      alts.push({ id: `fence-${tier}`, label: `${FENCE_TIERS[tier].name} fence`, scope: "fence", totalUsd: sum(t, ["fence", "gate"]), deltaUsd: sum(t, ["fence", "gate"]) - sum(base, ["fence", "gate"]) });
+      add({ id: `fence-${tier}`, label: `${FENCE_TIERS[tier].name} fence`, scope: "fence", sheets: tier === "excellent" ? [FENCE_TIERS[tier].sheet, "F-501"] : [FENCE_TIERS[tier].sheet],
+        totalUsd: sum(t, ["fence", "gate"]), deltaUsd: sum(t, ["fence", "gate"]) - sum(base, ["fence", "gate"]) });
     }
   }
-  return { baseUsd: base.cost.totalUsd, alts };
+  if (file.water === "drip") {
+    const t = takeoff({ ...file, water: "hand" }, prices);
+    add({ id: "water-nodrip", label: "Delete drip irrigation", scope: "water", sheets: [], totalUsd: sum(t, ["water"]), deltaUsd: sum(t, ["water"]) - sum(base, ["water"]) });
+  }
+  return { baseUsd: base.cost.totalUsd, alts: offered.filter((a) => a.chosen), offered };
 }

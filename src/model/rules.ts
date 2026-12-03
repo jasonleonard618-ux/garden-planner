@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-01.4";
+export const RULES_VERSION = "2026-12-03.1";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -176,6 +176,30 @@ export const EXCELLENT = {
   wireExtra: 0.10,
   frameCleat: 47,            // panel frame end cleat
   gate: { stile: 71, brace: 84, headerExtra: 7 },
+  /** M5 framing details (A2 layout). Beam = doubled 2×8, one ply each face of the posts, top flush with the post tops. */
+  beam: {
+    /** Bolt rows: 1 3/4 in in from the top and bottom edge of the 2×8 (7 1/4 in deep, top at 9'-0"). */
+    boltRowsFromTop: { value: [1.75, 5.5], basis: practical("1 3/4 in edge distance top and bottom of the 2×8") } as Rule<number[]>,
+    /** Where a ply joint lands on a post, one bolt column each side of the joint, 7/8 in off the post centre (2 per post + 2 per joint). */
+    jointBoltOffsetIn: { value: 0.875, basis: practical("one bolt column each side of the joint, centred in each half of the 3 1/2 in post") } as Rule<number>,
+    /** Hung sides: the first and last rafter tail sit clear of the run-through side's tails (12 in half-tail + 1 1/2 in). */
+    tailCornerClearIn: { value: 13.5, basis: practical("hung-side tails start clear of the run-through tails at the corner") } as Rule<number>,
+    /** Tails are spaced evenly between the first and last, no more than tailOC apart. */
+    tailSpacing: { value: "even, 16 in O.C. max", basis: practical("even spacing, ends at the beam ends or the corner clearance") } as Rule<string>,
+    hanger: { value: "Face-mount hanger for a single 2×8, HDG (e.g. Simpson LUS28 or equal), one per hung ply end", basis: practical("load by the maker's table; not engineered") } as Rule<string>,
+    hangerFasteners: { value: 10, basis: practical("6 into the carrying ply + 4 into the hung ply, the maker's listed nails or connector screws") } as Rule<number>,
+    hangerFastenersPerBox: 100,
+    tailScrews: { value: 2, basis: practical("two 3 in exterior screws per tail, toe-screwed into the beam plies") } as Rule<number>,
+  },
+  /** M5 deer wires (redline 5, 12/2). */
+  wire: {
+    standoff: { value: "Galvanized screw-in offset bracket, 5 in, eye end (no insulator: the wire is not electrified)", basis: practical("holds the strand 5 in off the outside face") } as Rule<string>,
+    /** Strands that cross the gate opening (above the header). The lower strands stop at the gate posts. */
+    gateStrands: { value: [94], basis: practical("only the top strand crosses the gate, above the header at 7'-6\"; 66 and 80 in would be at head height in the opening") } as Rule<number[]>,
+    tensionersPerRun: { value: 1, basis: practical("one in-line ratchet strainer per strand per run, corner to corner or corner to gate post") } as Rule<number>,
+    sleevesPerEnd: { value: 2, basis: practical("wrap the post, two crimp sleeves per wire end") } as Rule<number>,
+    beamClearIn: { value: 100.75 - 94, basis: practical("top strand 6 3/4 in below the bottom of the beam, so the standoffs clear it") } as Rule<number>,
+  },
 };
 
 /** A2 (Jason, 2026-12-01): rabbits. 24 in hardware cloth runs continuously around the whole fence perimeter,
@@ -240,6 +264,8 @@ export const DRIP = {
   emitterRunsPerTank: 2,
   rollFt: 50,
   leadFt: { value: 10, basis: practical("spigot to the gate, added to the mainline") } as Rule<number>,
+  /** M5: each lateral runs in the path 6 in past one end of its bed, so it never crosses a bed (D-101 draws this route). */
+  lateralPathOffsetIn: { value: 6, basis: practical("lateral runs in the path, 6 in past the bed end") } as Rule<number>,
   head: ["Backflow preventer (hose thread)", "Battery hose timer", "Pressure regulator, 25 psi", "Inline filter, 150 mesh"],
   basis: source("Clemson HGIC 1268; UVM", "2026"),
 };
@@ -250,11 +276,67 @@ export const PATHS = {
   cardboardSqFtPerBox: 20,
 };
 
+// ---------------------------------------------------------------- build summary (M5, UX2 summary screen)
+
+/** What each build asks of the person, for the summary card that opens every build screen (UX2).
+ *  All values are practical choices (our estimate for two people with ordinary DIY skill), not a source; label them that way.
+ *  Hours are a low-high range for the unit named in `per`. Tools are the ones the sheets call for (keynotes, steps, hardware). */
+export type Difficulty = "easy" | "moderate" | "hard";
+export type BuildType =
+  | `bed-${WoodTier}` | "tank"
+  | `fence-${FenceTier}` | `gate-${FenceTier}`;
+export type BuildSummary = {
+  sheet: string;
+  difficulty: Difficulty;
+  estimatedHours: { low: number; high: number; per: "bed" | "tank" | "100 lin ft of fence" | "gate"; crew: 2 };
+  toolsRequired: string[];
+  basis: Basis;
+};
+
+const est = (low: number, high: number, per: BuildSummary["estimatedHours"]["per"]) => ({ low, high, per, crew: 2 as const });
+const BASIC = ["Tape measure", "Carpenter's square", "4 ft level", "Pencil and string line"];
+const DIG = ["Flat spade", "Garden rake"];
+const POSTS_IN_CONCRETE = ["Post-hole digger or 12 in auger", "Wheelbarrow and hoe (mix concrete)", "Tamping bar (gravel base)", "Post level"];
+const SUM_BASIS = practical("our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists");
+
+export const BUILD_SUMMARY: Record<BuildType, BuildSummary> = {
+  "bed-good": { sheet: "B-101", difficulty: "easy", estimatedHours: est(1, 2, "bed"),
+    toolsRequired: [...BASIC, ...DIG, "Circular saw (or have the yard cut boards)", "Drill/driver with 3 in exterior screws"], basis: SUM_BASIS },
+  "bed-better": { sheet: "B-102", difficulty: "easy", estimatedHours: est(2, 3, "bed"),
+    toolsRequired: [...BASIC, ...DIG, "Circular saw (or have the yard cut boards)", "Drill/driver with 3 in exterior screws", "Staple gun (liner)", "Utility knife"], basis: SUM_BASIS },
+  "bed-best": { sheet: "B-103", difficulty: "moderate", estimatedHours: est(3, 5, "bed"),
+    toolsRequired: [...BASIC, ...DIG, "Circular saw", "Miter saw (45° seat-cap corners)", "Drill/driver with 3 in exterior screws", "Staple gun (liner)", "Utility knife", "Stain brush"], basis: SUM_BASIS },
+  tank: { sheet: "B-104", difficulty: "easy", estimatedHours: est(1.5, 2.5, "tank"),
+    toolsRequired: ["Tape measure", "4 ft level", ...DIG, "Hand tamper (stone dust)", "Drill with 1/2 in metal bit (drain holes)", "Small brush (cold galvanizing touch-up)"], basis: SUM_BASIS },
+  "fence-good": { sheet: "F-101", difficulty: "easy", estimatedHours: est(3, 5, "100 lin ft of fence"),
+    toolsRequired: ["Tape measure", "String line", "T-post driver", "Fence pliers", "Wire cutters", "Hammer (landscape staples)"], basis: SUM_BASIS },
+  "fence-better": { sheet: "F-102", difficulty: "moderate", estimatedHours: est(6, 10, "100 lin ft of fence"),
+    toolsRequired: ["Tape measure", "String line", "T-post driver", "Fence pliers", "Wire cutters", "Hog ring pliers", "Hammer (landscape staples)"], basis: SUM_BASIS },
+  "fence-best": { sheet: "F-103", difficulty: "moderate", estimatedHours: est(12, 18, "100 lin ft of fence"),
+    toolsRequired: [...BASIC, ...POSTS_IN_CONCRETE, "Circular saw", "Drill/driver", "Fence pliers and wire cutters", "Hammer (fence staples)", "Step ladder (8 ft mesh)"], basis: SUM_BASIS },
+  "fence-excellent": { sheet: "F-104", difficulty: "hard", estimatedHours: est(30, 40, "100 lin ft of fence"),
+    toolsRequired: [...BASIC, ...POSTS_IN_CONCRETE, "Circular saw", "Miter saw", "Drill/driver", "1/2 in auger bit, 8 in or longer (through-bolts)", "Socket wrench, 3/4 in", "Bar clamps (hold beam pieces)",
+      "Two 8 ft step ladders (beam at 9'-0\")", "Bolt cutters (cattle panel)", "Hammer (fence staples)", "Wire tensioner and crimp sleeves (deer wires)", "Tin snips (hardware cloth)"], basis: SUM_BASIS },
+  "gate-good": { sheet: "F-101", difficulty: "easy", estimatedHours: est(1, 2, "gate"),
+    toolsRequired: ["4 ft level", "Wrench set", "Drill/driver"], basis: SUM_BASIS },
+  "gate-better": { sheet: "F-102", difficulty: "easy", estimatedHours: est(1, 2, "gate"),
+    toolsRequired: ["4 ft level", "Wrench set", "Drill/driver with bit for 5/8 in hinge pins"], basis: SUM_BASIS },
+  "gate-best": { sheet: "F-103", difficulty: "moderate", estimatedHours: est(4, 6, "gate"),
+    toolsRequired: [...BASIC, "Circular saw", "Chisel (half-laps)", "Drill/driver", "Bar clamps", "Socket wrench (carriage bolts)"], basis: SUM_BASIS },
+  "gate-excellent": { sheet: "F-501", difficulty: "moderate", estimatedHours: est(6, 8, "gate"),
+    toolsRequired: [...BASIC, "Circular saw", "Chisel (half-laps)", "Drill/driver", "Bar clamps", "Socket wrench (carriage bolts and through-bolts)", "Bolt cutters (cattle panel)", "Hammer (staples)"], basis: SUM_BASIS },
+};
+
 // ---------------------------------------------------------------- general sheet notes (A3)
 
 /** Printed as general notes on EVERY sheet (A3, Jason 2026-12-01). The sheet generators read these from rules.json;
  *  they never keep their own copy of this text. */
-export type GeneralNote = { id: string; title: string; text: string; appliesTo: "every-sheet"; basis: Basis };
+export type GeneralNote = { id: string; title: string; text: string; appliesTo: "every-sheet" | "concrete-post-sheets"; basis: Basis };
+
+/** A7 (Jason, 2026-12-02): the footing note goes only on sheets that set posts in concrete (fence sheets, the fence
+ *  layout and cut list, gate details and the garden layout); "Not engineered" stays on every sheet. Bed, tank and drip
+ *  sheets don't carry the footing note. */
+export const CONCRETE_POST_SHEETS = ["A-101", "F-100", "F-101", "F-102", "F-103", "F-104", "F-201", "F-501"];
 
 export const GENERAL_NOTES: GeneralNote[] = [
   {
@@ -264,7 +346,7 @@ export const GENERAL_NOTES: GeneralNote[] = [
       + "call 811 before digging, and have a licensed engineer or contractor check anything that carries a load.",
   },
   {
-    id: "GN-2", title: "Post footings", appliesTo: "every-sheet", basis: owner("2026-12-01", "A1"),
+    id: "GN-2", title: "Post footings", appliesTo: "concrete-post-sheets", basis: owner("2026-12-01", "A1"),
     text: `Every post set in concrete: hole at least ${FOOTING.minHoleDiaPostMultiple}× the post width (${FOOTING.holeDia} in hole for a 4×4); `
       + `bottom of concrete below the local frost depth, ${FOOTING.minDepth.value} in minimum; ${FOOTING.gravelBelow} in of compacted gravel at the base; `
       + "concrete belled slightly at the bottom to resist uplift. Gate posts are set in concrete at every fence level.",

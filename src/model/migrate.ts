@@ -6,7 +6,7 @@
 import type { LngLat, SiteProfile } from "../lib/types.ts";
 import { SITE, frostFor, type FenceTier, type TankSize, type WoodTier } from "./rules.ts";
 import { bearingVec, dist, dot, normBearing, signedArea, sub, toLocal, bearingOf } from "./geometry.ts";
-import type { BedInstance, BedType, GardenFile, PathSurface, Water, XY } from "./types.ts";
+import type { AltId, BedInstance, BedType, GardenFile, PathSurface, Water, XY } from "./types.ts";
 
 const WOOD: WoodTier[] = ["good", "better", "best"];
 const FENCE: FenceTier[] = ["good", "better", "best", "excellent"];
@@ -78,6 +78,7 @@ export function fromSiteProfileV1(
     fence: fenceTier ? { tier: fenceTier, gate: { ...gate, clearIn: SITE.defaultGateClear, swing: "in", hinge: "left" } } : null,
     water: opts.water ?? ((["drip", "soaker", "hand"] as Water[]).find((k) => k === build?.water) ?? (build?.drip ? "drip" : "hand")),
     picks: p.picks ?? [],
+    bidAlternates: [],   // A6: v1 never asked; base bid only until the owner picks alternates
   };
 }
 
@@ -89,6 +90,8 @@ export type ProjectSetJson = {
   beds_ft: { n: number; x: number; y: number }[];
   fence: { tier: FenceTier; gate_side: number; gate_center_ft: number; gate_clear_in: number };
   frost_in: number; drip?: boolean;
+  /** A6: alternates the owner put on the bid (ids as in AltId); missing = base bid only. */
+  bid_alternates?: string[];
 };
 
 export function fromProjectSetJson(j: ProjectSetJson, anchor = { lon: -72.8, lat: 41.6 }): GardenFile {
@@ -109,5 +112,11 @@ export function fromProjectSetJson(j: ProjectSetJson, anchor = { lon: -72.8, lat
     fence: { tier: j.fence.tier, gate: { side: j.fence.gate_side, centerIn: j.fence.gate_center_ft * 12, clearIn: j.fence.gate_clear_in, swing: "in", hinge: "left" } },
     water: j.drip ? "drip" : "hand",
     picks: [],
+    bidAlternates: (j.bid_alternates ?? []) as AltId[],
   };
+}
+
+/** A6: a v2 file saved before bidAlternates existed reads as base bid only. */
+export function withDefaults(f: GardenFile): GardenFile {
+  return f.bidAlternates ? f : { ...f, bidAlternates: [] };
 }

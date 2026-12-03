@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-01.4",
+  "rulesVersion": "2026-12-03.1",
   "brand": {
     "name": "Hortara",
     "product": "Garden planner",
@@ -501,6 +501,100 @@
       "stile": 71,
       "brace": 84,
       "headerExtra": 7
+    },
+    "beam": {
+      "boltRowsFromTop": {
+        "value": [
+          1.75,
+          5.5
+        ],
+        "basis": {
+          "kind": "practical",
+          "note": "1 3/4 in edge distance top and bottom of the 2×8"
+        }
+      },
+      "jointBoltOffsetIn": {
+        "value": 0.875,
+        "basis": {
+          "kind": "practical",
+          "note": "one bolt column each side of the joint, centred in each half of the 3 1/2 in post"
+        }
+      },
+      "tailCornerClearIn": {
+        "value": 13.5,
+        "basis": {
+          "kind": "practical",
+          "note": "hung-side tails start clear of the run-through tails at the corner"
+        }
+      },
+      "tailSpacing": {
+        "value": "even, 16 in O.C. max",
+        "basis": {
+          "kind": "practical",
+          "note": "even spacing, ends at the beam ends or the corner clearance"
+        }
+      },
+      "hanger": {
+        "value": "Face-mount hanger for a single 2×8, HDG (e.g. Simpson LUS28 or equal), one per hung ply end",
+        "basis": {
+          "kind": "practical",
+          "note": "load by the maker's table; not engineered"
+        }
+      },
+      "hangerFasteners": {
+        "value": 10,
+        "basis": {
+          "kind": "practical",
+          "note": "6 into the carrying ply + 4 into the hung ply, the maker's listed nails or connector screws"
+        }
+      },
+      "hangerFastenersPerBox": 100,
+      "tailScrews": {
+        "value": 2,
+        "basis": {
+          "kind": "practical",
+          "note": "two 3 in exterior screws per tail, toe-screwed into the beam plies"
+        }
+      }
+    },
+    "wire": {
+      "standoff": {
+        "value": "Galvanized screw-in offset bracket, 5 in, eye end (no insulator: the wire is not electrified)",
+        "basis": {
+          "kind": "practical",
+          "note": "holds the strand 5 in off the outside face"
+        }
+      },
+      "gateStrands": {
+        "value": [
+          94
+        ],
+        "basis": {
+          "kind": "practical",
+          "note": "only the top strand crosses the gate, above the header at 7'-6\"; 66 and 80 in would be at head height in the opening"
+        }
+      },
+      "tensionersPerRun": {
+        "value": 1,
+        "basis": {
+          "kind": "practical",
+          "note": "one in-line ratchet strainer per strand per run, corner to corner or corner to gate post"
+        }
+      },
+      "sleevesPerEnd": {
+        "value": 2,
+        "basis": {
+          "kind": "practical",
+          "note": "wrap the post, two crimp sleeves per wire end"
+        }
+      },
+      "beamClearIn": {
+        "value": 6.75,
+        "basis": {
+          "kind": "practical",
+          "note": "top strand 6 3/4 in below the bottom of the beam, so the standoffs clear it"
+        }
+      }
     }
   },
   "rabbitCloth": {
@@ -647,6 +741,13 @@
         "note": "spigot to the gate, added to the mainline"
       }
     },
+    "lateralPathOffsetIn": {
+      "value": 6,
+      "basis": {
+        "kind": "practical",
+        "note": "lateral runs in the path, 6 in past the bed end"
+      }
+    },
     "head": [
       "Backflow preventer (hose thread)",
       "Battery hose timer",
@@ -685,7 +786,7 @@
     {
       "id": "GN-2",
       "title": "Post footings",
-      "appliesTo": "every-sheet",
+      "appliesTo": "concrete-post-sheets",
       "basis": {
         "kind": "owner",
         "decidedBy": "Jason",
@@ -695,6 +796,318 @@
       "text": "Every post set in concrete: hole at least 3× the post width (12 in hole for a 4×4); bottom of concrete below the local frost depth, 36 in minimum; 6 in of compacted gravel at the base; concrete belled slightly at the bottom to resist uplift. Gate posts are set in concrete at every fence level."
     }
   ],
+  "concretePostSheets": [
+    "A-101",
+    "F-100",
+    "F-101",
+    "F-102",
+    "F-103",
+    "F-104",
+    "F-201",
+    "F-501"
+  ],
+  "buildSummary": {
+    "bed-good": {
+      "sheet": "B-101",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 1,
+        "high": 2,
+        "per": "bed",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Flat spade",
+        "Garden rake",
+        "Circular saw (or have the yard cut boards)",
+        "Drill/driver with 3 in exterior screws"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "bed-better": {
+      "sheet": "B-102",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 2,
+        "high": 3,
+        "per": "bed",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Flat spade",
+        "Garden rake",
+        "Circular saw (or have the yard cut boards)",
+        "Drill/driver with 3 in exterior screws",
+        "Staple gun (liner)",
+        "Utility knife"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "bed-best": {
+      "sheet": "B-103",
+      "difficulty": "moderate",
+      "estimatedHours": {
+        "low": 3,
+        "high": 5,
+        "per": "bed",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Flat spade",
+        "Garden rake",
+        "Circular saw",
+        "Miter saw (45° seat-cap corners)",
+        "Drill/driver with 3 in exterior screws",
+        "Staple gun (liner)",
+        "Utility knife",
+        "Stain brush"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "tank": {
+      "sheet": "B-104",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 1.5,
+        "high": 2.5,
+        "per": "tank",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "4 ft level",
+        "Flat spade",
+        "Garden rake",
+        "Hand tamper (stone dust)",
+        "Drill with 1/2 in metal bit (drain holes)",
+        "Small brush (cold galvanizing touch-up)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "fence-good": {
+      "sheet": "F-101",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 3,
+        "high": 5,
+        "per": "100 lin ft of fence",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "String line",
+        "T-post driver",
+        "Fence pliers",
+        "Wire cutters",
+        "Hammer (landscape staples)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "fence-better": {
+      "sheet": "F-102",
+      "difficulty": "moderate",
+      "estimatedHours": {
+        "low": 6,
+        "high": 10,
+        "per": "100 lin ft of fence",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "String line",
+        "T-post driver",
+        "Fence pliers",
+        "Wire cutters",
+        "Hog ring pliers",
+        "Hammer (landscape staples)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "fence-best": {
+      "sheet": "F-103",
+      "difficulty": "moderate",
+      "estimatedHours": {
+        "low": 12,
+        "high": 18,
+        "per": "100 lin ft of fence",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Post-hole digger or 12 in auger",
+        "Wheelbarrow and hoe (mix concrete)",
+        "Tamping bar (gravel base)",
+        "Post level",
+        "Circular saw",
+        "Drill/driver",
+        "Fence pliers and wire cutters",
+        "Hammer (fence staples)",
+        "Step ladder (8 ft mesh)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "fence-excellent": {
+      "sheet": "F-104",
+      "difficulty": "hard",
+      "estimatedHours": {
+        "low": 30,
+        "high": 40,
+        "per": "100 lin ft of fence",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Post-hole digger or 12 in auger",
+        "Wheelbarrow and hoe (mix concrete)",
+        "Tamping bar (gravel base)",
+        "Post level",
+        "Circular saw",
+        "Miter saw",
+        "Drill/driver",
+        "1/2 in auger bit, 8 in or longer (through-bolts)",
+        "Socket wrench, 3/4 in",
+        "Bar clamps (hold beam pieces)",
+        "Two 8 ft step ladders (beam at 9'-0\")",
+        "Bolt cutters (cattle panel)",
+        "Hammer (fence staples)",
+        "Wire tensioner and crimp sleeves (deer wires)",
+        "Tin snips (hardware cloth)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "gate-good": {
+      "sheet": "F-101",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 1,
+        "high": 2,
+        "per": "gate",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "4 ft level",
+        "Wrench set",
+        "Drill/driver"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "gate-better": {
+      "sheet": "F-102",
+      "difficulty": "easy",
+      "estimatedHours": {
+        "low": 1,
+        "high": 2,
+        "per": "gate",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "4 ft level",
+        "Wrench set",
+        "Drill/driver with bit for 5/8 in hinge pins"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "gate-best": {
+      "sheet": "F-103",
+      "difficulty": "moderate",
+      "estimatedHours": {
+        "low": 4,
+        "high": 6,
+        "per": "gate",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Circular saw",
+        "Chisel (half-laps)",
+        "Drill/driver",
+        "Bar clamps",
+        "Socket wrench (carriage bolts)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    },
+    "gate-excellent": {
+      "sheet": "F-501",
+      "difficulty": "moderate",
+      "estimatedHours": {
+        "low": 6,
+        "high": 8,
+        "per": "gate",
+        "crew": 2
+      },
+      "toolsRequired": [
+        "Tape measure",
+        "Carpenter's square",
+        "4 ft level",
+        "Pencil and string line",
+        "Circular saw",
+        "Chisel (half-laps)",
+        "Drill/driver",
+        "Bar clamps",
+        "Socket wrench (carriage bolts and through-bolts)",
+        "Bolt cutters (cattle panel)",
+        "Hammer (staples)"
+      ],
+      "basis": {
+        "kind": "practical",
+        "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
+      }
+    }
+  },
   "tolerances": {
     "len": 0.0625,
     "cuft": 0.01,
@@ -1099,6 +1512,36 @@
         "region": "US",
         "source": "Provisional, not yet checked against a listing",
         "asOf": "2026-12-01",
+        "placeholder": true
+      },
+      {
+        "sku": "hanger-fasteners-100",
+        "item": "Hanger nails or connector screws, box of 100",
+        "unit": "box",
+        "usd": 12,
+        "region": "US",
+        "source": "Provisional, not yet checked against a listing",
+        "asOf": "2026-12-03",
+        "placeholder": true
+      },
+      {
+        "sku": "wire-strainer",
+        "item": "In-line ratchet wire strainer",
+        "unit": "ea",
+        "usd": 4,
+        "region": "US",
+        "source": "Provisional, not yet checked against a listing",
+        "asOf": "2026-12-03",
+        "placeholder": true
+      },
+      {
+        "sku": "crimp-sleeve",
+        "item": "Crimp sleeve, 12.5 ga",
+        "unit": "ea",
+        "usd": 0.25,
+        "region": "US",
+        "source": "Provisional, not yet checked against a listing",
+        "asOf": "2026-12-03",
         "placeholder": true
       },
       {

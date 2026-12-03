@@ -22,17 +22,21 @@ TITLES = {'G-001': 'Cover, site plan', 'A-101': 'Garden layout', 'B-201': 'Bed f
           'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame'}
 
 
+ORDER = ['A-101', 'B-101', 'B-102', 'B-103', 'B-104', 'B-201', 'F-100', 'F-101', 'F-102', 'F-103', 'F-104', 'F-201', 'F-501', 'D-101']
+
+
 def issued_sheets(g):
-    """Audit 5.17: the set is exactly the sheets that go out. The drawn-to-garden sheets, plus the standard detail
-    sheets this garden's picks call for (bed level, fence level, gate details for Excellent, drip if chosen).
+    """Audit 5.17 + A6: the set is exactly the sheets that go out: the drawn-to-garden sheets, the standard sheets for the
+    owner's picks (bed level, fence level, gate details for Excellent, drip if chosen), plus the standard sheets for the
+    alternates the owner put on the bid (A5: a listed alternate's sheet goes out). No alternates chosen = base bid only.
     A garden file can list them itself in "issued"."""
     if g.get('issued'):
         return list(g['issued'])
-    # The bid prices every other level as an alternate, so its standard sheet goes out too (a bidder can't price
-    # an alternate without its sheet). Gate details (F-501) go with the Excellent fence, picked or alternate.
-    out = ['A-101'] + [v['sheet'] for v in M.BED_TIERS.values()] + ['B-201', 'F-100'] + [v['sheet'] for v in M.FENCE_TIERS.values()] + ['F-201', 'F-501']
-    if g.get('drip'): out.append('D-101')
-    return out
+    out = {'A-101', M.BED_TIERS[g['bed']['tier']]['sheet'], 'B-201', 'F-100', M.FENCE_TIERS[g['fence']['tier']]['sheet'], 'F-201'}
+    if g['fence']['tier'] == 'excellent': out.add('F-501')
+    if g.get('drip'): out.add('D-101')
+    for a in M.chosen_alternates(): out.update(a['sheets'])
+    return [no for no in ORDER if no in out]
 
 
 def sheet_title(no):
@@ -54,9 +58,9 @@ def tb(g, no, title, level):
     return titleblock(no, title, level, sheet_index(g), g['project'], g['address'], g['issued_date'], f'{g["rev_no"]} · Issued {g["issued_date"]}', b)
 
 
-def general_notes():
-    """A3: the general notes printed on every sheet, word for word from rules.json (src/model/rules.ts GENERAL_NOTES)."""
-    return ('General notes', numbered([f'<b>{esc(n["title"])}.</b> ' + esc(n['text'].removeprefix(n['title'] + '. ')) for n in M.GENERAL_NOTES]))
+def general_notes(no):
+    """A3/A7: general notes word for word from rules.json; the footing note only on sheets with concrete posts."""
+    return ('General notes', numbered(gn_items(no)))
 
 
 def offset_poly(ring, d):
@@ -212,7 +216,7 @@ def sheet_A101(g, bt, ft_):
         (5, f'Raised bed, {bt["name"].lower()} level. See {bt["sheet"]}, cut list on B-201.'),
     ])
     html = notes_col(1240, 40, 296, [
-        general_notes(),
+        general_notes('A-101'),
         ('Layout', numbered(steps)),
         ('Bed schedule', table(['Bed', 'Size', 'SW corner from A', 'Soil cu ft'], rows, ['14%', '30%', '38%', '18%'])),
         ('Checks', numbered(checks)),
@@ -391,7 +395,7 @@ def sheet_B201(g, bt, bk):
         'Use the straightest boards for sides; the rest for end boards and posts.',
     ]
     html = cut_html + notes_col(1240, 40, 296, [
-        general_notes(),
+        general_notes('B-201'),
         ('Order', table(['Material', 'Stock', 'Qty', 'Footage'], order_rows(bk['packs']), ['46%', '18%', '14%', '22%'])),
         ('Also order', table(['Item', 'Qty', 'Note'], [[esc(a), f'{q} {u}', esc(nt)] for a, q, u, nt in bk['other']], ['40%', '22%', '38%'])),
         ('Notes', numbered(notes)),
@@ -522,7 +526,7 @@ def sheet_F100(g, ft_, gg):
         f'Fence height and apron follow {UGA_LINK}.',
     ]
     # A2 (12/1): both redline questions are answered (corner beams approved, cloth on every bay and the gate), so the block is gone.
-    sched = sched.removesuffix('</div>') + '<div style="font-size: 10.5px; line-height: 1.42">' + sec(*general_notes()) + '</div></div>'
+    sched = sched.removesuffix('</div>') + '<div style="font-size: 10.5px; line-height: 1.42">' + sec(*general_notes('F-100')) + '</div></div>'
     html = sched + notes_col(1240, 40, 296, [('Notes', numbered(notes))])
     return page('F-100 Fence layout', sheet_frame(''.join(svg), html, tb(g, 'F-100', 'Fence layout, posts', f'Fence · {tier["name"]} ({len(lay["posts"])} posts)')))
 
@@ -665,7 +669,7 @@ def sheet_F201(g, ft_):
         'Gate brace G3 is listed long; cut it to fit the assembled frame.',
         f'Concrete: {ft_["bags_per_post"]} bags per post at {M.FOOTING["bagYieldCuFt"]["value"]:g} cu ft per 50 lb bag (bag label; check yours).',
     ]
-    cut_html += f'<div style="position: absolute; left: 40px; top: 860px; width: 700px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}">' + sec(*general_notes()) + '</div>'
+    cut_html += f'<div style="position: absolute; left: 40px; top: 860px; width: 700px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}">' + sec(*general_notes('F-201')) + '</div>'
     html = cut_html + notes_col(1240, 40, 296, [
         ('Order', table(['Material', 'Stock', 'Qty', 'Footage'], order_rows(ft_['packs']), ['46%', '18%', '14%', '22%'])),
         ('Also order', table(['Item', 'Qty', 'Note'], [[esc(a), f'{q} {u}', esc(nt)] for a, q, u, nt in ft_['other']], ['40%', '20%', '40%'])),
