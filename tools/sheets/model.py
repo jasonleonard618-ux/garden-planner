@@ -168,6 +168,7 @@ def fence_layout(g):
         bm = beams.get(s['index'])
         if bm:
             sd['beam'] = (bm['a0'], bm['a1'], [tuple(x) for x in bm['faces']['outside']], [tuple(x) for x in bm['faces']['inside']], bm['runThrough'], bm['tails'])
+            sd['beamrun'] = bm   # M5: tailsAt, bolts, hangers as the takeoff counted them
         sides.append(sd)
     n = len(sides)
     for sd in sides:  # each side also ends on the next side's first (corner) post

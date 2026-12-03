@@ -565,6 +565,13 @@
           "note": "holds the strand 5 in off the outside face"
         }
       },
+      "standoffIn": {
+        "value": 5,
+        "basis": {
+          "kind": "practical",
+          "note": "strand 5 in off the outside face of the post"
+        }
+      },
       "gateStrands": {
         "value": [
           94

@@ -11,11 +11,17 @@ T={
 
 def post_w(t): return 1.5 if t['post']=='tpost' else 3.5
 
+GP=3.5   # A1: gate posts are 4x4s set in concrete at every fence level
+
+def gate_latch_z(gh): return min(40, gh-4)   # latch at 40" (F-501), lower on a gate shorter than that
+
 def fence_elev(v,t,x0,bays,gate=True):
-    """Typical elevation: posts, mesh, gate. Returns x end."""
+    """Typical elevation: posts, mesh, gate. The gate matches gate elevation 4: 4x4 posts in concrete (A1),
+    4'-0" clear between them, 1" hex mesh over the lower 24" of the leaf. Returns post centre xs."""
     H=t['H']; bay=t['bay']; pw=post_w(t)
     xs=[x0+i*bay for i in range(bays+1)]
-    if gate: xs.append(xs[-1]+48)
+    if gate: xs.append(xs[-1]+48+GP)
+    gposts=set(xs[-2:]) if gate else set()
     # mesh / panels
     for i in range(bays):
         a,b=xs[i],xs[i+1]
@@ -26,17 +32,19 @@ def fence_elev(v,t,x0,bays,gate=True):
             v.line(a+pw/2,8+t['panel']+1.5,b-pw/2,8+t['panel']+1.5,'med')  # top rail
             for z in (66,80,94): v.line(a,z,b,z,'light')                # deer strands
         else:
-            top=H if t['mesh']!='deer' else H
             pat={'hex':'hex','weld':'mesh2','deer':'mesh2'}[t['mesh']]
             v.hatch(a+pw/2,0,b-a-pw,H,pat,'x'); v.line(a,H,b,H,'light')
             if t['mesh']=='deer': v.hatch(a+pw/2,0,b-a-pw,t['bottom'],'hex','x'); v.line(a,t['bottom'],b,t['bottom'],'light',dash='4 2')
             if t.get('floppy'): v.line(a,H+t['floppy']*0.7,b,H+t['floppy']*0.7,'light',dash='5 3')
+    gh=t['gateH']
     for x in xs:
-        top=t['postAbove'] if t['post']!='tpost' else t['postAbove']
-        if t['post']=='tpost':
-            v.rect(x-0.75,-t['embed'],1.5,top+t['embed'],'med',fill='#5C6B68')
+        if x in gposts and not t.get('pergola'):
+            emb=frost_depth()+RULES['footing']['postIntoGravel']; up=gh+12 if t['post']=='tpost' else t['postAbove']
+            footing(v,x); v.rect(x-GP/2,-emb,GP,up+emb,'med',fill='#fff')
+        elif t['post']=='tpost':
+            v.rect(x-0.75,-t['embed'],1.5,t['postAbove']+t['embed'],'med',fill='#5C6B68')
         else:
-            v.rect(x-1.75,-t['embed'],3.5,top+t['embed'],'med',fill='#fff')
+            v.rect(x-1.75,-t['embed'],3.5,t['postAbove']+t['embed'],'med',fill='#fff')
     if t.get('pergola'):
         # doubled 2x8 beam on the post faces, top flush with posts; 2x4 rafter tails on top every 16"
         v.rect(xs[0]-12,108-7.25,xs[-1]-xs[0]+24,7.25,'med',fill='#F6F1E8')
@@ -44,15 +52,21 @@ def fence_elev(v,t,x0,bays,gate=True):
         while x<=xs[-1]+8:
             v.rect(x-0.75,108,1.5,3.5,'med',fill='#F6F1E8'); x+=16
     if gate:
-        a,b=xs[-2],xs[-1]; gh=t['gateH']
-        v.rect(a+2.5,1,b-a-5,gh-1,'heavy')
-        if t['post']=='tpost':
-            v.hatch(a+3.5,2,b-a-7,gh-3,'mesh2','x')
+        a,b=xs[-2]+GP/2,xs[-1]-GP/2
+        if t['post']=='tpost':   # galvanized tube gate on a 2x6 threshold, as gate elevation 4
+            L,R,B,T=a+1,b-1,2,gh
+            v.rect(a-0.5,-1.5,b-a+1,1.5,'med',fill='#E9E2D3')
+            v.hatch(L+1,B+1,R-L-2,T-B-2,'mesh2','x'); v.hatch(L+1,B+1,R-L-2,min(24,T-B-2),'hex','x')
+            v.rect(L,B,R-L,T-B,'heavy'); v.rect(L+0.7,B+0.7,R-L-1.4,T-B-1.4,'hair')
+            for z in (B+4,T-4): v.rect(a-1.3,z-0.6,4.2,1.2,'med',fill=INK)
+            lz=gate_latch_z(gh); v.poly([(b+0.2,lz-1.2),(R-1,lz-1.2),(R-2,lz),(R-1,lz+1.2),(b+0.2,lz+1.2)],'med',fill=INK)
         else:
-            v.line(a+2.5,1,b-2.5,gh*0.5,'med'); v.line(a+2.5,gh*0.5,b-2.5,gh,'med')
-            v.hatch(a+4,2.5,b-a-8,gh-4,'mesh2','x')
-        # swing arrow hint: hinge side triangle
-        v.poly([(b-2.5,1),(a+2.5,gh/2),(b-2.5,gh)],'hair',dash='6 4',closed=False)
+            v.rect(a+0.5,1,b-a-1,gh-1,'heavy')
+            v.line(a+0.5,1,b-0.5,gh*0.5,'med'); v.line(a+0.5,gh*0.5,b-0.5,gh,'med')
+            v.hatch(a+2,2.5,b-a-4,gh-4,'mesh2','x'); v.hatch(a+2,2.5,b-a-4,24-2.5,'hex','x')
+            B,T,L,R=1,gh,a+0.5,b-0.5
+        # swing hint: dashed lines meet at the hinge side
+        v.poly([(R,B),(L,(B+T)/2),(R,T)],'hair',dash='6 4',closed=False)
     return xs
 
 def fence_sheet(k):
@@ -83,28 +97,33 @@ def fence_sheet(k):
     v.dim(0,0,0,bay,-40,fmt_ft(bay)+' O.C. MAX')
     v.key(bay*1.5,0,1,0,-64); v.key(bay,0,2,-40,-70); v.key(-ap,bay*1.5,3,-46,0); v.key(g0+24,30,6,40,-60)
     if k=='best': v.key(bay*0.5,4,7,-10,-60)
+    if t.get('floppy'): v.key(-pw*1.5,-pw*1.5,13,-50,-40)
     svg.append(f'<text x="{v.P(140,140)[0]:.1f}" y="{v.P(140,140)[1]:.1f}" font-family="{SANS}" font-size="11" fill="{GREY}" letter-spacing="0.08em">GARDEN</text>')
     svg.append(north(585,72))
     svg.append(v.svg()); svg.append(view_title(40,520,560,1,no,'Partial plan, corner and gate',lab(v)))
     # ---------- 2 ELEVATION ----------
-    s_e=std(min(2.0, 470/(bay*2+48+20), 300/(max(H,t['postAbove'])+t.get('floppy',0)+t['embed']+10)),'floor')
-    e=View(720,430-(t['embed']+6)*s_e-40,s_e)
-    e.hatch(-10,-t['embed']-6,bay*2+48+20,t['embed']+6,'earth','x'); e.line(-10,0,bay*2+58,0,'heavy')
+    ge=frost_depth()+RULES['footing']['gravelBelow'] if not t.get('pergola') else t['embed']   # gate footings reach the frost rule (A1)
+    W=bay*2+48+GP; dep=max(t['embed'],ge)
+    s_e=std(min(2.0, 470/(W+20), 300/(max(H,t['postAbove'],t['gateH']+12)+t.get('floppy',0)+dep+10)),'floor')
+    e=View(720,430-(dep+6)*s_e-40,s_e)
+    e.hatch(-10,-dep-6,W+20,dep+6,'earth','x'); e.line(-10,0,W+10,0,'heavy')
     xs=fence_elev(e,t,0,2,True)
-    e.dim(0,0,bay,0,t['embed']*s_e+26,fmt_ft(bay)+' O.C.'); e.dim(bay,0,2*bay,0,t['embed']*s_e+26,fmt_ft(bay)+' O.C.'); e.dim(2*bay,0,2*bay+48,0,t['embed']*s_e+26,"4'-0\"")
-    e.dim(2*bay+50,0,2*bay+50,H,30,fmt_ft(H))
+    e.dim(0,0,bay,0,dep*s_e+26,fmt_ft(bay)+' O.C.'); e.dim(bay,0,2*bay,0,dep*s_e+26,fmt_ft(bay)+' O.C.'); e.dim(2*bay+GP/2,0,2*bay+GP/2+48,0,dep*s_e+26,"4'-0\" CLR")
+    e.dim(W+2,0,W+2,H,30,fmt_ft(H))
+    if t['post']=='tpost': e.key(xs[-1],-ge*0.55,27,40,0)
+    elif not t.get('pergola'): e.key(xs[-1],-ge*0.55,26,40,0)
     e.dim(-2,0,-2,-t['embed'],-24,fmt_ft(t['embed']))
     if t.get('floppy'): e.dim(-2,H,-2,H+t['floppy']*0.7,-24,'18" FLOPPY TOP')
     e.key(bay*0.5,H*0.6 if t['mesh']!='panel' else 30,4,0,-(H*0.4)*s_e-46 if t['mesh']!='panel' else -(70)*s_e-40)
     e.key(bay,t['postAbove']*0.85,2,30,-24)
-    e.key(2*bay+24,t['gateH']*0.5,6,0,-(max(H,t['postAbove'])-t['gateH']*0.5)*s_e-40)
+    e.key(2*bay+GP/2+24,t['gateH']*0.5,6,0,-(max(H,t['postAbove'])-t['gateH']*0.5)*s_e-40)
     if t['mesh']=='deer': e.key(bay*1.5,12,5,0,-(H-12)*s_e-46)
     if t['mesh']=='panel': e.key(bay*0.5,4,5,-80,40); e.key(bay*1.5,80,8,0,-(96-80)*s_e-34)
     if k=='excellent':
         CH=RULES['rabbitCloth']['heightIn']['value']
-        e.line(0,CH,2*bay+48,CH,'med',col=RED,dash='6 3'); e.dim(2*bay+56,0,2*bay+56,CH,34,fmt_ft(CH)+' CLOTH'); e.key(bay*1.5,CH,30,0,-(H-CH)*s_e-60)
+        e.line(0,CH,W,CH,'med',col=RED,dash='6 3'); e.dim(W+8,0,W+8,CH,34,fmt_ft(CH)+' CLOTH'); e.key(bay*1.5,CH,30,0,-(H-CH)*s_e-60)
     if t.get('pergola'):
-        e.dim(2*bay+50,0,2*bay+50,t['postAbove'],62,fmt_ft(t['postAbove'])+' POST')
+        e.dim(W+2,0,W+2,t['postAbove'],62,fmt_ft(t['postAbove'])+' POST')
         e.key(bay*0.25,104.4,10,0,-(14)*s_e-40); e.key(bay*0.75+8,110,11,0,-(8)*s_e-40)
     svg.append(e.svg()); svg.append(view_title(640,520,560,2,no,'Elevation, typical bays and gate',lab(e)))
     # ---------- 3 SECTION THROUGH FENCE ----------
@@ -158,8 +177,9 @@ def fence_sheet(k):
     svg.append(d4); svg.append(d5)
     g4,gkn,ghw=gate_view(k,t); svg.append(g4)
     # ---------- notes ----------
-    kn=[(1,{'tpost':'Steel T-post, line and corner, at 8\'-0" O.C. max.','pt4':'4×4 pressure-treated post, ground-contact rated, 10\' long.','ced4':f'4×4 cedar post, {post_stock_ft(t["postAbove"])}\' long (9\'-0" above grade for the pergola, concrete to the frost rule), at 6\'-0" O.C. max. (D2)'}[t['post']]),
-        (2,f'Post, {fmt_ft(t["postAbove"])} above grade, {fmt_ft(t["embed"])} min. embedment.'+(' '+pc() if True else '')),
+    kn=[(1,{'tpost':'Line and corner posts at 8\'-0" O.C. max; post size in keynote 2.','pt4':'4×4 pressure-treated post, ground-contact rated, 10\' long.','ced4':f'4×4 cedar post, {post_stock_ft(t["postAbove"])}\' long (9\'-0" above grade for the pergola, concrete to the frost rule), at 6\'-0" O.C. max. (D2)'}[t['post']]),
+        (2,(f'Steel T-post, 1.25 lb/ft, {RULES["fenceTiers"][k]["linePost"].split("-")[1]}\' long, line and corner: {fmt_ft(t["postAbove"])} up, {fmt_ft(t["embed"])} driven. Gate posts are 4×4s (26). ' if t['post']=='tpost'
+            else f'Post, {fmt_ft(t["postAbove"])} above grade, {fmt_ft(t["embed"])} min. embedment. ')+pc()),
         (3,f'{fmt_ft(t["apron"])} apron of 1" mesh laid flat outside, pinned with landscape staples at 12" O.C. or buried 2". '+UGA),
         (4,{'hex':'1" hex mesh, 36" wide: 24" up, 12" bent out as apron. '+UGA,
             'weld':'48" galvanized welded wire, 2"×4" mesh, attached to posts with wire clips. '+UGA,
@@ -167,6 +187,7 @@ def fence_sheet(k):
             'panel':'Cattle panel, 50" tall, cut to bay, set in 2×4 cedar frame. '+pc()}[t['mesh']]),
     ]
     if t.get('floppy'): kn.append((5,'18" floppy top of 1" hex mesh, unsupported, leaning outward. '+UGA))
+    if t.get('floppy'): kn.append((13,'Corners: slit the floppy top down to the top clip each side of the corner post, overlap the flaps 6", hog-ring 6" O.C. (UGA is silent on corners.) '+pc()))
     if t['mesh']=='deer': kn.append((5,'Bottom 24" of 1" hex mesh over deer mesh for small animals; overlaps apron. '+UGA))
     if t['mesh']=='panel': kn.append((5,'2×8 cedar kickboard, bottom 1" below grade. '+pc()))
     kn.append((6,{'good':'4\' × 3\' steel garden gate; see detail 4.','better':'4\' × 4\' welded-wire tube gate on 4×4 posts; see detail 4.','best':'4\' × 8\' framed gate with deer mesh infill; see detail 4.','excellent':'Cedar gate, see F-501 for frame, hinges and latch.'}[k]))
@@ -184,7 +205,7 @@ def fence_sheet(k):
         'Bays split each side into equal spaces no wider than shown. Gate starts on the south side; move it to suit your yard.']
     blocks=[('General notes',numbered(gn_items(no)+gn)),('Keynotes',keynotes(sorted(kn,key=lambda x:x[0])))]
     if ghw: blocks.append(('Gate hardware, suggested',table(['Item','Spec','Qty'],ghw,['62px','190px','40px'])))
-    if k=='good': blocks.append(('Where to buy','<p style="margin:0;font-size:10.5px;line-height:1.45">Farm stores and home centers stock 4\' galvanized walk gates and T-post hinge sets. Examples seen Nov 2026: CountyLine 4\' galvanized mesh gate (Tractor Supply); YARDGARD 48" × 48" welded walk-through gate (Home Depot); Wedge-Loc T-post gate hinge set. Not an endorsement.</p>'))
+    if k=='good': blocks.append(('Where to buy','<p style="margin:0;font-size:9.5px;line-height:1.35">Farm stores and home centers stock 4\' galvanized walk gates with screw hinge pins. Not an endorsement.</p>'))
     html.append(notes_col(1240,40,296,blocks))
     return page(f'{no} Fence, {t["name"]}', sheet_frame(''.join(svg),''.join(html),std_titleblock(no,f'Fence, {t["name"].lower()}',f'Fence · {t["name"]} ({fmt_ft(H)}, keeps out {t["keeps"].split(",")[0].lower()})')))
 
@@ -213,7 +234,15 @@ def details(k,t):
         d.line(0,48,-12.6,60.6,'med'); 
         for z in (44,48): p=d.P(0,z); d.add(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="3" fill="none" stroke="{RED}" stroke-width="1.4"/>')
         d.dim(0,48,-12.6,60.6,-22,'18"'); d.key(0,48,12,60,-20); d.key(-6,54,5,-50,-20); d.text(-12,36,'OUTSIDE',8.5,col=GREY,weight=600,anchor='end')
-        out4=[d.svg(),view_title(640,1110,280,5,no,'Floppy top',lab(d))]
+        # corner inset, plan (keynote 13): the floppy top is slit at the corner post and the two flaps overlap 6"
+        c=View(800,660,3.6)
+        c.line(0,0,22,0,'heavy'); c.line(0,0,0,22,'heavy')             # mesh, two runs, at the post
+        c.line(-1,-1,22,-8,'med',dash='5 3'); c.line(-1,-1,-8,22,'med',dash='5 3')   # floppy top leaning out, seen from above
+        c.poly([(-1,-1),(6.5,-3.4),(-3.4,6.5)],'light',fill='#F6E3DC',col=RED)        # 6 in overlap of the two flaps
+        c.rect(-1,-1,2,2,'med',fill='#5C6B68')
+        for (x,y) in ((2.5,-2),(-2,2.5)): q2=c.P(x,y); c.add(f'<circle cx="{q2[0]:.1f}" cy="{q2[1]:.1f}" r="2.6" fill="none" stroke="{RED}" stroke-width="1.3"/>')
+        c.key(-2,2.5,13,-50,-20); c.text(4,24,'CORNER, PLAN',8.5,col=GREY,weight=600,dy=-6)
+        out4=[d.svg(),c.svg(),view_title(640,1110,280,5,no,'Floppy top',lab(d))]
         q=View(1120,t['BG'],6)
         q.hatch(-28,-8,40,8,'earth','x'); q.line(-28,0,12,0,'heavy'); q.line(0,0,0,30,'heavy')
         q.line(0,6,-0.5,6,'hair'); q.line(-0.4,6,-0.4,-0.5,'med',col=RED); q.line(-0.4,-0.5,-24,-0.5,'heavy',col=RED)
@@ -285,7 +314,7 @@ def gate_view(k,t):
             else:
                 v.rect(-2.8,z-0.6,4.2,1.2,'med',fill=INK); v.circle(-1.75,z,0.5,'med',fill='#fff')
         # latch on the right
-        lz=T-4 if tp else 40
+        lz=T-4 if tp else gate_latch_z(gh)
         v.poly([(48.2,lz-1.2),(46,lz-1.2),(45,lz),(46,lz+1.2),(48.2,lz+1.2)],'med',fill=INK)
         if not tp: v.rect(48,lz-2.5,pw,5,'light')
         # dims
@@ -303,14 +332,14 @@ def gate_view(k,t):
             hw=[('Gate','4\' wide galvanized walk gate kit, 36" to 48" tall','1'),('Hinges','T-post gate hinge set; check it fits the gate\'s frame tube','2'),('Latch','Gravity fork latch, padlockable','1'),('Ties','UV-rated zip ties, 8"','25')]
         else:
             v.key(-1.75,60 if gh>40 else 30,26,-60,-10); v.key(-1.75,zs[1],22,-60,20); v.key(46.5,lz,23,85,-50); v.key(30,12,24,-125,20); v.key(24,T-0.5,21,40,-30); v.key(24,-0.75,25,-60,50); v.key(48+pw/2,-14,27,60,40)
-            kn=[(21,'4\' × 4\' galvanized tube gate, 2"×4" welded wire. '+pc()),
+            kn=[(21,f'4\'-0" × {fmt_ft(gh)} galvanized tube gate, 2"×4" welded wire. '+pc()),
                 (22,'(2) 5/8" × 6" screw hinge pins into the post, with the gate kit\'s adjustable straps. '+pc()),
-                (23,'Two-way fork latch at 40", padlockable. '+pc()),
+                (23,f'Two-way fork latch at {fmt_ft(lz)}, padlockable. '+pc()),
                 (24,'1" hex mesh over the lower 24" of the gate, zip-tied 6" O.C. '+pc()),
-                (25,'2×6 ground-contact treated threshold, top flush with grade; the 24" apron runs under it. '+pc()),
+                (25,f'2×6 ground-contact treated threshold, top flush with grade; the {t["apron"]:g}" apron runs under it. '+pc()),
                 (26,f'4×4 ground-contact treated gate posts, {post_stock_ft(gh+12)}\' long; the T-posts are too light to hang a gate. '+pc()),
                 (27,f'Gate posts set in concrete at every fence level: {RULES["footing"]["holeDia"]:g}" belled hole to the frost rule over {RULES["footing"]["gravelBelow"]:g}" gravel. (A1)')]
-            hw=[('Gate','4\' × 4\' galvanized tube gate kit','1'),('Posts',f'4×4 × {post_stock_ft(gh+12)}\' ground-contact treated','2'),('Concrete','Post-hole concrete, 50 lb bags, per post schedule','—'),('Hinges','5/8" × 6" screw hinge pin + strap (kit)','2'),('Latch','Two-way fork latch, padlockable','1'),('Threshold','2×6 × 4\' ground-contact treated','1'),('Fasteners','HDG, per IRC R317.3.1','—')]
+            hw=[('Gate',f'4\'-0" × {fmt_ft(gh)} galvanized tube gate kit','1'),('Posts',f'4×4 × {post_stock_ft(gh+12)}\' ground-contact treated','2'),('Concrete','Post-hole concrete, 50 lb bags, per post schedule','—'),('Hinges','5/8" × 6" screw hinge pin + strap (kit)','2'),('Latch','Two-way fork latch, padlockable','1'),('Threshold','2×6 × 4\' ground-contact treated','1'),('Fasteners','HDG, per IRC R317.3.1','—')]
         return v.svg()+view_title(340,1110,280,4,no,'Gate elevation and hardware',lab(v)),kn,hw
     # best and excellent: tall framed gates, 1/2" scale
     gh=94 if k=='best' else 72

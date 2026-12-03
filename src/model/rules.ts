@@ -194,6 +194,7 @@ export const EXCELLENT = {
   /** M5 deer wires (redline 5, 12/2). */
   wire: {
     standoff: { value: "Galvanized screw-in offset bracket, 5 in, eye end (no insulator: the wire is not electrified)", basis: practical("holds the strand 5 in off the outside face") } as Rule<string>,
+    standoffIn: { value: 5, basis: practical("strand 5 in off the outside face of the post") } as Rule<number>,
     /** Strands that cross the gate opening (above the header). The lower strands stop at the gate posts. */
     gateStrands: { value: [94], basis: practical("only the top strand crosses the gate, above the header at 7'-6\"; 66 and 80 in would be at head height in the opening") } as Rule<number[]>,
     tensionersPerRun: { value: 1, basis: practical("one in-line ratchet strainer per strand per run, corner to corner or corner to gate post") } as Rule<number>,

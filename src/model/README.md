@@ -10,6 +10,8 @@ Constants live once in `rules.ts`, each with its basis (source, practical choice
 
 - `npm run test:model` runs the round-trip and rule tests (Node's built-in runner, no extra packages).
 - `npm run model:rules` writes `generated/rules.json` so the Python sheet generators read the same numbers.
+- `summary.ts`: `buildSummary(file, t)` gives difficulty, hours and tools per build (practical choices in `BUILD_SUMMARY`).
+- `bidAlternates` on the garden file (A6) lists the alternates the owner wants priced; `alternates()` returns the chosen ones and everything offered; check I-ALT rejects one not offered.
 - `migrate.ts` converts today's saved `SiteProfile` (v1) and the project-set `sample-garden.json` into `GardenFile` v2.
 
 Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01).

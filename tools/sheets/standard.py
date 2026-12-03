@@ -11,6 +11,7 @@ def writers():
     w = {v['no']: (lambda k=k: beds.bed_sheet(k)) for k, v in beds.TIERS.items()}
     w.update({v['no']: (lambda k=k: fences.fence_sheet(k)) for k, v in fences.T.items()})
     w['F-501'] = gate.gate_sheet
+    import fence_excellent; w['F-104'] = fence_excellent.sheet   # M5: A2 framing details + 12/2 redlines
     try:
         import stocktank; w['B-104'] = stocktank.sheet
     except ImportError:

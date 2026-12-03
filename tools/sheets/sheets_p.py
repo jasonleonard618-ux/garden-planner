@@ -411,11 +411,11 @@ def tagmark(v, x, y, tg, dx, dy):
             f'<text x="{b[0]:.1f}" y="{b[1] + 3.6:.1f}" font-family="{SANS}" font-size="10" font-weight="600" text-anchor="middle" fill="{INK}">{esc(tg)}</text>')
 
 
-def footing_detail(ft_, x0, y0):
+def footing_detail(ft_, x0, y0, sc=6.25):
     """Detail 6/F-100: typical post footing, section. Numbers come from the post schedule so the two always agree.
     Bottom of concrete at frost depth, 6" gravel below, post bottom 2" into the gravel, concrete crowned 1 1/2" (F-100 note 3, F-104 detail 6, Build 03b)."""
     frost = ft_['frost']; emb = ft_['embed']; F = M.FOOTING; gv = F['gravelBelow']; hole_r = F['holeDia'] / 2; post = F['post']; crown = F['crown']
-    v = View(x0 + 98, y0 + 22 * 6.25, 6.25)          # 1 1/2" = 1'-0"; origin = grade at post centre
+    v = View(x0 + 98 * sc / 6.25, y0 + 22 * sc, sc)  # 1 1/2" or 1" = 1'-0"; origin = grade at post centre
     bl = F['bellIn']['value']; bh = F['bellHeightIn']['value']   # A1: belled slightly at the bottom
     E = hole_r + bl + 4; bot = frost + gv
     hole = [(-hole_r, 0.2), (-hole_r, -(frost - bh)), (-hole_r - bl, -frost), (hole_r + bl, -frost), (hole_r, -(frost - bh)), (hole_r, 0.2)]
@@ -439,14 +439,15 @@ def footing_detail(ft_, x0, y0):
               (E, -frost, [f'BOTTOM OF CONCRETE AT', f'FROST DEPTH, {frost}" HERE (NOTE 2)']),
               (post / 2 - 0.5, -emb + 1, ['POST BOTTOM 2" INTO', 'GRAVEL FOR DRAINAGE']),
               (hole_r - 1, -bot + 2, [f'{gv:g}" COMPACTED 3/4"', 'GRAVEL'])]
-    ly = [y0 + 40, y0 + 120, y0 + 240, y0 + 330, y0 + 376, y0 + 420]
-    lx = x0 + 168
+    f = sc / 6.25; ly = [y0 + k * f for k in (40, 120, 240, 330, 376, 420)]
+    for i in range(1, len(ly)): ly[i] = max(ly[i], ly[i - 1] + 26)
+    lx = x0 + 168 * f + 30 * (1 - f)
     for (mx, my, lines), yy in zip(labels, ly):
         c = v.P(mx, my)
         v.add(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="1.6" fill="{INK}"/><polyline points="{c[0]:.1f},{c[1]:.1f} {lx - 18:.1f},{yy:.1f} {lx - 4:.1f},{yy:.1f}" fill="none" stroke="{INK}" stroke-width="{LW["hair"]}"/>')
         for i, t in enumerate(lines):
             v.add(f'<text x="{lx:.1f}" y="{yy + 3 + i * 11:.1f}" font-family="{SANS}" font-size="7.8" fill="{INK}" letter-spacing="0.03em">{esc(t)}</text>')
-    return v.svg() + view_title(x0, y0 + 22 * 6.25 + bot * 6.25 + 44, 296, 6, 'F-100', 'Post footing, typical', lab(v))
+    return v.svg() + view_title(x0, y0 + 22 * sc + bot * sc + 44, 296, 6, 'F-100', 'Post footing, typical', lab(v))
 
 
 def detail_tag(x, y, num, sheet):
@@ -457,11 +458,33 @@ def detail_tag(x, y, num, sheet):
 
 # ============================================================ F-100
 
+def elev_marker(x, y, n, sheet, deg):
+    """Elevation callout on a plan: bubble with a solid arrow pointing the way the elevation looks (deg: 0 = up)."""
+    return (f'<g transform="translate({x:.1f} {y:.1f})"><g transform="rotate({deg:.1f})"><path d="M-12 -3 L0 -24 L12 -3 Z" fill="{INK}"/></g>'
+            f'<circle r="13" fill="#fff" stroke="{INK}" stroke-width="1.2"/><line x1="-13" y1="0" x2="13" y2="0" stroke="{INK}" stroke-width="0.8"/>'
+            f'<text y="-3" font-family="{SANS}" font-size="9.5" font-weight="600" text-anchor="middle" fill="{INK}">{n}</text>'
+            f'<text y="9.5" font-family="{SANS}" font-size="7" text-anchor="middle" fill="{INK}">{esc(sheet)}</text></g>')
+
+
+def beam_rows(lay):
+    """Beam schedule rows straight from the takeoff's beam runs (lengths are the pieces it counted)."""
+    rows = []
+    for sd in lay['sides']:
+        b = sd.get('beamrun')
+        if not b: continue
+        pcs = lambda f: esc(', '.join(ft(x1 - x0) for x0, x1 in b['faces'][f]))
+        rows.append([esc(sd['name']), 'Runs through' if b['runThrough'] else f'Hung, {len(b["hangers"])} hangers', pcs('outside'), pcs('inside'),
+                     str(sum(x['n'] for x in b['bolts'])), str(len(b['tailsAt']))])
+    return rows
+
+
 def sheet_F100(g, ft_, gg):
+    import framing as FR
     lay = ft_['lay']; ring = g['outline']; tier = M.FENCE_TIERS[g['fence']['tier']]
+    exc = g['fence']['tier'] == 'excellent' and any(sd.get('beamrun') for sd in lay['sides'])
     svg = []
     s, x0, y0, Wd, Hd = plan_fit(ring, 700, 600, 250, 230)
-    ox = 40 + 125 + (700 - 250 - Wd * s) / 2 - x0 * s; oy = 50 + 110 + Hd * s + y0 * s
+    ox = 40 + 125 + (700 - 250 - Wd * s) / 2 - x0 * s; oy = 58 + 110 + Hd * s + y0 * s
     v = View(ox, oy, s)
     for b in g['beds']: v.rect(b['x'], b['y'], b['w'], b['l'], 'light', col=LIGHT, dash='3 2')
     v.poly(offset_poly(ring, 12), 'light', col=RED, dash='7 4')
@@ -485,11 +508,16 @@ def sheet_F100(g, ft_, gg):
         v.dim(a[0], a[1], a[0] + ux * sd['L'], a[1] + uy * sd['L'], dim_off(sd, 90), size=9)
     for sd in lay['sides']:  # corner tags on the bisector
         p = sd['posts'][0]; c = v.P(*p['xy']); pv = lay['sides'][sd['i'] - 1]['u']; u = sd['u']
-        bx, by = (pv[1] - u[1]) * 1, (-pv[0] + u[0]) * 1
         bx, by = pv[1] + u[1], -pv[0] - u[0]
         L = math.hypot(bx, by)
         X, Y = c[0] + bx / L * 34, c[1] - by / L * 34
         v.add(f'<text x="{X:.1f}" y="{Y + 3:.1f}" font-family="{SANS}" font-size="8.5" font-weight="600" text-anchor="middle" fill="{INK}">{p["tag"]}</text>')
+    # elevation callouts keyed to 2-5 (redline 2): outside each side's midpoint, arrow looking at the fence
+    for k, sd in enumerate(lay['sides']):
+        (ax, ay), (ux, uy) = sd['a'], sd['u']; nx, ny = uy, -ux
+        m = v.P(ax + ux * sd['L'] / 2, ay + uy * sd['L'] / 2)
+        X, Y = m[0] + nx * 132, m[1] - ny * 132
+        v.add(elev_marker(X, Y, k + 2, 'F-100', math.degrees(math.atan2(-nx, -ny))))
     # detail callout 6/F-100 between two east-side line posts, outside the fence, clear of tags and dimension lines
     east = max(lay['sides'], key=lambda sd: sum(p['xy'][0] for p in sd['posts']) / len(sd['posts']))
     lp = sorted([p for p in east['posts'] if p['kind'] == 'line'], key=lambda p: p['xy'][1])
@@ -500,34 +528,69 @@ def sheet_F100(g, ft_, gg):
     v.add(detail_tag(bx_, by_, 6, 'F-100'))
     v.add(f'<text x="{bx_:.1f}" y="{by_ - 18:.1f}" font-family="{SANS}" font-size="7.5" font-weight="600" text-anchor="middle" fill="{GREY}">TYP.</text>')
     svg.append(v.svg()); svg.append(north(int(ox + Wd * s + 70), 70))
-    svg.append(footing_detail(ft_, 1240, 470))
-    svg.append(view_title(40, 690, 680, 1, 'F-100', 'Fence layout plan, posts tagged', lab(v)))
+    plan_bottom = oy - y0 * s + 152
+    svg.append(view_title(40, plan_bottom, 690, 1, 'F-100', 'Fence layout plan, posts tagged', lab(v)))
     # developed elevations, viewed from outside
     longest = max(sd['L'] for sd in lay['sides']) + 24
     es = std(min(440 / longest, 1.05), 'floor')
-    yy = 40
+    yy = 40; title_y = 0
     for k, sd in enumerate(lay['sides']):
-        hgt = elev_side(svg, sd, ft_, 755, yy + 26 + 120 * es / 1.0417, es, k + 2)
+        title_y = elev_side(svg, sd, ft_, 755, yy + 26 + 120 * es / 1.0417, es, k + 2, cut=(exc and k == 0))
         yy += 140 * es / 1.0417 + 120
-    # post schedule
+    # right column: general notes + notes, framing section 8 (Excellent), footing 6 with its title on the elevations' bottom line
     frost = ft_['frost']; emb = ft_['embed']
+    fsc = 3.125; bot = frost + M.FOOTING['gravelBelow']
+    svg.append(footing_detail(ft_, 1240, title_y - 44 - (22 + bot) * fsc, fsc))
+    if exc:
+        sec_svg, sec_bot = FR.top_section(1300, 548, 4.1667, mode='text', lx=1392, z0=62)
+        svg.append(sec_svg)
+        svg.append(view_title(1240, sec_bot + 14, 296, 8, 'F-100', 'Framing at post, section', lab(View(0, 0, 4.1667))))
+    # post schedule
     kinds = {}
     for p in lay['posts']: kinds.setdefault(p['kind'], []).append(p['tag'])
     prow = [[esc(k.capitalize()), esc(tag_range(v_)), str(len(v_)), f'4×4 cedar, {ft(ft_["post_len"])} (buy {ft_["packs"]["4x4"]["stock_ft"]}\')', f'{ft(ft_["post_len"] - emb)} up, {ft(emb)} down', f'{M.FOOTING["holeDia"]:g}" dia × {ft(frost + M.FOOTING["gravelBelow"])}'] for k, v_ in kinds.items()]
-    sched = f'<div style="position: absolute; left: 40px; top: 770px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 14px">' + \
-        sec('Post schedule', table(['Type', 'Tags', 'Qty', 'Post', 'Above / below grade', 'Hole, 6/F-100'], prow, ['11%', '22%', '7%', '26%', '18%', '16%'])) + \
-        sec('Bay schedule', table(['Side', 'Length', 'Bays', 'Post spacing O.C.'], [[esc(sd['name']), ft(sd['L']), str(sum(r['bays'] for r in sd['runs'] if not r['gate'])) + (' + gate' if sd['gate'] else ''), esc(', '.join(f'{r["bays"]} @ {ft(r["oc"])}' for r in sd['runs'] if not r['gate']))] for sd in lay['sides']], ['14%', '16%', '16%', '54%'])) + '</div>'
+    prow_c = [[r[0], r[1], r[2], r[3] + '<br>' + r[4], r[5]] for r in prow]
+    bay_tbl = sec('Bay schedule', table(['Side', 'Length', 'Bays', 'Post spacing O.C.'], [[esc(sd['name']), ft(sd['L']), str(sum(r['bays'] for r in sd['runs'] if not r['gate'])) + (' + gate' if sd['gate'] else ''), esc(', '.join(f'{r["bays"]} @ {ft(r["oc"])}' for r in sd['runs'] if not r['gate']))] for sd in lay['sides']], ['18%', '18%', '20%', '44%']))
+    post_tbl = sec('Post schedule', table(['Type', 'Tags', 'Qty', 'Post', 'Above / below grade', 'Hole, 6/F-100'], prow, ['11%', '22%', '7%', '26%', '18%', '16%']))
+    top = plan_bottom + 56
+    if exc:
+        # 7: pergola beam layout plan, piece by piece from the takeoff (A2: long sides run through, the others hang)
+        bs, bx0, by0, bW, bH = plan_fit(ring, 330, 260, 60, 60)
+        box = View(40 + 30 + (300 - bW * bs) / 2 - bx0 * bs, top + 20 + bH * bs + by0 * bs, bs)
+        bv = View(box.ox, box.oy, bs)
+        bv.poly(ring, 'hair', col=LIGHT)
+        for p in lay['posts']: bv.rect(p['xy'][0] - 1.75, p['xy'][1] - 1.75, 3.5, 3.5, 'light', fill=INK)
+        FR.beam_plan(bv, lay)
+        for sd in lay['sides']:
+            b = sd.get('beamrun')
+            if not b: continue
+            (ax, ay), (ux, uy) = sd['a'], sd['u']; nx, ny = uy, -ux
+            m = bv.P(ax + ux * sd['L'] / 2, ay + uy * sd['L'] / 2)
+            ang = math.degrees(math.atan2(-uy, ux)); ang = ang - 180 if ang >= 90 - 1e-6 else ang + 180 if ang < -90 - 1e-6 else ang
+            X, Y = m[0] + nx * 22, m[1] - ny * 22
+            bv.add(f'<text x="{X:.1f}" y="{Y + 3:.1f}" font-family="{SANS}" font-size="7.5" font-weight="600" text-anchor="middle" fill="{INK}" transform="rotate({ang:.1f} {X:.1f} {Y:.1f})">{"RUNS THROUGH" if b["runThrough"] else "HUNG"}</text>')
+        svg.append(bv.svg())
+        plan7_title = top + 20 + bH * bs + 46
+        svg.append(view_title(40, plan7_title, 340, 7, 'F-100', 'Pergola beam layout plan', lab(bv)))
+        nb = sum(x['n'] for sd in lay['sides'] if sd.get('beamrun') for x in sd['beamrun']['bolts']); nh = sum(len(sd['beamrun']['hangers']) for sd in lay['sides'] if sd.get('beamrun'))
+        beam_tbl = sec('Beam schedule, 7/F-100', table(['Side', 'Beam', 'Outside ply pieces', 'Inside ply pieces', 'Bolts', 'Tails'], beam_rows(lay), ['9%', '17%', '30%', '30%', '7%', '7%']) +
+                       f'<div style="font-size: 9.5px; color: {GREY}">Ply joints on posts: heavy tick on 7 and the elevations. Hangers: red. {nb} through-bolts, {nh} hangers (8/F-104). Plies drawn spread apart to read at this scale.</div>')
+        post_c = sec('Post schedule', table(['Type', 'Tags', 'Qty', 'Post, above / below grade', 'Hole'], prow_c, ['14%', '27%', '9%', '30%', '20%']))
+        right = f'<div style="position: absolute; left: 400px; top: {top}px; width: 330px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 12px">' + post_c + bay_tbl + '</div>'
+        left = f'<div style="position: absolute; left: 40px; top: {max(plan7_title + 50, 1000):.0f}px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 12px">' + beam_tbl + '</div>'
+        sched = right + left
+    else:
+        sched = f'<div style="position: absolute; left: 40px; top: {top}px; width: 690px; font-family: {SANS}; color: {INK}; display: flex; flex-direction: column; gap: 14px">' + post_tbl + bay_tbl + '</div>'
     notes = [
         f'Bays split each run between corners and gate posts into equal spaces no wider than {ft(lay["max_bay"])} O.C. ({tier["sheet"]}).',
         f'Frost depth used: {frost}". {esc(g.get("frost_note", ""))}',
-        f'Bottom of concrete at frost depth ({M.FOOTING["minDepth"]["value"]:g}" min) over {M.FOOTING["gravelBelow"]:g}" of gravel; post bottom {M.FOOTING["postIntoGravel"]:g}" into the gravel; concrete crowned 1 1/2" above grade. See detail 6 on this sheet (same as ' + tier['sheet'] + ' detail 6).',
-        'Pergola beam (elevations): joints centred on posts and staggered between the two faces. ' + pc(),
+        f'Bottom of concrete at frost depth ({M.FOOTING["minDepth"]["value"]:g}" min) over {M.FOOTING["gravelBelow"]:g}" of gravel; post bottom {M.FOOTING["postIntoGravel"]:g}" into the gravel; concrete crowned 1 1/2". Detail 6 (same as ' + tier['sheet'] + ' detail 6).',
         'Elevations are drawn as seen from outside the garden, left to right.',
         f'Fence height and apron follow {UGA_LINK}.',
     ]
-    # A2 (12/1): both redline questions are answered (corner beams approved, cloth on every bay and the gate), so the block is gone.
-    sched = sched.removesuffix('</div>') + '<div style="font-size: 10.5px; line-height: 1.42">' + sec(*general_notes('F-100')) + '</div></div>'
-    html = sched + notes_col(1240, 40, 296, [('Notes', numbered(notes))])
+    if exc:
+        notes.insert(3, 'Pergola beam: joints centred on posts and staggered face to face (elevations, beam schedule). Connections: 8/F-100 and 7, 8/F-104. ' + pc())
+    html = sched + notes_col(1240, 40, 296, [general_notes('F-100'), ('Notes', numbered(notes))])
     return page('F-100 Fence layout', sheet_frame(''.join(svg), html, tb(g, 'F-100', 'Fence layout, posts', f'Fence · {tier["name"]} ({len(lay["posts"])} posts)')))
 
 
@@ -552,39 +615,44 @@ def dim_off(sd, px):
     return px if uy > 0 else -px         # east side (runs north) -> right; west side (runs south) -> left
 
 
-def elev_side(svg, sd, ft_, x, gy, s, num):
-    """Developed elevation of one side, seen from outside: s runs left to right."""
-    emb = ft_['embed']; a0, a1, f1, f2, long_side, nt = sd['beam']
+def elev_side(svg, sd, ft_, x, gy, s, num, cut=False):
+    """Developed elevation of one side, seen from outside: s runs left to right. Beam pieces, tails and the gate as the
+    takeoff counted them (M5). Returns the view title's y."""
+    import framing as FR
+    emb = ft_['embed']; a0, a1, f1, f2, long_side, nt = sd['beam']; b = sd['beamrun']
     v = View(x + 40 + max(0, -a0) * s, gy, s)
     pts = [p['s'] for p in sd['posts'][:-1]] + [sd['L']]
     tags = [p['tag'] for p in sd['posts']]
+    gstr = M.R['excellent']['wire']['gateStrands']['value']
     v.line(min(a0, 0) - 12, 0, max(a1, sd['L']) + 12, 0, 'heavy')
     for sa, sb in zip(pts, pts[1:]):
         gate = sd['gate'] and abs(sa - sd['gate'][0]) < 1e-6
         c0, c1 = sa + 1.75, sb - 1.75
         if gate:
-            v.rect(c0 + 0.5, 1, c1 - c0 - 1, 71, 'med', fill=CEDAR)
-            v.line(c0 + 0.5, 1, c1 - 0.5, 72, 'light'); v.hatch(c0 + 2, 2.5, c1 - c0 - 4, 68, 'cd-panel', 'x')
-            v.rect(sa - 1.75, 82.75, sb - sa + 3.5, 7.25, 'med', fill=CEDAR)
+            gt = M.gate(); hinge_s = (gt['hinge']['x'] - sd['a'][0]) * sd['u'][0] + (gt['hinge']['y'] - sd['a'][1]) * sd['u'][1]
+            FR.gate_elev(v, x0=c0, mirror=abs(hinge_s - c0) > abs(hinge_s - c1), from_garden=False, full=False, wires=False, gc=c1 - c0)
+            for z in gstr: v.line(sa, z, sb, z, 'hair')
         else:
             v.rect(c0, -1, c1 - c0, 9, 'med', fill=CEDAR)
             v.rect(c0, 8, c1 - c0, 50, 'med'); v.hatch(c0 + 1.5, 9.5, c1 - c0 - 3, 47, 'cd-panel', 'x')
-        for z in (66, 80, 94): v.line(sa, z, sb, z, 'hair')
+            for z in M.R['excellent']['wireStrands']: v.line(sa, z, sb, z, 'hair')
     for p in pts:
         v.rect(p - 1.75, 0, 3.5, 108, 'med', fill='#fff'); v.rect(p - 1.75, -emb, 3.5, emb, 'light', dash='3 2')
     v.rect(a0, 100.75, a1 - a0, 7.25, 'med', fill=CEDAR)
     for (s0, s1) in f1[:-1]: v.line(s1, 100.75, s1, 108, 'heavy')
     for (s0, s1) in f2[:-1]:
         p = v.P(s1, 99); v.add(f'<path d="M{p[0]:.1f} {p[1]:.1f} l-3 5 h6 z" fill="{INK}"/>')
-    t = a0
-    for i in range(nt):
-        v.rect(a0 + i * 16 - 0.75, 108, 1.5, 3.5, 'hair', fill=CEDAR)
+    for t in b['tailsAt']:
+        v.rect(t - 0.75, 108, 1.5, 3.5, 'hair', fill=CEDAR)
     for p, tg in zip(pts, tags):
         v.text(p, 112, tg, 8, anchor='middle', weight=600, dy=-10)
     for sa, sb in zip(pts, pts[1:]): v.dim(sa, -emb, sb, -emb, 16, ft(sb - sa), size=8)
+    if cut:   # 8/F-100: framing section cut through the beam at the second post
+        FR.cut_line(v, pts[1], 60, 148, 8, 'F-100', look='left')
     svg.append(v.svg())
-    svg.append(view_title(x, gy + emb * s + 40, 450, num, 'F-100', f'{sd["name"]} side, from outside', lab(v)))
-    return 0
+    ty = gy + emb * s + 40
+    svg.append(view_title(x, ty, 450, num, 'F-100', f'{sd["name"]} side, from outside', lab(v)))
+    return ty
 
 
 # ============================================================ F-201
