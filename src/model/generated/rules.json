@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-03.1",
+  "rulesVersion": "2026-12-06.1",
   "brand": {
     "name": "Hortara",
     "product": "Garden planner",
@@ -811,7 +811,8 @@
     "F-103",
     "F-104",
     "F-201",
-    "F-501"
+    "F-501",
+    "F-901"
   ],
   "buildSummary": {
     "bed-good": {

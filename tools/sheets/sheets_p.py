@@ -19,10 +19,11 @@ def ft(x): return fmt_ft(x)
 
 DRAWN_HERE = ['A-101', 'B-201', 'F-100', 'F-201', 'D-101']       # sheets this generator draws to the garden
 TITLES = {'G-001': 'Cover, site plan', 'A-101': 'Garden layout', 'B-201': 'Bed framing, cut list', 'F-100': 'Fence layout, posts',
-          'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame'}
+          'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame',
+          'B-901': 'Bed, exploded', 'F-901': 'Fence, exploded'}
 
 
-ORDER = ['A-101', 'B-101', 'B-102', 'B-103', 'B-104', 'B-201', 'F-100', 'F-101', 'F-102', 'F-103', 'F-104', 'F-201', 'F-501', 'D-101']
+ORDER = ['A-101', 'B-101', 'B-102', 'B-103', 'B-104', 'B-201', 'B-901', 'F-100', 'F-101', 'F-102', 'F-103', 'F-104', 'F-201', 'F-501', 'F-901', 'D-101']
 
 
 def issued_sheets(g):
@@ -34,6 +35,7 @@ def issued_sheets(g):
         return list(g['issued'])
     out = {'A-101', M.BED_TIERS[g['bed']['tier']]['sheet'], 'B-201', 'F-100', M.FENCE_TIERS[g['fence']['tier']]['sheet'], 'F-201'}
     if g['fence']['tier'] == 'excellent': out.add('F-501')
+    out.update({'B-901', 'F-901'})   # M7c: exploded views of every bed and fence level in the set (NCS type 9 = 3D views)
     if g.get('drip'): out.add('D-101')
     for a in M.chosen_alternates(): out.update(a['sheets'])
     return [no for no in ORDER if no in out]

@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-03.1";
+export const RULES_VERSION = "2026-12-06.1";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -337,7 +337,7 @@ export type GeneralNote = { id: string; title: string; text: string; appliesTo: 
 /** A7 (Jason, 2026-12-02): the footing note goes only on sheets that set posts in concrete (fence sheets, the fence
  *  layout and cut list, gate details and the garden layout); "Not engineered" stays on every sheet. Bed, tank and drip
  *  sheets don't carry the footing note. */
-export const CONCRETE_POST_SHEETS = ["A-101", "F-100", "F-101", "F-102", "F-103", "F-104", "F-201", "F-501"];
+export const CONCRETE_POST_SHEETS = ["A-101", "F-100", "F-101", "F-102", "F-103", "F-104", "F-201", "F-501", "F-901"];
 
 export const GENERAL_NOTES: GeneralNote[] = [
   {

@@ -28,7 +28,13 @@ def build(g, out):
     sheets.CONTEXT.update(project=g['project'], address=g['address'], issued=g['issued_date'],
                           rev=f'{g["rev_no"]} · Issued {g["issued_date"]}', index=S.sheet_index(g), frost=g['frost_in'])
     w = writers(); done = []
-    for no in S.issued_sheets(g):
+    import exploded, beds, fences
+    iss = S.issued_sheets(g)
+    def levels(order, tiers, pick):   # the owner's pick first, then the alternates whose sheets are issued
+        return [pick] + [k for k in order if k != pick and tiers[k]['no'] in iss]
+    w['B-901'] = lambda: exploded.bed_sheet(g, levels(exploded.BED_ORDER, beds.TIERS, g['bed']['tier']), iss)
+    w['F-901'] = lambda: exploded.fence_sheet(g, levels(exploded.FENCE_ORDER, fences.T, g['fence']['tier']), iss)
+    for no in iss:
         if no in S.DRAWN_HERE: continue
         if no not in w: raise RuntimeError(f'{no} is in the issued set but no generator draws it')
         html = w[no]().replace('url(#cd-panel)', 'url(#panel)')
