@@ -184,13 +184,13 @@ def paneltitle(s, w, pt, px, gap):
 def export():
     s = swap_header(src('R5-Export'), 'Build', 6, 'Step 6 of 7 · Build preview')
     s = s.replace(ROOTBG, ROOTBG + bandbox(64), 1)
-    s = paneltitle(s, 420, 28, 30, 16)
-    return s.replace('<p style="margin: 0; ', '<p style="margin: 6px 0 0; ', 1)
+    # Jason 12/7 (go): split screens keep only the forest header; the panel title stays ink on paper (Gate 2)
+    return s
 
 def layout():
     s = swap_header(src('R5-Layout'), 'Grow', 5, 'Step 5 of 7 · Layout')
     s = s.replace(ROOTBG, ROOTBG + bandbox(64), 1)
-    return paneltitle(s, 448, 24, 28, 13)
+    return s  # header only, panel title on paper (Jason 12/7)
 
 def beds():
     s = swap_header(src('R5-Beds'), 'Site', 3, 'Step 3 of 7 · Beds')

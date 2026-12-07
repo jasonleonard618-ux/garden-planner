@@ -57,6 +57,11 @@ Rules for the build:
 - Data drawn on a photo or plan: forest badge, paper type.
 - Repeating groups (weekends, sheets) are ruled columns or rows. No filled card grids.
 
+## Stage 2 band rule (Jason, Dec 7)
+- Full-width forest band only where the title runs across the whole screen (Steps, Shopping list, Calendar, This week, Saved progress 02 to 04).
+- Split screens, where a left panel sits beside the main work (Sheets, Layout, Site 06, 06b, Beds, Saved progress 01), keep only the forest header. The panel title stays ink on paper and the main work keeps its full width.
+- Calendar bars: harvest 12 px in the crop's dot colour, start indoors 10 px hatched.
+
 ## Carried M7 issues (flagged in Gate 2, not changed)
 - Site 04 fills the whole 48 x 32 spot (12 beds at the defaults); the sample is 8 beds in 30 x 24.
 - The thumbnails on Build 05 Sheets are older drawings (96 ft fence, Columbus frost); swap them for the sample-m5b sheets.
