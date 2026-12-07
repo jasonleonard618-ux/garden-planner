@@ -104,10 +104,13 @@ def calendar():
         out += tok
     # frost lines: the old pale blue (1.6:1 on paper) becomes ink, text at 7:1
     out = out.replace('stroke="#9CC4FF"', 'stroke="#5F6963"').replace('fill="#9CC4FF"', 'fill="#47534D"')
+    # Jason 12/7: bars read chunky. Harvest 20 -> 12 px, start-indoors 14 -> 10 px, same centre line
+    out = re.sub(r'y="([\d.]+)"( width="[\d.]+") height="20" rx="10"', lambda m: f'y="{float(m.group(1)) + 4:g}"{m.group(2)} height="12" rx="6"', out)
+    out = re.sub(r'y="([\d.]+)"( width="[\d.]+") height="14" rx="7" fill="url\(#hatch5\)"', lambda m: f'y="{float(m.group(1)) + 2:g}"{m.group(2)} height="10" rx="5" fill="url(#hatch5)"', out)
     s = s[:i] + out + s[j:]
     # legend: Harvest swatch shows the crop colours instead of one gold bar
     s = s.replace('<span style="width: 30px; height: 14px; border-radius: 7px; background: #E2A23B"></span>Harvest',
-                  '<span style="width: 30px; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #D9472B 0 33%, #E08A1E 33% 66%, #4E8A3A 66%)"></span>Harvest', 1)
+                  '<span style="width: 30px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #D9472B 0 33%, #E08A1E 33% 66%, #4E8A3A 66%)"></span>Harvest', 1)
     return s
 
 def week():
