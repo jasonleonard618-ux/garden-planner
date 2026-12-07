@@ -1,0 +1,551 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fmt, measure, ringBbox, ringCenter, terrainStats, toMerc, uid } from "@/lib/geo";
+import { clockOffsetHours, dayWindow, gridCorners, lightAt, pointSunSplit, prepare, SEASON_DATES, sunColor } from "@/lib/shade";
+import { listSites, saveSite } from "@/lib/storage";
+import type { BedKind, LngLat, MyBed, Place, Road, Season, SiteData, SiteObject, SiteProfile, SunStats, Terrain, TerrainStats, SurfaceGrid } from "@/lib/types";
+import { rectAt } from "../HaveSteps";
+import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
+import type { DraftApi, DrawMode } from "../MapView";
+import type { ToolView } from "../GrowTools";
+import type { BuildChoices } from "../BuildPlan";
+import { DEFAULT_BEES, type BeeState, type BeeTab } from "../BeesPanel";
+import { DEFAULT_GOALS, type Goals } from "../GoalsStep";
+import { sizeGarden } from "@/lib/sizing";
+import { listAccountPlans, saveToAccount, useSession } from "../Account";
+import { track } from "@/lib/supabase";
+import { sunnierSpots } from "@/lib/bestspot";
+import { bedsArea, bedSun, DEFAULT_BEDS, fitBeds, type BedOptions } from "@/lib/beds";
+import { planBeds } from "@/lib/layout";
+import type { Kind } from "@/data/crops";
+import { ROADS, SEASON_SHORT, YEAR, type Grid, type Load } from "./constants";
+import { getJson, gridCenter, groundOnlyGrid, pickBeds, pointInPoly, ringInsideGrid } from "./helpers";
+
+/**
+ * All of the planner's shared state: what the person has entered, what has loaded, and what is
+ * worked out from it. GardenApp calls this once and hands the result to every step through context.
+ */
+export function useGardenState(initialQuery?: string) {
+  // ---------- core state ----------
+  const [place, setPlace] = useState<Place | null>(null);
+  const [flyTo, setFlyTo] = useState<{ center: LngLat; zoom: number; key: number; padLeft?: number; padBottom?: number } | null>(null);
+  const [garden, setGarden] = useState<LngLat[] | null>(null);
+  const [objects, setObjects] = useState<SiteObject[]>([]);
+  const [imagery, setImagery] = useState<"usgs" | "esri">("usgs");
+  const [mode, setMode] = useState<DrawMode>("idle");
+  const [draftCount, setDraftCount] = useState(0);
+  const draftRef = useRef<DraftApi | null>(null);
+  const [shape, setShape] = useState<"rect" | "free">("rect");
+  const [square, setSquare] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  const [site, setSite] = useState<Load<SiteData>>({ state: "idle" });
+  const [grid, setGrid] = useState<Load<Grid>>({ state: "idle" });
+  const [terrain, setTerrain] = useState<Load<Terrain>>({ state: "idle" });
+  const [season, setSeason] = useState<Season>("summer");
+  const [sun, setSun] = useState<{ key: string; hours: Float32Array } | null>(null);
+  const [sunBusy, setSunBusy] = useState(false);
+  const [overlayVisible, setOverlayVisible] = useState(true);
+  const [sunBySeason, setSunBySeason] = useState<Partial<Record<Season, SunStats>>>({});
+
+  const [profileId, setProfileId] = useState<string>(uid());
+  const [profileName, setProfileName] = useState("");
+  const [saved, setSaved] = useState<SiteProfile[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
+  const [road, setRoad] = useState<Road | null>(null);
+  const [myBeds, setMyBeds] = useState<MyBed[]>([]);
+  const [bedKind, setBedKind] = useState<BedKind>("raised");
+  const [bedSize, setBedSize] = useState({ w: 4, l: 8 });
+  const [editBed, setEditBed] = useState<string | null>(null);
+  const [bedOpts, setBedOpts] = useState<BedOptions>(DEFAULT_BEDS);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
+  const [growTab, setGrowTab] = useState<ToolView>("timeline");
+  const [view, setView] = useState<ToolView | null>(null);
+  const [build, setBuild] = useState<BuildChoices>({ bed: "better", fence: "better", drip: true });
+  const [sheets, setSheets] = useState(false);
+  const [beesOpen, setBeesOpen] = useState(false);
+  const [beeTab, setBeeTab] = useState<BeeTab>("flowers");
+  const [bees, setBees] = useState<BeeState>(DEFAULT_BEES);
+  const [beeSheet, setBeeSheet] = useState(false);
+  // The hive stand joins the build plan only when the person asks for it (Bees tab or Build step).
+  const buildC = useMemo<BuildChoices>(() => ({ ...build, hives: bees.stand ? bees.hives || 1 : 0 }), [build, bees.stand, bees.hives]);
+  const setBuildC = (c: BuildChoices) => { setBuild(c); if (!!c.hives !== !!bees.stand) setBees((b) => ({ ...b, stand: !!c.hives })); };
+  useEffect(() => { if (beesOpen) track("tool_opened", "bees:" + beeTab); }, [beesOpen, beeTab]);
+  const session = useSession();
+  const [cloud, setCloud] = useState<SiteProfile[]>([]);
+  useEffect(() => { if (session) listAccountPlans().then(setCloud).catch(() => {}); else setCloud([]); }, [session]);
+  useEffect(() => { track("step_reached", String(step + 1)); }, [step]);
+  useEffect(() => { if (view) track("tool_opened", view); }, [view]);
+  useEffect(() => { if (sheets) track("build_plan_opened"); }, [sheets]);
+  const [kindFilter, setKindFilter] = useState<Kind | "all">("all");
+  const panelRef = useRef<HTMLElement>(null);
+
+  const [treeForm, setTreeForm] = useState({ heightFt: 30, widthFt: 20, leaves: "deciduous" as "deciduous" | "evergreen" });
+  const [structForm, setStructForm] = useState({ heightFt: 6, label: "Fence" });
+
+  useEffect(() => setSaved(listSites()), []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // ---------- choosing a location ----------
+  const choosePlace = useCallback((p: Place, keep?: { garden: LngLat[] | null; objects: SiteObject[] }) => {
+    setPlace(p);
+    setFlyTo({ center: keep?.garden ? ringCenter(keep.garden) : [p.lon, p.lat], zoom: 19, key: Date.now() });
+    setGarden(keep?.garden ?? null);
+    setObjects(keep?.objects ?? []);
+    setSun(null);
+    setSunBySeason({});
+    setTerrain({ state: "idle" });
+    setMode("idle");
+    setProfileName((n) => (keep ? n : p.label.split(",")[0]));
+    setSite({ state: "loading" });
+    getJson<SiteData>(`/api/site?lat=${p.lat}&lon=${p.lon}`)
+      .then((d) => setSite({ state: "done", data: d }))
+      .catch((e) => setSite({ state: "error", message: String(e.message ?? e) }));
+    loadGrid(keep?.garden ? ringCenter(keep.garden) : [p.lon, p.lat]);
+  }, []);  
+
+  const gridReq = useRef(0);
+  function loadGrid(center: LngLat) {
+    const req = ++gridReq.current;
+    setGrid({ state: "loading" });
+    setSun(null);
+    getJson<SurfaceGrid | { available: false }>(`/api/surface?lat=${center[1]}&lon=${center[0]}`)
+      .then(async (d) => (d.available ? ({ ...d, fromLidar: true } as Grid) : await groundOnlyGrid(center)))
+      .then((g) => req === gridReq.current && setGrid({ state: "done", data: g }))
+      .catch((e) => req === gridReq.current && setGrid({ state: "error", message: String(e.message ?? e) }));
+  }
+
+  // ---------- drawing ----------
+  const onRingComplete = (ring: LngLat[]) => {
+    if (mode === "bed") {
+      setMyBeds((b) => [...b, { id: uid(), n: b.length + 1, ring, center: ringCenter(ring), kind: bedKind, history: {} }]);
+    } else if (mode === "garden") {
+      setGarden(ring);
+      setSunBySeason({});
+    } else if (mode === "structure") {
+      setObjects((o) => [...o, { id: uid(), type: "structure", ring, heightFt: structForm.heightFt, label: structForm.label || "Structure" }]);
+    } else if (mode === "clear") {
+      setObjects((o) => [...o, { id: uid(), type: "clear", ring }]);
+    }
+    setMode("idle");
+  };
+  const onPoint = (p: LngLat) => {
+    if (mode === "pin") {
+      setProfileId(uid());
+      choosePlace({ label: `Dropped pin, ${p[1].toFixed(5)}, ${p[0].toFixed(5)}`, lat: p[1], lon: p[0] });
+      return;
+    }
+    if (mode === "hive") {
+      setBees((b) => ({ ...b, hive: p }));
+      setMode("idle");
+      return;
+    }
+    if (mode === "bedpoint") {
+      const ring = rectAt(p, bedSize.w, bedSize.l);
+      setMyBeds((b) => [...b, { id: uid(), n: b.length + 1, ring, center: p, kind: bedKind, history: {} }]);
+      setMode("idle");
+      return;
+    }
+    if (mode !== "tree") return;
+    setObjects((o) => [...o, { id: uid(), type: "tree", at: p, ...treeForm }]);
+    setMode("idle");
+  };
+
+  const measured = useMemo(() => (garden ? measure(garden) : null), [garden]);
+
+  // Garden drawn: get terrain for it, and re-centre the shade grid if needed.
+  useEffect(() => {
+    if (!garden) return;
+    setTerrain({ state: "loading" });
+    getJson<Terrain>(`/api/terrain?bbox=${ringBbox(garden).join(",")}`)
+      .then((t) => setTerrain({ state: "done", data: t }))
+      .catch((e) => setTerrain({ state: "error", message: String(e.message ?? e) }));
+    if (grid.state === "done" && !ringInsideGrid(garden, grid.data)) loadGrid(ringCenter(garden));
+  }, [garden]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tStats: TerrainStats | null = useMemo(
+    () => (garden && terrain.state === "done" ? terrainStats(terrain.data, garden) : null),
+    [garden, terrain],
+  );
+
+  // ---------- sun hours (web worker) ----------
+  const worker = useRef<Worker | null>(null);
+  const jobId = useRef(0);
+  useEffect(() => {
+    worker.current = new Worker(new URL("../../lib/shade.worker.ts", import.meta.url));
+    return () => worker.current?.terminate();
+  }, []);
+
+  const sunKey = grid.state === "done" ? `${grid.data.bounds.join()}|${season}|${JSON.stringify(objects)}` : "";
+  useEffect(() => {
+    if (grid.state !== "done" || !worker.current || !place) return;
+    const id = ++jobId.current;
+    setSunBusy(true);
+    const g = grid.data;
+    const c = gridCenter(g);
+    worker.current.onmessage = (e: MessageEvent<{ id: number; hours?: Float32Array; error?: string }>) => {
+      if (e.data.id !== jobId.current) return;
+      setSunBusy(false);
+      if (e.data.hours) setSun({ key: sunKey, hours: e.data.hours });
+      else setToast("Couldn't work out sun hours: " + e.data.error);
+    };
+    worker.current.postMessage({
+      id,
+      input: {
+        grid: { cols: g.cols, rows: g.rows, bounds: g.bounds, cell: g.cell, surface: g.surface, ground: g.ground, kind: g.kind },
+        objects, lat: c[1], lon: c[0], season, year: YEAR,
+      },
+    });
+  }, [sunKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const overlay = useMemo(() => {
+    if (!sun || grid.state !== "done") return null;
+    const g = grid.data;
+    const canvas = document.createElement("canvas");
+    canvas.width = g.cols;
+    canvas.height = g.rows;
+    const ctx = canvas.getContext("2d")!;
+    const img = ctx.createImageData(g.cols, g.rows);
+    sun.hours.forEach((h, i) => img.data.set(sunColor(h), i * 4));
+    ctx.putImageData(img, 0, 0);
+    return { url: canvas.toDataURL(), corners: gridCorners(g.bounds) };
+  }, [sun, grid]);
+
+  // ---------- sun study: shadows at one moment, with a time slider ----------
+  const [study, setStudy] = useState(false);
+  const [studyMin, setStudyMin] = useState<number | null>(null); // minutes after sunrise
+  const [playing, setPlaying] = useState(false);
+  const prepared = useMemo(() => {
+    if (!study || grid.state !== "done") return null;
+    const g = grid.data;
+    return prepare({ grid: { cols: g.cols, rows: g.rows, bounds: g.bounds, cell: g.cell, surface: g.surface, ground: g.ground, kind: g.kind }, objects });
+  }, [study, grid, objects]);
+  const win = useMemo(() => {
+    if (grid.state !== "done") return null;
+    const c = gridCenter(grid.data);
+    const w = dayWindow(season, YEAR, c[1], c[0]);
+    if (!w.rise || !w.set) return null;
+    return { rise: w.rise.getTime(), span: Math.round((w.set.getTime() - w.rise.getTime()) / 60000), lat: c[1], lon: c[0] };
+  }, [grid, season]);
+  const minute = win ? Math.min(win.span, studyMin ?? Math.round(win.span * 0.62)) : 0;
+  useEffect(() => {
+    if (!playing || !win) return;
+    const t = setInterval(() => setStudyMin((m) => { const v = (m ?? Math.round(win.span * 0.62)) + 8; return v > win.span ? 0 : v; }), 110);
+    return () => clearInterval(t);
+  }, [playing, win]);
+  const studyShot = useMemo(() => {
+    if (!study || !prepared || !win || grid.state !== "done") return null;
+    const g = grid.data;
+    const light = lightAt(prepared, new Date(win.rise + minute * 60000), win.lat, win.lon, SEASON_DATES[season].leafOff);
+    const canvas = document.createElement("canvas");
+    canvas.width = g.cols; canvas.height = g.rows;
+    const ctx = canvas.getContext("2d")!;
+    const img = ctx.createImageData(g.cols, g.rows);
+    let lit = 0, n = 0;
+    const poly = garden ? garden.map(toMerc) : null;
+    const step = (g.bounds[2] - g.bounds[0]) / g.cols;
+    for (let i = 0; i < g.cols * g.rows; i++) {
+      const v = light ? light[i] : 0;
+      img.data.set(v >= 0.99 ? [255, 200, 120, 26] : [6, 24, 34, Math.round(150 * (1 - v)) + 20], i * 4);
+      if (poly) {
+        const r = Math.floor(i / g.cols), c = i % g.cols;
+        if (pointInPoly(g.bounds[0] + (c + 0.5) * step, g.bounds[3] - (r + 0.5) * step, poly)) { n++; lit += v; }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // soften the 1 m cells so shadow edges read as shadows, not pixels
+    const K = 4, big = document.createElement("canvas");
+    big.width = g.cols * K; big.height = g.rows * K;
+    const bx = big.getContext("2d")!;
+    bx.imageSmoothingEnabled = true; bx.filter = `blur(${K * 0.6}px)`;
+    bx.drawImage(canvas, 0, 0, big.width, big.height);
+    const clock = new Date(win.rise + minute * 60000 + clockOffsetHours(win.lon) * 3600000);
+    const h = clock.getUTCHours(), mm = clock.getUTCMinutes();
+    return {
+      overlay: { url: big.toDataURL(), corners: gridCorners(g.bounds) },
+      litPct: n ? Math.round((lit / n) * 100) : null,
+      time: `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")}`, ampm: h < 12 ? "AM" : "PM",
+    };
+  }, [study, prepared, win, minute, grid, garden, season]);
+
+  const sunStats: SunStats | null = useMemo(() => {
+    if (!sun || !garden || grid.state !== "done") return null;
+    const g = grid.data;
+    const poly = garden.map(toMerc);
+    const step = (g.bounds[2] - g.bounds[0]) / g.cols;
+    let n = 0, sum = 0, full = 0, part = 0, shade = 0;
+    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+      if (!pointInPoly(g.bounds[0] + (c + 0.5) * step, g.bounds[3] - (r + 0.5) * step, poly)) continue;
+      const h = sun.hours[r * g.cols + c];
+      n++; sum += h;
+      if (h >= 6) full++; else if (h >= 4) part++; else shade++;
+    }
+    if (!n) return null;
+    return { avgHours: sum / n, full: (full / n) * 100, part: (part / n) * 100, shade: (shade / n) * 100 };
+  }, [sun, garden, grid]);
+
+  useEffect(() => {
+    if (sunStats) setSunBySeason((s) => ({ ...s, [season]: sunStats }));
+  }, [sunStats]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- sunnier spots nearby (sun step) ----------
+  const spotResult = useMemo(() => {
+    if (step !== 1 || !sun || !garden || grid.state !== "done" || sun.key !== sunKey || !place || !sunStats) return null;
+    // Already mostly full sun: nothing worth moving for.
+    if (sunStats.full >= 80) return { current: sunStats.avgHours, spots: [], fullSun: true };
+    return { ...sunnierSpots(grid.data, objects, place.lat, place.lon, sun.hours, garden, { radiusM: 20, max: 3 }) ?? { current: sunStats.avgHours, spots: [] }, fullSun: false };
+  }, [step, sun, garden, grid, sunKey, objects, place, sunStats]);
+  const mapSpots = useMemo(() => (editing || !spotResult ? [] : spotResult.spots.map((s) => ({ ...s, label: `${s.id} · ${fmt(s.avg, 1)} hrs` }))), [spotResult, editing]);
+
+  // ---------- beds, plants, layout ----------
+  const fitAll = useMemo(() => (garden ? fitBeds(garden, bedOpts) : null), [garden, bedOpts]);
+  const allCols = useMemo(() => (garden ? fitBeds(garden, { ...bedOpts, walkways: [] }) : null), [garden, bedOpts]);
+  const allSuns = useMemo(() => {
+    if (!fitAll || !sun || grid.state !== "done" || sun.key !== sunKey) return null;
+    return fitAll.beds.map((b) => bedSun(b, sun.hours, grid.data));
+  }, [fitAll, sun, grid, sunKey]);
+  // How much garden the household needs (step 3), and the sunniest beds that cover it.
+  const size = useMemo(() => sizeGarden(picks, goals.people, goals.use), [picks, goals.people, goals.use]);
+  const wantBeds = goals.fill || !picks.length ? Infinity : goals.beds ?? size.recommended;
+  const { fit, bedSuns } = useMemo(() => {
+    if (!fitAll || wantBeds >= fitAll.beds.length) return { fit: fitAll, bedSuns: allSuns };
+    const keep = pickBeds(fitAll.beds, allSuns, wantBeds);
+    return {
+      fit: { ...fitAll, beds: keep.map((i, k) => ({ ...fitAll.beds[i], n: k + 1 })) },
+      bedSuns: allSuns ? keep.map((i) => allSuns[i]) : null,
+    };
+  }, [fitAll, allSuns, wantBeds]);
+  // When only some of the beds that fit are built, the fence and drip wrap just those beds.
+  const area = useMemo(() => {
+    if (!garden || !fit || !fitAll || fit.beds.length >= fitAll.beds.length || !fit.beds.length) return garden;
+    return bedsArea(fit.beds, fit.angle, bedOpts.edgeFt ?? 1.5);
+  }, [garden, fit, fitAll, bedOpts.edgeFt]);
+  const bedRows = useMemo(() => (fit ? fit.beds.map((b, i) => ({ n: b.n, sun: bedSuns?.[i] ?? null })) : []), [fit, bedSuns]);
+  const bestSun = bedSuns?.length ? Math.max(...bedSuns.map((h) => h ?? 0)) : sunStats?.avgHours ?? null;
+  const frost = site.state === "done" ? site.data.frost ?? null : null;
+  const siteState = site.state === "done" ? site.data.state ?? null : null;
+  // ---------- returning gardener road: the beds they already have ----------
+  const have = road === "have";
+  const mySuns = useMemo(() => {
+    if (!have || !sun || grid.state !== "done" || sun.key !== sunKey) return null;
+    return myBeds.map((b) => bedSun(b, sun.hours, grid.data));
+  }, [have, myBeds, sun, grid, sunKey]);
+  // Perennial patches stay as they are, so only the other beds are planned.
+  const annual = useMemo(() => myBeds.map((b, i) => ({ b, h: mySuns?.[i] ?? null })).filter((x) => x.b.kind !== "perennial"), [myBeds, mySuns]);
+  const haveRows = useMemo(() => annual.map((x) => ({ n: x.b.n, sun: x.h })), [annual]);
+  // Families grown in each bed over the last few years.
+  const recent = useMemo(() => {
+    const out = new Map<number, Map<string, number>>(); // bed n -> family -> latest year
+    for (const b of myBeds) {
+      const m = new Map<string, number>();
+      for (const [y, crops] of Object.entries(b.history)) {
+        const yr = +y;
+        if (yr >= YEAR || yr < YEAR - ROTATION_YEARS) continue;
+        for (const id of crops) { const f = familyOf(id); if (f && (m.get(f) ?? 0) < yr) m.set(f, yr); }
+      }
+      out.set(b.n, m);
+    }
+    return out;
+  }, [myBeds]);
+  const plan = useMemo(() => have
+    ? planBeds(haveRows, picks, { avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
+    : planBeds(bedRows, picks), [have, haveRows, bedRows, picks, recent]);
+  const plantSuns = have ? annual.map((x) => x.h) : bedSuns;
+  const plantBest = have ? (plantSuns?.length ? Math.max(...plantSuns.map((h) => h ?? 0)) : null) : bestSun;
+  const lastYearByBed = useMemo(() => {
+    if (!have) return null;
+    const m = new Map<number, string>();
+    for (const b of myBeds) {
+      const fams = [...(recent.get(b.n)?.entries() ?? [])].sort((a, z) => z[1] - a[1]).map(([f, y]) => `${FAMILY_LABEL[f as keyof typeof FAMILY_LABEL]} ${y}`);
+      if (fams.length) m.set(b.n, fams.join(", "));
+    }
+    return m;
+  }, [have, myBeds, recent]);
+  // Frame the garden in the map area beside the panel when moving past step 1.
+  const framed = useRef<string>("");
+  useEffect(() => {
+    if (!garden || step < 1) return;
+    const key = JSON.stringify([garden, mapSpots.map((m) => m.id + m.center.join())]);
+    if (framed.current === key) return;
+    framed.current = key;
+    // Include any suggested spots so they're on screen too.
+    const pts = [...garden, ...mapSpots.flatMap((m) => m.ring)];
+    const lat = ringCenter(garden)[1];
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const wM = Math.max((Math.max(...xs) - Math.min(...xs)) * 111320 * Math.cos((lat * Math.PI) / 180), (Math.max(...ys) - Math.min(...ys)) * 110574, 5);
+    const phone = window.innerWidth <= 760;
+    const target = mapSpots.length ? (phone ? 300 : 620) : phone ? 200 : 360; // width on screen, px
+    const zoom = Math.max(17, Math.min(20, Math.log2((156543.03 * Math.cos((lat * Math.PI) / 180) * target) / wM)));
+    const center: LngLat = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    setFlyTo({ center: mapSpots.length ? center : ringCenter(garden), zoom, key: Date.now(), padLeft: phone ? 0 : 440, padBottom: phone ? Math.round(window.innerHeight * 0.56) : 0 });
+  }, [garden, step, mapSpots]);
+
+  const mapBeds = useMemo(() => {
+    if (have) {
+      if (![9, 10, 4, 5].includes(step)) return [];
+      return myBeds.flatMap((b, i) => {
+        if (step === 9 && b.id === editBed) return [];
+        const h = mySuns?.[i];
+        const sq = plan.beds.find((x) => x.n === b.n);
+        const low = h != null && (step === 5 && sq ? sq.north.lowSun || sq.south.lowSun : b.kind !== "perennial" && h < 6);
+        return [{ n: b.n, ring: b.ring, center: b.center, label: `${b.n}`, tone: (b.kind === "perennial" ? "walk" : low ? "low" : "ok") as "ok" | "low" | "walk" }];
+      });
+    }
+    if (!fit || step < 2 || step > 6) return [];
+    return fit.beds.map((b, i) => {
+      const h = bedSuns?.[i];
+      const sq = plan.beds[i];
+      const low = h != null && (step >= 5 && sq ? sq.north.lowSun || sq.south.lowSun : h < 6);
+      return { n: b.n, ring: b.ring, center: b.center, label: `${b.n}`, tone: (low ? "low" : "ok") as "ok" | "low" };
+    });
+  }, [have, myBeds, mySuns, fit, bedSuns, plan, step, editBed]);
+
+  // ---------- bees: hive spot on the map, and its sun ----------
+  const hiveRing = useMemo(() => (bees.hive ? rectAt(bees.hive, 6, 1.83) : null), [bees.hive]);
+  const hiveSpots = useMemo(() => (bees.hive && hiveRing ? [{ id: "hive", ring: hiveRing, center: [bees.hive[0], bees.hive[1] + 3 / 110574] as LngLat, label: "Hive stand" }] : []), [bees.hive, hiveRing]);
+  const hiveRings = useMemo(() => {
+    if (!bees.hive) return [];
+    const [lon, lat] = bees.hive;
+    return [25, 50].map((ft) => {
+      const r = ft * 0.3048, kx = 111320 * Math.cos((lat * Math.PI) / 180);
+      const ring: LngLat[] = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 2 * Math.PI; return [lon + (r * Math.sin(a)) / kx, lat + (r * Math.cos(a)) / 110574]; });
+      return { ring, label: `${ft} ft`, at: [lon, lat + r / 110574] as LngLat };
+    });
+  }, [bees.hive]);
+  const hivePrep = useMemo(() => {
+    if (!beesOpen || !bees.hive || grid.state !== "done") return null;
+    const g = grid.data;
+    return prepare({ grid: { cols: g.cols, rows: g.rows, bounds: g.bounds, cell: g.cell, surface: g.surface, ground: g.ground, kind: g.kind }, objects });
+  }, [beesOpen, bees.hive, grid, objects]);
+  const hiveSun = useMemo(() => {
+    if (!bees.hive || !hiveRing || grid.state !== "done" || !sun) return null;
+    const avg = bedSun({ ring: hiveRing, center: bees.hive }, sun.hours, grid.data);
+    const split = hivePrep ? pointSunSplit(hivePrep, grid.data.bounds, bees.hive, season, YEAR) : null;
+    return { avg, am: split?.am ?? null, pm: split?.pm ?? null, season: SEASON_SHORT[season].toLowerCase() };
+  }, [bees.hive, hiveRing, grid, sun, hivePrep, season]);
+  const flyToHive = () => {
+    const c = bees.hive ?? (garden ? ringCenter(garden) : place ? [place.lon, place.lat] as LngLat : null);
+    if (!c) return;
+    const phone = window.innerWidth <= 760;
+    setFlyTo({ center: c, zoom: 19.5, key: Date.now(), padLeft: phone ? 0 : 560, padBottom: phone ? Math.round(window.innerHeight * 0.56) : 0 });
+  };
+
+  // ---------- saving ----------
+  const buildProfile = (): SiteProfile | null =>
+    place && {
+      id: profileId,
+      name: profileName.trim() || place.label.split(",")[0],
+      savedAt: new Date().toISOString(),
+      place, garden, objects, imagery,
+      beds: bedOpts, picks, build: buildC, goals,
+      bees: bees.hives || bees.stand || bees.plants.length || bees.hive ? bees : undefined,
+      road: road ?? undefined,
+      // Record this year's plan in each bed's history, so next year's rotation fills in by itself.
+      myBeds: have ? myBeds.map((b) => {
+        const sq = plan.beds.find((x) => x.n === b.n);
+        const crops = sq ? [...new Set([sq.north.crop?.id, sq.south.crop?.id].filter(Boolean) as string[])] : [];
+        return crops.length ? { ...b, history: { ...b.history, [String(YEAR)]: crops } } : b;
+      }) : myBeds.length ? myBeds : undefined,
+      summary: {
+        areaSqFt: measured?.areaSqFt,
+        perimeterFt: measured?.perimeterFt,
+        terrain: tStats,
+        sun: sunBySeason,
+        site: site.state === "done" ? site.data : null,
+      },
+    };
+
+  const onSave = async () => {
+    const p = buildProfile();
+    if (!p) return;
+    saveSite(p);
+    setSaved(listSites());
+    if (session) {
+      try {
+        await saveToAccount(p, session.user.id);
+        setCloud(await listAccountPlans());
+        setToast(`Saved “${p.name}” to your account`);
+      } catch {
+        setToast(`Saved “${p.name}” in this browser. Your account didn't respond, so try again later.`);
+      }
+    } else {
+      track("plan_saved", "browser");
+      setToast(`Saved “${p.name}” in this browser`);
+    }
+  };
+  const onOpen = (p: SiteProfile) => {
+    setProfileId(p.id);
+    setProfileName(p.name);
+    setImagery(p.imagery ?? "usgs");
+    setBedOpts({ ...DEFAULT_BEDS, ...(p.beds ?? {}) });
+    setPicks(p.picks ?? []);
+    setGoals({ ...DEFAULT_GOALS, ...(p.goals ?? {}) });
+    if (p.build) setBuild(p.build as BuildChoices);
+    setBees({ ...DEFAULT_BEES, ...(p.bees ?? {}) });
+    choosePlace(p.place, { garden: p.garden, objects: p.objects ?? [] });
+    const r: Road | null = p.road ?? (p.garden ? "new" : null);
+    setRoad(r);
+    setMyBeds(p.myBeds ?? []);
+    setStep(r === "have" ? 9 : p.garden ? 1 : 0);
+  };
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const drawing = mode !== "idle";
+  // On phones, tuck the panel away while drawing or adjusting so the map has room; bring it back after.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia("(max-width: 760px)").matches) return;
+    setCollapsed(drawing || editing);
+  }, [drawing, editing]);
+  const rectMode = (mode === "garden" || mode === "bed") && shape === "rect";
+  const s = site.state === "done" ? site.data : null;
+  const mainSoil = s?.soil?.components.find((c) => c.texture) ?? s?.soil?.components[0];
+
+  const steps = ROADS[road ?? "new"];
+  const pos = Math.max(0, steps.indexOf(step));
+  const hasBeds = myBeds.length > 0;
+  const reachedNew = [true, !!garden, !!garden, !!garden, !!garden, !!garden, !!garden, true, !!place];
+  const reachedOf = (i: number) => have ? ({ 0: true, 9: !!place, 10: hasBeds, 4: hasBeds, 5: hasBeds, 7: true, 8: !!place } as Record<number, boolean>)[i] ?? false : reachedNew[i] ?? false;
+  const show = (i: number) => { setBeesOpen(false); setView(null); setEditBed(null); setStep(i); setMode("idle"); setEditing(false); panelRef.current?.scrollTo({ top: 0 }); };
+  const go = (i: number) => { if (reachedOf(i)) show(i); };
+  const nextStep = steps[pos + 1];
+  const nextOk = nextStep != null && reachedOf(nextStep);
+  // Zoom in close enough to trace a 4 ft bed when the returning gardener starts tracing.
+  const toBeds = () => {
+    show(9);
+    if (place && !myBeds.length) {
+      const phone = window.innerWidth <= 760;
+      setFlyTo({ center: [place.lon, place.lat], zoom: 20.5, key: Date.now(), padLeft: phone ? 0 : 440, padBottom: phone ? Math.round(window.innerHeight * 0.56) : 0 });
+    }
+  };
+  const pickRoad = (r: Road) => { setRoad(r); track("road_picked", r); if (r === "have") toBeds(); };
+
+  return {
+    initialQuery,
+    place, setPlace, flyTo, setFlyTo, garden, setGarden, objects, setObjects, imagery, setImagery,
+    mode, setMode, draftCount, setDraftCount, draftRef, shape, setShape, square, setSquare, editing,
+    setEditing, collapsed, setCollapsed, site, setSite, grid, setGrid, terrain, setTerrain, season,
+    setSeason, sun, setSun, sunBusy, setSunBusy, overlayVisible, setOverlayVisible, sunBySeason, setSunBySeason, profileId,
+    setProfileId, profileName, setProfileName, saved, setSaved, toast, setToast, step, setStep, road,
+    setRoad, myBeds, setMyBeds, bedKind, setBedKind, bedSize, setBedSize, editBed, setEditBed, bedOpts,
+    setBedOpts, picks, setPicks, goals, setGoals, growTab, setGrowTab, view, setView, build,
+    setBuild, sheets, setSheets, beesOpen, setBeesOpen, beeTab, setBeeTab, bees, setBees, beeSheet,
+    setBeeSheet, buildC, setBuildC, session, cloud, setCloud, kindFilter, setKindFilter, panelRef, treeForm,
+    setTreeForm, structForm, setStructForm, choosePlace, loadGrid, onRingComplete, onPoint, measured, tStats, sunKey,
+    overlay, study, setStudy, studyMin, setStudyMin, playing, setPlaying, win, minute, studyShot,
+    sunStats, spotResult, mapSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
+    area, bedRows, bestSun, frost, siteState, have, mySuns, annual, haveRows, recent,
+    plan, plantSuns, plantBest, lastYearByBed, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
+    buildProfile, onSave, onOpen, fileInput, drawing, rectMode, s, mainSoil, steps, pos,
+    hasBeds, reachedOf, show, go, nextStep, nextOk, toBeds, pickRoad,
+  };
+}
+
+export type GardenState = ReturnType<typeof useGardenState>;
