@@ -36,6 +36,10 @@ def band(inner, extra=''):
 def bandbox(h):
     return f'<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: {h}px; {BANDBG}"></div>'
 
+def nowrap(seg):
+    # single-line titles stay on one line wherever the frame is shown (boards can render type a touch wider)
+    return seg.replace('<h1 style="margin: 0;', '<h1 style="margin: 0; white-space: nowrap;', 1)
+
 def ontitle(seg):
     """recolour a title zone (eyebrow, h1, lede) for the forest band"""
     def h1(m):
@@ -76,7 +80,7 @@ def steps():
     s = swap_header(src('BUILD-STEPS'), 'Build', 6, 'Step 6 of 7 · Build preview')
     s = s.replace(ROOTBG, ROOTBG + bandbox(236), 1)
     grid = '<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: 1; align-items: start">'
-    s = between(s, '<div style="position: absolute; left: 56px; top: 104px', grid, ontitle)
+    s = between(s, '<div style="position: absolute; left: 56px; top: 104px', grid, lambda g: nowrap(ontitle(g)))
     return s.replace(grid, grid.replace('gap: 12px;', 'gap: 12px; margin-top: 44px;'), 1)
 
 def calendar():
@@ -84,7 +88,7 @@ def calendar():
     s = s.replace(ROOTBG, ROOTBG + bandbox(236), 1)
     svg = '<svg width="1440" height="900" viewBox="0 0 1440 900" style="position: absolute; left: 0; top: 0" role="img"'
     def leg(seg):
-        return ontitle(seg).replace('border-radius: 7px; background: #1F4A36', f'border-radius: 7px; background: {P}')
+        return nowrap(ontitle(seg)).replace('border-radius: 7px; background: #1F4A36', f'border-radius: 7px; background: {P}')
     s = between(s, '<div style="position: absolute; left: 56px; top: 104px', svg, leg)
     return s.replace(svg, svg.replace('top: 0"', 'top: 34px"'), 1)
 
@@ -93,9 +97,15 @@ def week():
     s = s.replace(ROOTBG, ROOTBG + bandbox(212), 1)
     pills = '<div style="display: flex; gap: 6px; flex-wrap: wrap">'
     s = between(s, '<section style="position: absolute; left: 56px; top: 104px', pills,
-                lambda g: ontitle(g).replace('<span style="font-size: 13px">20 days', f'<span style="font-size: 13px; color: {P}">20 days'))
+                lambda g: nowrap(ontitle(g)).replace('<span style="font-size: 13px">20 days', f'<span style="font-size: 13px; color: {P}">20 days'))
     s = s.replace(pills, pills.replace('flex-wrap: wrap', 'flex-wrap: wrap; margin-top: 42px'), 1)
-    return s.replace('<aside style="position: absolute; left: 984px; right: 56px; top: 104px;', '<aside style="position: absolute; left: 984px; right: 56px; top: 238px;', 1)
+    # the week's dates move to the top of the side column, so a wide title never crowds them
+    d0 = '<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">'
+    i = s.index(d0); j = s.index('</span></span>', i) + len('</span></span>')
+    date = s[i:j].replace(d0, '<div style="position: absolute; left: 984px; right: 56px; top: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px">', 1)[:-len('</span>')] + '</div>'
+    s = s[:i] + s[j:]
+    s = s.replace('<aside style="position: absolute; left: 984px; right: 56px; top: 104px;', date + '<aside style="position: absolute; left: 984px; right: 56px; top: 238px;', 1)
+    return s
 
 SHOPIMG = {'LUMBER': s1.IMG['bed'][1], 'CONCRETE AND GRAVEL': s1.IMG['path'][1], 'FENCING AND WIRE': s1.IMG['fence'][3], 'GARDEN CENTER AND IRRIGATION': s1.IMG['soil'][0]}
 def shop():
@@ -106,7 +116,7 @@ def shop():
     i = s.index(a0) + len(a0)
     j = s.index('<div style="display: flex; flex-direction: column"><div style="display: flex; justify-content: space-between; padding: 7px 0', i)
     title = s[i:j]; s = s[:i] + s[j:]
-    title = ontitle(title).replace('font-size: 36px', 'font-size: 40px')
+    title = nowrap(ontitle(title)).replace('font-size: 36px', 'font-size: 40px')
     title = title.replace('<p style="margin: 0;', '<p style="margin: 0; max-width: 640px;', 1)
     block = f'<div style="position: absolute; left: 56px; top: 104px; width: 900px; display: flex; flex-direction: column; gap: 12px">{title}</div>'
     s = s.replace('<div style="position: absolute; left: 56px; top: 104px; right: 56px; bottom: 28px">', block + '<div style="position: absolute; left: 56px; top: 264px; right: 56px; bottom: 28px">', 1)
@@ -117,22 +127,29 @@ def shop():
         s = s[:m.start()] + f'<span style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px">{thumb}<span style="{m.group(1)}">{k}</span></span><table' + s[m.end():]
     return s
 
+def paneltitle(s, w, pt, px, gap):
+    # the left panel runs flush from the header down; its title zone carries its own forest band, so the band
+    # always ends below the title however the title wraps (fixed band heights cut a 3-line title on the board)
+    sec = f'<section style="position: absolute; left: 28px; top: 96px; width: {w}px;'
+    i = s.index(sec); j = s.index('">', i)
+    st = s[i:j].replace(f'left: 28px; top: 96px; width: {w}px;', f'left: 0; top: 64px; width: {w + 28}px;', 1).replace('bottom: 28px', 'bottom: 0', 1)
+    st = st.replace('border-radius: 8px', 'border-radius: 0', 1)
+    st = re.sub(r'padding: (\d+)px (\d+)px (\d+)px;', lambda m: f'padding: {m.group(1)}px {m.group(2)}px {m.group(3)}px {int(m.group(2)) + 28}px;', st, count=1)
+    k = s.index('</h1>', j) + 5
+    wrap = (f'<div style="margin: -{pt}px -{px}px 0 -{px + 28}px; padding: {pt + 32}px {px}px 30px {px + 28}px; display: flex; flex-direction: column; gap: {gap}px; {BANDBG}">'
+            + ontitle(s[j + 2:k]) + '</div>')
+    return s[:i] + st + '">' + wrap + s[k:]
+
 def export():
     s = swap_header(src('R5-Export'), 'Build', 6, 'Step 6 of 7 · Build preview')
-    s = s.replace(ROOTBG, ROOTBG + bandbox(270), 1)
-    sec = '<section style="position: absolute; left: 28px; top: 96px; width: 420px;'
-    s = panelcap(s, sec, 174)
-    s = between(s, sec, '<p style="margin: 0;', ontitle)
-    return s.replace('<p style="margin: 0; ', '<p style="margin: 24px 0 0; ', 1)  # lede steps below the band edge
+    s = s.replace(ROOTBG, ROOTBG + bandbox(64), 1)
+    s = paneltitle(s, 420, 28, 30, 16)
+    return s.replace('<p style="margin: 0; ', '<p style="margin: 6px 0 0; ', 1)
 
 def layout():
     s = swap_header(src('R5-Layout'), 'Grow', 5, 'Step 5 of 7 · Layout')
-    s = s.replace(ROOTBG, ROOTBG + bandbox(236), 1)
-    sec = '<section style="position: absolute; left: 28px; top: 96px; width: 448px;'
-    s = panelcap(s, sec, 140)
-    i = s.index(sec); j = s.index('</h1>', i) + 5
-    s = s[:i] + ontitle(s[i:j]) + s[j:]
-    return s[:j] + s[j:].replace('<div style="display: flex; flex-direction: column; gap: 8px', '<div style="margin-top: 26px; display: flex; flex-direction: column; gap: 8px', 1)
+    s = s.replace(ROOTBG, ROOTBG + bandbox(64), 1)
+    return paneltitle(s, 448, 24, 28, 13)
 
 def beds():
     s = swap_header(src('R5-Beds'), 'Site', 3, 'Step 3 of 7 · Beds')
