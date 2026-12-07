@@ -5,7 +5,8 @@ T = dict(
   forest='#1F4A36', forest2='#2E6248', moss='#5B7A4A', sage='#E3EADB',
   sun='#E2A23B', sundeep='#8A5A10', sunpale='#F6E7C8',
   terra='#B04A2A', terraink='#9B3D20', terrapale='#F5E2D8',
-  cedar='#9A6A42', night='#10241D', white='#FFFFFF')
+  cedar='#9A6A42', night='#10241D', white='#FFFFFF',
+  terraglow='#EFA582', mist='#C9D6CC', ruledark='rgba(250,247,240,0.18)')
 CAS = "'Libre Caslon Text', Georgia, 'Times New Roman', serif"
 FR = "'Libre Franklin', 'Helvetica Neue', Arial, sans-serif"
 MONO = "'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace"
