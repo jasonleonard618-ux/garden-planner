@@ -48,3 +48,16 @@ Rules for the build:
 - Alyssum needs 6+ hrs on the storyboard but 4 hrs in crops.ts.
 - Artichoke has no catalog entry or drawing.
 - The Dec 7 batten raises the sample takeoff to about $9,092; screens keep $8,796 until M11.
+
+## Gate 2 rules (Dec 7, all remaining boards)
+- Complex screens are carried, not redrawn: `reskin.py` swaps colour, ground, glass and type colour on the M7 markup and leaves words, data and scripts alone. Check with a text diff against the original.
+- Selected option = forest pill with paper type. Unselected = transparent with a 1px rule.
+- Terracotta is the one action per screen. It is also used for a warning state that needs action, such as a bed that falls short of sun. Harvest and season bars use sun.
+- Category tags (task kinds, crop roles) are a 7 px dot and a Plex Mono word. Never a filled pill.
+- Data drawn on a photo or plan: forest badge, paper type.
+- Repeating groups (weekends, sheets) are ruled columns or rows. No filled card grids.
+
+## Carried M7 issues (flagged in Gate 2, not changed)
+- Site 04 fills the whole 48 x 32 spot (12 beds at the defaults); the sample is 8 beds in 30 x 24.
+- The thumbnails on Build 05 Sheets are older drawings (96 ft fence, Columbus frost); swap them for the sample-m5b sheets.
+- The Grow 03 plan picture still has the mint hatch from the Field look.

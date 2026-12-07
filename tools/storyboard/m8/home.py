@@ -49,6 +49,7 @@ def hero(w=1440, h=860, arrival=False, mobile=False):
                    '<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; opacity: 0.55"><div class="arr-sweep" style="position: absolute; top: -10%; bottom: -10%; left: -60%; right: -60%; background: linear-gradient(112deg, rgba(255,214,150,0) 38%, rgba(255,208,140,0.55) 50%, rgba(255,214,150,0) 62%); mix-blend-mode: soft-light"></div></div>'
                    '<div class="arr-bedmask" aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden"><div class="arr-sweep" style="position: absolute; top: -10%; bottom: -10%; left: -60%; right: -60%; background: linear-gradient(112deg, rgba(255,214,150,0) 40%, rgba(255,210,150,0.5) 50%, rgba(255,214,150,0) 60%); mix-blend-mode: soft-light"></div></div>')
     layers += f'<div class="arr-scrim" aria-hidden="true" style="position: absolute; inset: 0; background: {scrim}"></div>'
+    layers += '<div class="arr-nav" aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 96px; background: linear-gradient(180deg, rgba(23,37,31,0.45) 0%, rgba(23,37,31,0.22) 55%, rgba(23,37,31,0) 100%); pointer-events: none"></div>'
     if arrival:
         layers += f'<div class="arr-bigmark" aria-hidden="true" style="position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%); {cas(96 if not mobile else 56, P, 1, "0")}; text-shadow: 0 1px 24px rgba(16,36,29,0.35); white-space: nowrap">Hortara</div>'
     if mobile:
@@ -60,7 +61,7 @@ def hero(w=1440, h=860, arrival=False, mobile=False):
         nav = (f'<div class="arr-nav" style="position: absolute; left: {pad}px; right: {pad}px; top: 22px; display: flex; align-items: center; justify-content: space-between">'
                f'{wordmark(P, 22, 30, square="rgba(250,247,240,0.14)", leaf=P)}'
                f'<nav aria-label="Main" style="display: flex; align-items: center; gap: 32px">{links}'
-               f'<a href="#" style="display: flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid rgba(250,247,240,0.6); border-radius: 999px; text-decoration: none; {fr(14, P, 500, 1)}">Sign in</a></nav></div>')
+               f'<a href="#" style="display: flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid rgba(250,247,240,0.72); border-radius: 999px; background: rgba(16,36,29,0.42); text-decoration: none; {fr(14, P, 500, 1)}">Sign in</a></nav></div>')
     hsize = 38 if mobile else 56
     top = 96 if mobile else 132
     width = w - 2*pad if mobile else 540
