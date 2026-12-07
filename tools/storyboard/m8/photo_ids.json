@@ -1,0 +1,23 @@
+{
+ "tomato": "3acd3904c7fb344138cc5cf6a35996f6",
+ "pepper": "59561509f15e141d151b26dbbf887a39",
+ "basil": "fc1d00b93cc9d86d206ed0799e07a35b",
+ "strawberry": "49b467f650a8fa9006feeea3cf4c24b3",
+ "cucumber": "38e2cdeed18aaec2bb9fae203cfea9d3",
+ "bean": "b910f35adeda818b6ff816f34de03ffd",
+ "carrot": "a2dd8fb19bded627f713c27b1f457f8f",
+ "kale": "97fdea14865f3ce2685c40506457f404",
+ "lettuce": "84cfabe3915e4ebb071789aa46424bf9",
+ "alyssum": "b696bab3de1fcd3d62f8987f2150b56c",
+ "thyme": "a4b5071855e091d94d739f3181aed4f3",
+ "marigold": "01fd71d38db351a9f3ed7c8012db85a1",
+ "artichoke": "5538a9d8d41475992b7310200ef7fa29",
+ "bed_better": "ff8dcfedf90d4a985c41d9f8451da94a",
+ "fence_exc": "730f45b220fdda4bdc622c41e9f7b297",
+ "bed_good": "8c101204104b32a4c800fe2e3cd267d4",
+ "bed_best": "eb763090f87125f25f75771d13601554",
+ "tank": "3cc7464e2ea61124a72da682bb255b0a",
+ "fence_good": "63c03df5498e6fb8f338327a3ed7ecfc",
+ "fence_better": "8b07f80634f5843e3cc9cc81a428f1c9",
+ "fence_best": "d63ec4a83c28f6cd74fd6816a6af4765"
+}
