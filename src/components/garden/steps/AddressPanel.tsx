@@ -2,9 +2,11 @@
 
 import { fmt, uid } from "@/lib/geo";
 import { deleteSite, listSites } from "@/lib/storage";
+import { stoppedAt } from "@/lib/gardenFile";
 import { RoadQuestion } from "../../HaveSteps";
 import { AddressSearch } from "../AddressSearch";
 import { useGarden } from "../context";
+import { LABEL } from "../constants";
 import { ShapePicker, Stat } from "../ui";
 
 /** Step 1 (both roads): find the yard, pick a road, outline the garden, or reopen a saved plan. */
@@ -59,7 +61,7 @@ export function AddressPanel() {
             {saved.map((p) => (
               <li key={p.id}>
                 <button className="link strong" onClick={() => onOpen(p)}>{p.name}</button>
-                <span className="muted small">{new Date(p.savedAt).toLocaleDateString()}</span>
+                <span className="muted small">{new Date(p.savedAt).toLocaleDateString()}{stoppedAt(p, LABEL) ? ` · stopped at ${stoppedAt(p, LABEL)}` : ""}</span>
                 <button className="link" onClick={() => { deleteSite(p.id); setSaved(listSites()); }}>Delete</button>
               </li>
             ))}

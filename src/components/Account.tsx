@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, track } from "@/lib/supabase";
-import type { SiteProfile } from "@/lib/types";
+import { migrateAll, type GardenFileV2 } from "@/lib/gardenFile";
 
 /** Signed-in state, shared by the save step and the plan list. */
 export function useSession() {
@@ -17,18 +17,19 @@ export function useSession() {
   return session;
 }
 
-export async function saveToAccount(p: SiteProfile, userId: string) {
+export async function saveToAccount(p: GardenFileV2, userId: string, quiet = false) {
   if (!supabase) throw new Error("Accounts aren't set up yet.");
   const { error } = await supabase.from("plans").upsert({ id: p.id, user_id: userId, name: p.name, data: p, updated_at: new Date().toISOString() });
   if (error) throw error;
-  track("plan_saved", "account");
+  if (!quiet) track("plan_saved", "account");
 }
 
-export async function listAccountPlans(): Promise<SiteProfile[]> {
+/** Plans saved to the account, upgraded to version 2 as they are read (rows are rewritten on their next save). */
+export async function listAccountPlans(): Promise<GardenFileV2[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.from("plans").select("data").order("updated_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((r) => r.data as SiteProfile);
+  return migrateAll((data ?? []).map((r) => r.data));
 }
 
 /** Sign-in only happens at save: Google, or a sign-in link by email. */
