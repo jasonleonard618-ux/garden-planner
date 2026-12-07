@@ -161,7 +161,7 @@ def fence_scene(k, embed_concrete):
     sc.dim((bay, 0, 0), (bay, 0, -embed_concrete if concrete else -embed), (0, 14, 0),
            (fmt_ft(embed_concrete) if concrete else fmt_ft(embed)) + (' (FROST)' if concrete else ''))
     sc.dim((bay, 0, 0), (bay, 0, up), (0, -18, 0), fmt_ft(up))
-    sc.dim((0, 0, up), (bay, 0, up), (0, 0, 62 if k == 'excellent' else 10), fmt_ft(bay) + ' O.C. MAX')   # above the bay, clear of the parts
+    sc.dim((0, 0, up), (bay, 0, up), (0, 0, 40 if k == 'excellent' else 10), fmt_ft(bay) + ' O.C. MAX')   # above the bay, clear of the parts
     # apron flat on the ground outside
     yo = hp + (1.5 if k == 'excellent' else 0.2)
     sc.add((hp, yo, 0, bay - hp, yo + apron, 0.01), lambda s: s.poly([(hp, yo, 0.05), (bay - hp, yo, 0.05), (bay - hp, yo + apron, 0.05), (hp, yo + apron, 0.05)], '#fff', w=0.7)
@@ -228,7 +228,7 @@ def fence_scene(k, embed_concrete):
         sc.add((0, hp, 60, bay, hp + so, 100), wires, [])
         sc.anchors.append((15, (bay * 0.5, hp + so, X['wireStrands'][1]), 'R')); used.append(15)
         # doubled 2x8 beam, one ply each face, top flush with the posts; pulled up and apart
-        zt = up; L = 7.25; lift = 14
+        zt = up; L = 7.25; lift = 0     # plies at their true height, pulled off the post faces so the post top shows flush (Jason 12/7)
         bo = 5.0
         sc.box(-12, -hp - 1.5 - bo, zt - L + lift, bay + 12, -hp - bo, zt + lift, CEDAR, grain='x')
         sc.box(-12, hp + bo, zt - L + lift, bay + 12, hp + 1.5 + bo, zt + lift, CEDAR, grain='x', n=16, side='R', at=(bay * 0.8, hp + bo + 1.5, zt - L / 2 + lift))
@@ -237,7 +237,7 @@ def fence_scene(k, embed_concrete):
         sc.over.append(lambda s: ''.join(s.seg((x, -hp - bo - 1.5, z + lift), (x, hp + bo + 1.5, z + lift), GREY, 0.6, '2 2') for x, z in bolts))
         sc.assembly([((-12, hp + bo, zt + lift), (-12, hp, zt)), ((bay + 12, hp + bo + 1.5, zt - L + lift), (bay + 12, hp, zt - L))])
         # 2x4 rafter tails on edge, 24" long, 16" O.C. max, lifted above the beam
-        tl = X['tailLen']; oc = X['tailOC']; tlift = 34
+        tl = X['tailLen']; oc = X['tailOC']; tlift = 16
         n_t = int((bay + 16) // oc) + 1; s0 = -8 + ((bay + 16) - (n_t - 1) * oc) / 2
         for i in range(n_t):
             x = s0 + i * oc
