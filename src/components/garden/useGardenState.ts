@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, measure, ringBbox, ringCenter, terrainStats, toMerc, uid } from "@/lib/geo";
 import { clockOffsetHours, dayWindow, gridCorners, lightAt, pointSunSplit, prepare, SEASON_DATES, sunColor } from "@/lib/shade";
 import { listSites, saveSite } from "@/lib/storage";
-import type { BedKind, LngLat, MyBed, Place, Road, Season, SiteData, SiteObject, SiteProfile, SunStats, Terrain, TerrainStats, SurfaceGrid } from "@/lib/types";
+import { GARDEN_FILE_VERSION, LAST_WORK_STEP, openStepId, STEP_NAMES, type GardenFileV2 } from "@/lib/gardenFile";
+import type { BedKind, LngLat, MyBed, Place, Road, Season, SiteData, SiteObject, SunStats, Terrain, TerrainStats, SurfaceGrid } from "@/lib/types";
 import { rectAt } from "../HaveSteps";
 import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
 import type { DraftApi, DrawMode } from "../MapView";
@@ -19,7 +20,7 @@ import { sunnierSpots } from "@/lib/bestspot";
 import { bedsArea, bedSun, DEFAULT_BEDS, fitBeds, type BedOptions } from "@/lib/beds";
 import { planBeds } from "@/lib/layout";
 import type { Kind } from "@/data/crops";
-import { ROADS, SEASON_SHORT, YEAR, type Grid, type Load } from "./constants";
+import { LABEL, ROADS, SEASON_SHORT, YEAR, type Grid, type Load } from "./constants";
 import { getJson, gridCenter, groundOnlyGrid, pickBeds, pointInPoly, ringInsideGrid } from "./helpers";
 
 /**
@@ -52,7 +53,7 @@ export function useGardenState(initialQuery?: string) {
 
   const [profileId, setProfileId] = useState<string>(uid());
   const [profileName, setProfileName] = useState("");
-  const [saved, setSaved] = useState<SiteProfile[]>([]);
+  const [saved, setSaved] = useState<GardenFileV2[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [road, setRoad] = useState<Road | null>(null);
@@ -76,7 +77,7 @@ export function useGardenState(initialQuery?: string) {
   const setBuildC = (c: BuildChoices) => { setBuild(c); if (!!c.hives !== !!bees.stand) setBees((b) => ({ ...b, stand: !!c.hives })); };
   useEffect(() => { if (beesOpen) track("tool_opened", "bees:" + beeTab); }, [beesOpen, beeTab]);
   const session = useSession();
-  const [cloud, setCloud] = useState<SiteProfile[]>([]);
+  const [cloud, setCloud] = useState<GardenFileV2[]>([]);
   useEffect(() => { if (session) listAccountPlans().then(setCloud).catch(() => {}); else setCloud([]); }, [session]);
   useEffect(() => { track("step_reached", String(step + 1)); }, [step]);
   useEffect(() => { if (view) track("tool_opened", view); }, [view]);
@@ -438,12 +439,34 @@ export function useGardenState(initialQuery?: string) {
     setFlyTo({ center: c, zoom: 19.5, key: Date.now(), padLeft: phone ? 0 : 560, padBottom: phone ? Math.round(window.innerHeight * 0.56) : 0 });
   };
 
-  // ---------- saving ----------
-  const buildProfile = (): SiteProfile | null =>
-    place && {
+  // ---------- saving (garden file v2, M10) ----------
+  // Saved progress (M7b): before the first save the plan lives only in this tab. After it (or after opening a
+  // saved plan) every change saves by itself, to this browser and, when signed in, to the account.
+  const [createdAt, setCreatedAt] = useState<string | null>(null);
+  // The id of the plan that is saved; a new address starts a new, unsaved plan.
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const savedOnce = savedId === profileId;
+  const [finished, setFinished] = useState(false);
+  const [saveState, setSaveState] = useState<"unsaved" | "saving" | "saved" | "offline">("unsaved");
+  const [savedAtMs, setSavedAtMs] = useState<number | null>(null);
+  // The step to come back to: the last one worked on, never Save itself.
+  const [workStep, setWorkStep] = useState(0);
+  useEffect(() => { if (step !== 8) setWorkStep(step); if (step === LAST_WORK_STEP) setFinished(true); }, [step]);
+  useEffect(() => {
+    if (profileId === savedId) return;
+    setFinished(step === LAST_WORK_STEP); setCreatedAt(null); setSaveState("unsaved"); setSavedAtMs(null);
+  }, [profileId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const buildProfile = (): GardenFileV2 | null => {
+    if (!place) return null;
+    const savedAt = new Date().toISOString();
+    return {
+      schemaVersion: GARDEN_FILE_VERSION,
       id: profileId,
       name: profileName.trim() || place.label.split(",")[0],
-      savedAt: new Date().toISOString(),
+      savedAt,
+      createdAt: createdAt ?? savedAt,
+      progress: { step: STEP_NAMES[workStep], finished },
       place, garden, objects, imagery,
       beds: bedOpts, picks, build: buildC, goals,
       bees: bees.hives || bees.stand || bees.plants.length || bees.hive ? bees : undefined,
@@ -462,26 +485,80 @@ export function useGardenState(initialQuery?: string) {
         site: site.state === "done" ? site.data : null,
       },
     };
+  };
+
+  /** Write the plan to this browser, then the account. Returns false when the account didn't take it. */
+  const pendingCloud = useRef(false);
+  const persist = async (p: GardenFileV2, quiet: boolean) => {
+    saveSite(p);
+    setSaved(listSites());
+    if (!createdAt) setCreatedAt(p.createdAt);
+    setSavedId(p.id);
+    setSavedAtMs(Date.now());
+    if (!session) { setSaveState("saved"); return true; }
+    try {
+      await saveToAccount(p, session.user.id, quiet);
+      pendingCloud.current = false;
+      setSaveState("saved");
+      setCloud(await listAccountPlans());
+      return true;
+    } catch {
+      // Offline or the account didn't answer: the change waits in this browser and goes up on the next save.
+      pendingCloud.current = true;
+      setSaveState("offline");
+      return false;
+    }
+  };
 
   const onSave = async () => {
     const p = buildProfile();
     if (!p) return;
-    saveSite(p);
-    setSaved(listSites());
+    lastKey.current = inputKey;
+    const ok = await persist(p, false);
     if (session) {
-      try {
-        await saveToAccount(p, session.user.id);
-        setCloud(await listAccountPlans());
-        setToast(`Saved “${p.name}” to your account`);
-      } catch {
-        setToast(`Saved “${p.name}” in this browser. Your account didn't respond, so try again later.`);
-      }
+      setToast(ok ? `Saved “${p.name}” to your account` : `Saved “${p.name}” in this browser. Your account didn't respond, so try again later.`);
     } else {
       track("plan_saved", "browser");
       setToast(`Saved “${p.name}” in this browser`);
     }
   };
-  const onOpen = (p: SiteProfile) => {
+
+  // Everything the person has entered (not what is worked out from it). A change here is what autosaves.
+  const inputKey = place ? JSON.stringify([profileId, profileName, place, garden, objects, imagery, bedOpts, picks, buildC, goals, bees, road, myBeds, workStep, finished]) : "";
+  const lastKey = useRef<string | null>(null);
+  const baseline = useRef(false);
+  useEffect(() => {
+    if (!savedOnce || !inputKey) return;
+    // Just opened a saved plan: what's on screen is what's saved.
+    if (baseline.current) { baseline.current = false; lastKey.current = inputKey; return; }
+    if (inputKey === lastKey.current && !pendingCloud.current) return;
+    setSaveState("saving");
+    const t = setTimeout(() => {
+      const p = buildProfile();
+      if (!p) return;
+      lastKey.current = inputKey;
+      persist(p, true);
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [inputKey, savedOnce]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back online: send what waited in the browser.
+  useEffect(() => {
+    const up = () => { if (pendingCloud.current && savedOnce) { const p = buildProfile(); if (p) persist(p, true); } };
+    window.addEventListener("online", up);
+    return () => window.removeEventListener("online", up);
+  });
+
+  /** Finish later: save now and say where the plan will open. Before the first save, go to the Save step. */
+  const finishLater = async () => {
+    if (!savedOnce) { show(8); return; }
+    const p = buildProfile();
+    if (!p) return;
+    lastKey.current = inputKey;
+    await persist(p, true);
+    setToast(finished ? `Saved “${p.name}”` : `Saved at ${LABEL[workStep]}. Next time you open “${p.name}”, the planner starts right here.`);
+  };
+
+  const onOpen = (p: GardenFileV2) => {
     setProfileId(p.id);
     setProfileName(p.name);
     setImagery(p.imagery ?? "usgs");
@@ -494,7 +571,15 @@ export function useGardenState(initialQuery?: string) {
     const r: Road | null = p.road ?? (p.garden ? "new" : null);
     setRoad(r);
     setMyBeds(p.myBeds ?? []);
-    setStep(r === "have" ? 9 : p.garden ? 1 : 0);
+    setCreatedAt(p.createdAt);
+    setFinished(p.progress.finished);
+    const at = openStepId(p);
+    setStep(at);
+    setWorkStep(at === 8 ? 0 : at);
+    setSavedId(p.id);
+    setSaveState("saved");
+    setSavedAtMs(Date.parse(p.savedAt) || null);
+    baseline.current = true;
   };
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -543,6 +628,7 @@ export function useGardenState(initialQuery?: string) {
     sunStats, spotResult, mapSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
     area, bedRows, bestSun, frost, siteState, have, mySuns, annual, haveRows, recent,
     plan, plantSuns, plantBest, lastYearByBed, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
+    savedOnce, saveState, savedAtMs, finishLater, finished, workStep,
     buildProfile, onSave, onOpen, fileInput, drawing, rectMode, s, mainSoil, steps, pos,
     hasBeds, reachedOf, show, go, nextStep, nextOk, toBeds, pickRoad,
   };
