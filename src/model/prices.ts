@@ -26,7 +26,7 @@ const lf = (sku: string, item: string, usd: number, source = APP, placeholder = 
   ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
 
 export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-01.1",
+  version: "2026-12-07.1",
   entries: [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
     lf("cedar-2x10", "Cedar 2×10", 5.25),
@@ -34,6 +34,7 @@ export const DEFAULT_PRICES: PriceBook = {
     lf("cedar-2x6", "Cedar 2×6", 3.0),
     lf("cedar-2x4", "Cedar 2×4", 1.75),
     lf("cedar-4x4", "Cedar 4×4", 3.75),
+    lf("cedar-1x2", "Cedar 1×2", 0.75, TBD, true),
     lf("pine-2x10", "Untreated pine 2×10", 2.36),
     lf("pine-2x6", "Untreated pine 2×6", 1.35),
     lf("pine-4x4", "Untreated pine 4×4", 1.69),
@@ -77,6 +78,7 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "hanger-fasteners-100", item: "Hanger nails or connector screws, box of 100", unit: "box", usd: 12, region: "US", source: TBD, asOf: "2026-12-03", placeholder: true },
     { sku: "wire-strainer", item: "In-line ratchet wire strainer", unit: "ea", usd: 4, region: "US", source: TBD, asOf: "2026-12-03", placeholder: true },
     { sku: "crimp-sleeve", item: "Crimp sleeve, 12.5 ga", unit: "ea", usd: 0.25, region: "US", source: TBD, asOf: "2026-12-03", placeholder: true },
+    { sku: "screw-batten-100", item: '1 1/4" exterior screws, box of 100', unit: "box", usd: 9, region: "US", source: TBD, asOf: "2026-12-07", placeholder: true },
     { sku: "screw-tails", item: "Exterior screws for rafter tails, 3 in", unit: "box", usd: 25, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "gate-kit-good", item: "4 ft garden gate kit", unit: "kit", usd: 60, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "gate-kit-better", item: "4 ft gate kit", unit: "kit", usd: 90, region: "US", source: APP, asOf: "2026-11-27" },

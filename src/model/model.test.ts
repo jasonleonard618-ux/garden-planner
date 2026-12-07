@@ -11,7 +11,7 @@ import { buildSummary } from "./summary.ts";
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
-import { BUILD_SUMMARY, CONCRETE_POST_SHEETS, FOOTING, GENERAL_NOTES, RABBIT_CLOTH, STATE_FROST, frostFor, type BuildType } from "./rules.ts";
+import { BUILD_SUMMARY, CONCRETE_POST_SHEETS, FOOTING, GENERAL_NOTES, LUMBER, RABBIT_CLOTH, STATE_FROST, frostFor, type BuildType } from "./rules.ts";
 import type { GardenFile } from "./types.ts";
 import type { SiteProfile } from "../lib/types.ts";
 
@@ -31,7 +31,7 @@ test("sample garden: round trip matches the stored numbers", () => {
   const by = (k: string) => t.packs.find((p) => p.key === k)!.byLength;
   assert.deepEqual(by("fence:cedar-4x4"), { 14: 20 });       // D2: 14 ft stock
   assert.deepEqual(by("fence:cedar-2x8"), { 8: 1, 12: 9, 14: 5, 16: 10 });
-  assert.deepEqual(by("fence:cedar-2x4"), { 8: 1, 16: 36 });
+  assert.deepEqual(by("fence:cedar-2x4"), { 16: 43 });         // incl. the 12/7 mid-rails behind the cloth batten
   assert.deepEqual(by("fence:steel-panel"), { 16: 7 });
   assert.deepEqual(by("bed:cedar-2x10"), { 12: 32 });
   assert.deepEqual(by("bed:cedar-4x4"), { 14: 4 });          // D7: optimizer, 32 corner posts
@@ -280,6 +280,23 @@ test("A2: Excellent fence gets 24 in hardware cloth around the whole perimeter, 
   }
   // priced (placeholder) so the bid total includes it
   assert.ok(t.cost.lines.some((l) => l.sku === "hw-cloth-2x50" && l.extUsd > 0));
+});
+
+test("M7c redline: a 1×2 cedar cloth batten in every Excellent bay, screwed 12 in O.C.", () => {
+  const f = sample(), t = takeoff(f);
+  const bays = t.pieces.filter((p) => p.tag === "CP");
+  const bt = t.pieces.filter((p) => p.tag === "BT");
+  assert.ok(bt.length > 0);
+  assert.equal(bt.reduce((s, p) => s + p.qty, 0), bays.reduce((s, p) => s + p.qty, 0));      // one per bay, none on the gate
+  assert.ok(bt.every((p) => p.member === "1x2" && p.species === "cedar"));
+  assert.ok(t.counts.some((c) => c.sku === "screw-batten-100" && c.qty >= 1));
+  assert.ok(t.cost.lines.some((l) => l.sku === "cedar-1x2" && l.extUsd > 0));                  // priced (placeholder)
+  assert.equal(RABBIT_CLOTH.batten.basis.kind, "owner");
+  // the batten screws into a mid-rail behind the cloth's top edge (24 in falls mid-panel)
+  assert.equal(t.pieces.filter((p) => p.tag === "RM").reduce((s, p) => s + p.qty, 0), bays.reduce((s, p) => s + p.qty, 0));
+  assert.ok(RABBIT_CLOTH.midRailTopIn.value - LUMBER["2x4"].w < RABBIT_CLOTH.heightIn.value && RABBIT_CLOTH.heightIn.value < RABBIT_CLOTH.midRailTopIn.value);
+  for (const tier of ["good", "better", "best"] as const)
+    assert.equal(takeoff({ ...f, fence: { ...f.fence!, tier } }).pieces.some((p) => p.tag === "BT"), false);
 });
 
 test("A3: general notes (Not engineered, footing rule) export to rules.json", () => {

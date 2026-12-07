@@ -19,10 +19,11 @@ def ft(x): return fmt_ft(x)
 
 DRAWN_HERE = ['A-101', 'B-201', 'F-100', 'F-201', 'D-101']       # sheets this generator draws to the garden
 TITLES = {'G-001': 'Cover, site plan', 'A-101': 'Garden layout', 'B-201': 'Bed framing, cut list', 'F-100': 'Fence layout, posts',
-          'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame'}
+          'F-201': 'Fence cut list', 'F-501': 'Gate details', 'D-101': 'Drip', 'E-101': 'Grow-light frame',
+          'B-901': 'Bed, exploded', 'F-901': 'Fence, exploded'}
 
 
-ORDER = ['A-101', 'B-101', 'B-102', 'B-103', 'B-104', 'B-201', 'F-100', 'F-101', 'F-102', 'F-103', 'F-104', 'F-201', 'F-501', 'D-101']
+ORDER = ['A-101', 'B-101', 'B-102', 'B-103', 'B-104', 'B-201', 'B-901', 'F-100', 'F-101', 'F-102', 'F-103', 'F-104', 'F-201', 'F-501', 'F-901', 'D-101']
 
 
 def issued_sheets(g):
@@ -34,6 +35,7 @@ def issued_sheets(g):
         return list(g['issued'])
     out = {'A-101', M.BED_TIERS[g['bed']['tier']]['sheet'], 'B-201', 'F-100', M.FENCE_TIERS[g['fence']['tier']]['sheet'], 'F-201'}
     if g['fence']['tier'] == 'excellent': out.add('F-501')
+    out.update({'B-901', 'F-901'})   # M7c: exploded views of every bed and fence level in the set (NCS type 9 = 3D views)
     if g.get('drip'): out.add('D-101')
     for a in M.chosen_alternates(): out.update(a['sheets'])
     return [no for no in ORDER if no in out]
@@ -240,7 +242,7 @@ def stock_txt(pk):
     return ', '.join(f'{n} × {f}\'' for f, n in pk['by_len'].items())
 
 
-def cutdiag(x, y, w, pk, title):
+def cutdiag(x, y, w, pk, title, rh=18, pitch=25):
     """Stock boards drawn to proportion, one row per cutting pattern."""
     out = [f'<text x="{x}" y="{y}" font-family="{SANS}" font-size="10.5" font-weight="600" letter-spacing="0.06em" fill="{INK}">{esc(title.upper())}</text>',
            f'<text x="{x + w}" y="{y}" font-family="{SANS}" font-size="9.5" text-anchor="end" fill="{GREY}">{esc(stock_txt(pk))} · offcut {round(pk["waste_in"] / 12, 1)} ft</text>',
@@ -248,20 +250,20 @@ def cutdiag(x, y, w, pk, title):
     Lmax = pk['stock_ft'] * 12; k = (w - 44) / Lmax; yy = y + 14
     for (sf, pat), n in pk['patterns']:
         L = sf * 12; bw = L * k
-        out.append(f'<text x="{x}" y="{yy + 13}" font-family="{SANS}" font-size="10" font-weight="600" fill="{INK}">× {n}</text>')
+        out.append(f'<text x="{x}" y="{yy + rh * 0.7:.1f}" font-family="{SANS}" font-size="10" font-weight="600" fill="{INK}">× {n}</text>')
         bx = x + 44
-        out.append(f'<rect x="{bx:.1f}" y="{yy}" width="{bw:.1f}" height="18" fill="url(#cd-hatch)" stroke="{INK}" stroke-width="0.7"/>')
+        out.append(f'<rect x="{bx:.1f}" y="{yy}" width="{bw:.1f}" height="{rh}" fill="url(#cd-hatch)" stroke="{INK}" stroke-width="0.7"/>')
         cx = bx
         for tag, ln in pat:
             pw = ln * k
-            out.append(f'<rect x="{cx:.1f}" y="{yy}" width="{pw:.1f}" height="18" fill="{CEDAR}" stroke="{INK}" stroke-width="0.9"/>')
+            out.append(f'<rect x="{cx:.1f}" y="{yy}" width="{pw:.1f}" height="{rh}" fill="{CEDAR}" stroke="{INK}" stroke-width="0.9"/>')
             lbl = f'{tag} · {ft(ln)}' if pw > 62 else (tag if pw > 16 else '')
-            if lbl: out.append(f'<text x="{cx + pw / 2:.1f}" y="{yy + 12.5}" font-family="{SANS}" font-size="8.5" text-anchor="middle" fill="{INK}">{esc(lbl)}</text>')
+            if lbl: out.append(f'<text x="{cx + pw / 2:.1f}" y="{yy + rh * 0.7:.1f}" font-family="{SANS}" font-size="8.5" text-anchor="middle" fill="{INK}">{esc(lbl)}</text>')
             cx += pw + M.KERF * k
         rest = L - sum(p[1] for p in pat) - M.KERF * len(pat)
-        if rest * k > 44: out.append(f'<text x="{bx + bw - 4:.1f}" y="{yy + 12.5}" font-family="{SANS}" font-size="8" text-anchor="end" fill="{GREY}">{esc(ft(max(rest, 0)))}</text>')
-        if sf * 12 < Lmax: out.append(f'<text x="{bx + bw + 6:.1f}" y="{yy + 12.5}" font-family="{SANS}" font-size="8.5" fill="{GREY}">{sf}\'</text>')
-        yy += 25
+        if rest * k > 44: out.append(f'<text x="{bx + bw - 4:.1f}" y="{yy + rh * 0.7:.1f}" font-family="{SANS}" font-size="8" text-anchor="end" fill="{GREY}">{esc(ft(max(rest, 0)))}</text>')
+        if sf * 12 < Lmax: out.append(f'<text x="{bx + bw + 6:.1f}" y="{yy + rh * 0.7:.1f}" font-family="{SANS}" font-size="8.5" fill="{GREY}">{sf}\'</text>')
+        yy += pitch
     return ''.join(out), yy - y
 
 
@@ -650,7 +652,7 @@ def sheet_F201(g, ft_):
     cnt = {}
     for m, ps in ft_['pieces'].items():
         for tg, ln in ps: cnt[(tg, m, round(ln, 3))] = cnt.get((tg, m, round(ln, 3)), 0) + 1
-    order = ['PS', 'K', 'R', 'V', 'CP', 'B', 'T', 'H', 'G1', 'G2', 'G3', 'SL', 'GP']
+    order = ['PS', 'K', 'R', 'V', 'RM', 'CP', 'BT', 'B', 'T', 'H', 'G1', 'G2', 'G3', 'SL', 'GP']
     def base(tg):
         for o in sorted(order, key=len, reverse=True):
             if tg.startswith(o) and (tg[len(o):].isdigit() or tg[len(o):] == ''): return o
@@ -683,11 +685,11 @@ def sheet_F201(g, ft_):
     svg.append(f'<text x="40" y="{yy:.0f}" font-family="{SANS}" font-size="9.5" fill="{GREY}">Dashed lines = post centres. Beam pieces measured end to end; short sides end 3 1/4" inside the corner post centres.</text>')
     # cutting diagrams
     cy = 50
-    for m in ['4x4', '2x8', '2x4', '2x6', 'panel']:
+    for m in ['4x4', '2x8', '2x4', '1x2', '2x6', 'panel']:
         if m not in ft_['packs']: continue
         pk = ft_['packs'][m]
-        nm = {'4x4': '4×4 cedar posts', '2x8': '2×8 cedar', '2x4': '2×4 cedar', '2x6': '2×6 PT sill', 'panel': 'Cattle panel, 16 ft × 50 in'}[m]
-        d, hgt = cutdiag(790, cy, 420, pk, f'3 · {nm}'); svg.append(d); cy += hgt + 22
+        nm = {'4x4': '4×4 cedar posts', '2x8': '2×8 cedar', '2x4': '2×4 cedar', '1x2': '1×2 cedar battens', '2x6': '2×6 PT sill', 'panel': 'Cattle panel, 16 ft × 50 in'}[m]
+        d, hgt = cutdiag(790, cy, 420, pk, f'3 · {nm}', rh=15, pitch=20); svg.append(d); cy += hgt + 18   # tighter rows (12/7 battens added a diagram)
     # A2: 24 in hardware cloth, walked around the perimeter (gate included) roll by roll, laps at each splice
     rc = M.R['rabbitCloth']
     if g['fence']['tier'] in rc['tiers']:
@@ -723,12 +725,13 @@ def sheet_F201(g, ft_):
         'Gate brace G3 is listed long; cut it to fit the assembled frame.',
         f'Concrete: {ft_["bags_per_post"]} bags per post at {M.FOOTING["bagYieldCuFt"]["value"]:g} cu ft per 50 lb bag (bag label; check yours).',
     ]
-    cut_html += f'<div style="position: absolute; left: 40px; top: 860px; width: 700px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}">' + sec(*general_notes('F-201')) + '</div>'
+    cut_html += f'<div style="position: absolute; left: 40px; top: {max(860, yy + 24):.0f}px; width: 700px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}">' + sec(*general_notes('F-201')) + '</div>'
     html = cut_html + notes_col(1240, 40, 296, [
         ('Order', table(['Material', 'Stock', 'Qty', 'Footage'], order_rows(ft_['packs']), ['46%', '18%', '14%', '22%'])),
         ('Also order', table(['Item', 'Qty', 'Note'], [[esc(a), f'{q} {u}', esc(nt)] for a, q, u, nt in ft_['other']], ['40%', '20%', '40%'])),
-        ('Notes', numbered(notes)),
     ])
+    # notes sit under the cutting diagrams in the middle column (the order tables fill the right column)
+    html += f'<div style="position: absolute; left: 790px; top: {cy + 16:.0f}px; width: 420px; font-family: {SANS}; font-size: 10.5px; line-height: 1.42; color: {INK}">' + sec('Notes', numbered(notes)) + '</div>'
     return page('F-201 Fence cut list', sheet_frame(''.join(svg), html, tb(g, 'F-201', 'Fence cut list', f'Fence · {tier["name"]} ({round(ft_["fence_lf"] / 12)} lin ft + gate)')))
 
 

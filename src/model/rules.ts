@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-03.1";
+export const RULES_VERSION = "2026-12-07.1";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -23,12 +23,13 @@ const source = (cite: string, asOf: string, url?: string): Basis => ({ kind: "so
 
 // ---------------------------------------------------------------- lumber
 
-export type Nominal = "2x4" | "2x6" | "2x8" | "2x10" | "4x4";
+export type Nominal = "1x2" | "2x4" | "2x6" | "2x8" | "2x10" | "4x4";
 export type Member = Nominal | "panel";
 export type Species = "cedar" | "pine" | "pt";
 
 /** Actual dressed sizes (labels use the nominal name only) and the lengths a yard usually stocks, in feet. */
 export const LUMBER: Record<Nominal, { label: string; t: number; w: number; stockFt: number[] }> = {
+  "1x2": { label: "1×2", t: 0.75, w: 1.5, stockFt: [8] },
   "2x4": { label: "2×4", t: 1.5, w: 3.5, stockFt: [8, 10, 12, 16] },
   "2x6": { label: "2×6", t: 1.5, w: 5.5, stockFt: [8, 10, 12, 16] },
   "2x8": { label: "2×8", t: 1.5, w: 7.25, stockFt: [8, 10, 12, 14, 16] },
@@ -213,6 +214,13 @@ export const RABBIT_CLOTH = {
   spliceLapIn: { value: 6, basis: practical("overlap 6 in where one roll meets the next") } as Rule<number>,
   fastenOC: { value: 6, basis: practical("1 in HDG poultry staples every 6 in along the top and bottom edges, into kickboard, frame rail and gate frame") } as Rule<number>,
   staplesPerBox: 250,
+  /** M7c redline (Jason, 2026-12-07): a 1×2 cedar batten over the cloth's top edge in every bay hides the cut wire ends
+   *  and clamps the cloth to the frame rail. The gate keeps staples into its frame (F-501). */
+  batten: { value: "1×2 cedar batten over the top edge of the cloth, every bay, screwed through the cloth into the frame rail", basis: owner("2026-12-07", "M7c redline") } as Rule<string>,
+  battenScrewOC: { value: 12, basis: practical("1 1/4 in exterior screws every 12 in, 2 in from each end") } as Rule<number>,
+  battenScrewsPerBox: 100,
+  /** The cloth's top edge (24 in) falls mid-panel, so each bay frame gets a 2×4 mid-rail behind it for the batten screws. */
+  midRailTopIn: { value: 25, basis: practical("2×4 cedar mid-rail between the frame cleats, top 1 in above the cloth, backing for the batten") } as Rule<number>,
   tiers: ["excellent"] as FenceTier[],
   source: "Jason 2026-12-01 (A2)",
 };
@@ -337,7 +345,7 @@ export type GeneralNote = { id: string; title: string; text: string; appliesTo: 
 /** A7 (Jason, 2026-12-02): the footing note goes only on sheets that set posts in concrete (fence sheets, the fence
  *  layout and cut list, gate details and the garden layout); "Not engineered" stays on every sheet. Bed, tank and drip
  *  sheets don't carry the footing note. */
-export const CONCRETE_POST_SHEETS = ["A-101", "F-100", "F-101", "F-102", "F-103", "F-104", "F-201", "F-501"];
+export const CONCRETE_POST_SHEETS = ["A-101", "F-100", "F-101", "F-102", "F-103", "F-104", "F-201", "F-501", "F-901"];
 
 export const GENERAL_NOTES: GeneralNote[] = [
   {
