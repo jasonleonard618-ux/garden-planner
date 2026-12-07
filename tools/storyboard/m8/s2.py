@@ -90,22 +90,60 @@ def calendar():
     def leg(seg):
         return nowrap(ontitle(seg)).replace('border-radius: 7px; background: #1F4A36', f'border-radius: 7px; background: {P}')
     s = between(s, '<div style="position: absolute; left: 56px; top: 104px', svg, leg)
-    return s.replace(svg, svg.replace('top: 0"', 'top: 34px"'), 1)
+    s = s.replace(svg, svg.replace('top: 0"', 'top: 34px"'), 1)
+    i = s.index(svg.replace('top: 0"', 'top: 34px"')); j = s.index('</svg>', i)
+    g = s[i:j]
+    # Jason 12/7: row rules ran through the crop names. Rules now sit between rows, under each one.
+    g = re.sub(r'<line x1="100" y1="([\d.]+)" x2="1390" y2="[\d.]+"', lambda m: f'<line x1="100" y1="{float(m.group(1)) + 22:.1f}" x2="1390" y2="{float(m.group(1)) + 22:.1f}"', g)
+    # Jason 12/7: harvest bars take the colour of the crop's own dot, so each row reads as one plant
+    out, col = '', None
+    for tok in re.split(r'(<circle cx="110" cy="[\d.]+" r="6" fill="#[0-9A-Fa-f]{6}"></circle>|<rect [^>]*rx="10" fill="#E2A23B"></rect>)', g):
+        m = re.match(r'<circle cx="110" cy="[\d.]+" r="6" fill="(#[0-9A-Fa-f]{6})"', tok)
+        if m: col = m.group(1)
+        if col and tok.endswith('rx="10" fill="#E2A23B"></rect>'): tok = tok.replace('fill="#E2A23B"', f'fill="{col}"')
+        out += tok
+    # frost lines: the old pale blue (1.6:1 on paper) becomes ink, text at 7:1
+    out = out.replace('stroke="#9CC4FF"', 'stroke="#5F6963"').replace('fill="#9CC4FF"', 'fill="#47534D"')
+    s = s[:i] + out + s[j:]
+    # legend: Harvest swatch shows the crop colours instead of one gold bar
+    s = s.replace('<span style="width: 30px; height: 14px; border-radius: 7px; background: #E2A23B"></span>Harvest',
+                  '<span style="width: 30px; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #D9472B 0 33%, #E08A1E 33% 66%, #4E8A3A 66%)"></span>Harvest', 1)
+    return s
 
 def week():
     s = swap_header(src('GROW-07-This-week'), 'My gardens')
-    s = s.replace(ROOTBG, ROOTBG + bandbox(212), 1)
+    s = s.replace(ROOTBG, ROOTBG + bandbox(228), 1)
     pills = '<div style="display: flex; gap: 6px; flex-wrap: wrap">'
     s = between(s, '<section style="position: absolute; left: 56px; top: 104px', pills,
                 lambda g: nowrap(ontitle(g)).replace('<span style="font-size: 13px">20 days', f'<span style="font-size: 13px; color: {P}">20 days'))
-    s = s.replace(pills, pills.replace('flex-wrap: wrap', 'flex-wrap: wrap; margin-top: 42px'), 1)
+    s = s.replace(pills, pills.replace('flex-wrap: wrap', 'flex-wrap: wrap; margin-top: 58px'), 1)
     # the week's dates move to the top of the side column, so a wide title never crowds them
     d0 = '<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">'
     i = s.index(d0); j = s.index('</span></span>', i) + len('</span></span>')
     date = s[i:j].replace(d0, '<div style="position: absolute; left: 984px; right: 56px; top: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px">', 1)[:-len('</span>')] + '</div>'
     s = s[:i] + s[j:]
-    s = s.replace('<aside style="position: absolute; left: 984px; right: 56px; top: 104px;', date + '<aside style="position: absolute; left: 984px; right: 56px; top: 238px;', 1)
-    return s
+    s = s.replace('<aside style="position: absolute; left: 984px; right: 56px; top: 104px;', date + '<aside style="position: absolute; left: 984px; right: 56px; top: 254px;', 1)
+    # Jason 12/7: the list read as lost. A photo per task (real ones only), and the list sits on paper with
+    # hairlines instead of a cream box. Radish and hive have no photo in the library yet: a linen square holds the place.
+    box = '<div style="flex: 1; min-height: 0; padding: 4px 22px 8px; border-radius: 8px; background: #F2ECDF; border: 1px solid #D8CFBC">'
+    s = s.replace(box, '<div style="flex: 1; min-height: 0; border-bottom: 1px solid #D8CFBC">', 1)
+    li = 'grid-template-columns: 44px 30px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px 0;'
+    s = s.replace(li, 'grid-template-columns: 40px 52px 26px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 10px 0;')
+    import json
+    ph = json.load(open('/home/user/m8/gen/photo_ids.json'))
+    pics = [ph['tomato'], ph['basil'], ph['lettuce'], None, '01aff3fc869db754859db4cc9486ec17', None, ph['fence_exc']]
+    alts = ['Tomato plant', 'Basil', 'Lettuce', '', 'Colorado potato beetles on a potato leaf', '', 'Garden fence with its gate']
+    out, k = '', 0
+    for part in s.split('<input type="checkbox" id="t'):
+        if k:
+            pic = pics[k - 1]
+            th = (f'<img src="/_blob/{pic}" alt="{alts[k - 1]}" style="width: 52px; height: 52px; border-radius: 4px; object-fit: cover; display: block">' if pic else
+                  f'<span aria-hidden="true" style="width: 52px; height: 52px; border-radius: 4px; background: {T["linen"]}; display: block"></span>')
+            out += th + '<input type="checkbox" id="t' + part
+        else:
+            out += part
+        k += 1
+    return out
 
 SHOPIMG = {'LUMBER': s1.IMG['bed'][1], 'CONCRETE AND GRAVEL': s1.IMG['path'][1], 'FENCING AND WIRE': s1.IMG['fence'][3], 'GARDEN CENTER AND IRRIGATION': s1.IMG['soil'][0]}
 def shop():

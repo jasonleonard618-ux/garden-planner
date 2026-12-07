@@ -3,8 +3,15 @@ import verify as V
 from kit import *
 import s2
 OK, FLAG = V.OK, V.FLAG
+INFO = f'<span style="{mono(11, T["ink2"], "0.08em", 600, True)}">For the build</span>'
 NOTE = f'<span style="{mono(11, T["ink2"], "0.08em", 600, True)}">Layout only</span>'
 SECTIONS = [
+ ('Arrival · sunrise video (your 12/7 asset)', [
+  ('About 3.5 s, easing out', '4.04 s of footage plays fast at first and slows as it lands (rate 1.52 down to 0.85), so the whole run takes 3.5 s. The wordmark shows from about 1.0 to 2.6 s, then the headline and form fade in', OK),
+  ('Final frame = the static hero', 'The still hero is the clip\'s last decoded frame, same crop and position, so the hand-off doesn\'t jump', OK),
+  ('Return visits, reduced motion, slow media', 'One saved flag (no ID, no account) skips the clip next time; reduced motion and a clip not playing within 0.9 s both show the still at once; a click, key or scroll skips', OK),
+  ('Top bar stays crisp', 'Top scrim and night-backed Sign in unchanged. The last frame puts the sun behind Features, so a soft local shade keeps every link at 4.5:1 or better (worst pixel 4.8:1)', OK),
+  ('Files', 'Your clip is HEVC, which Chrome can\'t always play: served as WebM (1.3 MB) and H.264 MP4 (2.0 MB, 0.8 MB phone)', INFO)]),
  ('UX1 · one flow, defaults plus drawers', [
   ('One terracotta action per screen; in-flow screens keep the 7-step bar', 'The band only recolours the bar (done = mist, current = light terracotta). Steps keeps its single Next button in the band; every other action stays where it was', OK),
   ('Detail stays in drawers, nothing new on the surface', 'How we figure the hours · Is 4 × 8 ideal? · Source · How the steps are grouped · Where prices come from', OK),
@@ -43,6 +50,6 @@ def board():
            f'<p style="margin: 0; max-width: 940px; {fr(16, T["mist"])}">Each S2 board sits beside its Gate 2 version in the Stage 2 row. Rows marked Layout only moved things to fit the band; no words or numbers changed. Rows marked Carried, flagged were already wrong before M8.</p></div>')
     body = (f'<div style="width: 1440px; background: {T["paper"]}; font-family: {FR}; color: {T["ink"]}">{s2.band(top)}'
             f'<div style="padding: 44px 72px 64px; display: flex; flex-direction: column; gap: 36px">{secs}</div></div>')
-    return doc('M8 S2 · Verification checklist', 1440, 1735, body)
+    return doc('M8 S2 · Verification checklist', 1440, 2117, body)
 if __name__ == '__main__':
     open('/home/user/m8/out/project/M8-S2-Verify.dc.html', 'w').write(board())
