@@ -233,7 +233,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   const angles = interiorAngles(file.outline);
   if (nSides % 2 === 1 || angles.some((a) => Math.abs(a - 90) > 1)) notes.push("Pergola beam corners on this outline are not square: the corner beam detail is by the builder.");
   const longest = lay.sides.reduce((m, s) => (s.lengthIn > m.lengthIn + EPS ? s : m), lay.sides[0]).index;
-  let tails = 0;
+  let tails = 0, battenScrews = 0;
   const beams: BeamRun[] = [];
   for (const s of lay.sides) {
     for (const r of s.runs) {
@@ -243,6 +243,9 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
       pieces.push({ tag: "R", member: "2x4", species: "cedar", lengthIn: cl, qty: 2 * r.bays, scope: "fence", sheet, desc: "Panel frame rail, top and bottom" });
       pieces.push({ tag: "V", member: "2x4", species: "cedar", lengthIn: EXCELLENT.frameCleat, qty: 2 * r.bays, scope: "fence", sheet, desc: "Panel frame cleat, on the post" });
       pieces.push({ tag: "CP", member: "panel", species: "steel", lengthIn: cl, qty: r.bays, scope: "fence", sheet, desc: "Cattle panel, cut at a vertical wire" });
+      pieces.push({ tag: "RM", member: "2x4", species: "cedar", lengthIn: cl - 2 * LUMBER["2x4"].t, qty: r.bays, scope: "fence", sheet, desc: "Panel frame mid-rail, behind the cloth's top edge" });
+      pieces.push({ tag: "BT", member: "1x2", species: "cedar", lengthIn: cl, qty: r.bays, scope: "fence", sheet, desc: "Cloth batten, over the top edge of the hardware cloth" });
+      battenScrews += r.bays * (Math.ceil((cl - 4) / RABBIT_CLOTH.battenScrewOC.value) + 1);
     }
     const runThrough = ((s.index - longest + nSides) % nSides) % 2 === 0 && !(nSides % 2 === 1 && s.index === (longest - 1 + nSides) % nSides);
     const [a0, a1] = runThrough ? [-EXCELLENT.runThroughPast, s.lengthIn + EXCELLENT.runThroughPast] : [EXCELLENT.hangInset, s.lengthIn - EXCELLENT.hangInset];
@@ -300,8 +303,9 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
   c("hw-cloth-2x50", `${RC.mesh.value}, 24 in × 50 ft (low 24 in of every bay and the gate)`, Math.ceil(clothFt / RC.rollFt.value), "rolls",
     `${P.toFixed(1)} ft perimeter incl. ${(f.gate.clearIn / 12).toFixed(1)} ft gate + ${clothSplices} × 6 in laps; ${RC.source}`);
   c("cloth-staples-250", '1" HDG poultry staples, box of 250', Math.ceil((2 * Math.ceil((P * 12) / RC.fastenOC.value)) / RC.staplesPerBox), "boxes",
-    `top and bottom edges of the cloth, ${RC.fastenOC.value} in O.C.; ${RC.source}`);
+    `bottom edge into the kickboard and tacking the top edge before the batten, ${RC.fastenOC.value} in O.C.; ${RC.source}`);
   c("fence-staples-lb", '1 1/2" HDG fence staples', Math.ceil(lf / 50 + 1), "lb", "panels to frames");
+  c("screw-batten-100", '1 1/4" exterior screws, box of 100', Math.ceil(battenScrews / RC.battenScrewsPerBox), "boxes", `cloth battens, ${RC.battenScrewOC.value} in O.C. (${battenScrews} screws); M7c redline 2026-12-07`);
   c("screw-tails", "Exterior screws for rafter tails, 3 in, box", Math.ceil((EXCELLENT.beam.tailScrews.value * tails) / 75), "boxes", `${EXCELLENT.beam.tailScrews.value} per tail`);
   c("gate-hw-excellent", "Gate hardware set HW-1 to HW-5 (F-501)", 1, "set", "F-501", "gate");
   postSpec = { linePostLenIn: postLen, cornerGatePostLenIn: postLen, embedIn: embed, bagsPerConcretePost: bags, concretePosts: nposts };

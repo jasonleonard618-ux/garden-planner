@@ -89,11 +89,13 @@ def bed_scene(k):
     if cap:     # 2x6 seat cap, mitered corners
         zc = Z0 + h + C; o0, o1, i0x, i1x, i0y, i1y = -ov, 96 + ov, -ov + 5.5, 96 + ov - 5.5, -ov + 5.5, 48 + ov - 5.5
         Y1 = 48 + ov
-        for base in ([(o0, Y1), (i0x, i1y), (i1x, i1y), (o1, Y1)][::-1], [(o0, o0), (o1, o0), (i1x, i0y), (i0x, i0y)][::-1],
-                     [(o1, o0), (o1, Y1), (i1x, i1y), (i1x, i0y)][::-1], [(o0, o0), (i0x, i0y), (i0x, i1y), (o0, Y1)][::-1]):
-            sc.prism([b for b in base], zc, zc + 1.5, CEDAR)
-        sc.anchors.append((6, (60, Y1 - 2.75, zc + 1.5), 'R')); used.append(6)
-        sc.assembly([((x, y, zc), (x, y, Z0 + h)) for x, y in [(o0, Y1), (o1, Y1), (o1, o0)]])
+        # the four pieces pulled apart outward so each mitered corner opens with a gap (Jason redline 12/7)
+        mg = 6.0
+        for base, (dx, dy) in (([(o0, Y1), (i0x, i1y), (i1x, i1y), (o1, Y1)][::-1], (0, mg)), ([(o0, o0), (o1, o0), (i1x, i0y), (i0x, i0y)][::-1], (0, -mg)),
+                               ([(o1, o0), (o1, Y1), (i1x, i1y), (i1x, i0y)][::-1], (mg, 0)), ([(o0, o0), (i0x, i0y), (i0x, i1y), (o0, Y1)][::-1], (-mg, 0))):
+            sc.prism([(x + dx, y + dy) for x, y in base], zc, zc + 1.5, CEDAR)
+        sc.anchors.append((6, (60, Y1 + mg - 2.75, zc + 1.5), 'R')); used.append(6)
+        sc.assembly([((x + dx, y + dy, zc), (x, y, Z0 + h)) for x, y, dx, dy in [(o0 + 8, Y1, 0, mg), (o1 - 8, Y1, 0, mg), (o1, o0 + 8, mg, 0)]])
     # assembly lines: pulled pieces back to where they land, the bed down to its footprint
     hp_ = zp[-1][1]
     sc.assembly([((0, 48 + E, Z0), (0, 48, Z0)), ((96, 48 + E, hp_), (96, 48, Z0 + h)),
@@ -210,10 +212,17 @@ def fence_scene(k, embed_concrete):
         sc.box(x0, y0, top, x1, y0 + 1.5, top + 3.5, CEDAR, grain='x', n=12, side='L', at=(bay * 0.3, y0 + 1.5, top + 1.75))
         for xa in (x0, x1 - 1.5):
             sc.box(xa, y0, 9.75, xa + 1.5, y0 + 1.5, top, CEDAR)
+        MR = RULES['rabbitCloth']['midRailTopIn']['value']; L1 = RULES['lumber']['1x2']
+        sc.box(x0 + 1.5, y0, MR - 3.5, x1 - 1.5, y0 + 1.5, MR, CEDAR, grain='x')               # mid-rail behind the cloth's top edge
         used += [11, 12]
         P = RULES['panel']['heightIn']
         plane(hp + E2, 8, 8 + P, lambda s, y, a, b: s.poly([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], '#fff', w=0.9, op=0.4) + grid_plane(s, x0, x1, y, a, b, 8, 6.25, INK, 0.6), 13, ax=bay * 0.55)
         plane(hp + E3, -1, CH - 1, lambda s, y, a, b: s.poly([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], '#FBE3D7', w=0.8, op=0.5) + grid_plane(s, x0, x1, y, a, b, 2, 2, RED, 0.35), 14, side='L', ax=bay * 0.2)
+        # 1x2 batten over the cloth's top edge, pulled out past the cloth (Jason, 12/7)
+        yb_ = hp + E3 + 8
+        sc.box(x0 + 1.5, yb_, CH - L1['w'] / 2, x1 - 1.5, yb_ + L1['t'], CH + L1['w'] / 2, CEDAR, grain='x', n=20, side='R', at=(bay * 0.8, yb_ + L1['t'], CH))
+        used.append(20)
+        sc.assembly([((x1 - 1.5, yb_, CH), (x1 - 1.5, hp + E3, CH)), ((x1 - 1.5, hp + E3, CH), (x1 - 1.5, y0 + 1.5, CH))])
         sc.assembly([((x0, y0, top + 3.5), (x0, hp, top + 3.5)), ((x1, y0, -1), (x1, hp, -1)),
                      ((x1, hp + E2, 8 + P), (x1, y0 + 1.5, 8 + P)), ((x1, hp + E3, CH - 1), (x1, hp + E2, CH - 1))])
         # deer wires at 66, 80, 94 on 5" offset brackets, in place
@@ -265,14 +274,15 @@ def fence_keys(embed_concrete, levels=FENCE_ORDER):
         9: 'Bottom 24" of 1" hex mesh over the deer mesh, for small animals.',
         10: 'Apron of 1" mesh flat on the ground outside, landscape staples 12" O.C.',
         11: '2×8 cedar kickboard between posts, bottom 1" below grade.',
-        12: f'2×4 cedar panel frame: top and bottom rails, {fmt_ft(X["frameCleat"])} cleats on the posts.',
+        12: f'2×4 cedar panel frame: top and bottom rails, {fmt_ft(X["frameCleat"])} cleats on the posts, and a mid-rail with its top at {fmt_ft(RULES["rabbitCloth"]["midRailTopIn"]["value"])} behind the cloth\'s top edge.',
         13: f'Cattle panel, {RULES["panel"]["heightIn"]:g}" tall, cut at a vertical wire, stapled to the outside face of the frame rails and cleats, 1 1/2" HDG staples.',
-        14: f'{RULES["rabbitCloth"]["heightIn"]["value"]:g}" of {RULES["rabbitCloth"]["mesh"]["value"]} over the panel on the outside face, every bay and the gate, bottom at grade; staples {RULES["rabbitCloth"]["fastenOC"]["value"]:g}" O.C. along the top and bottom edges into the frame rail and kickboard (A2).',
+        14: f'{RULES["rabbitCloth"]["heightIn"]["value"]:g}" of {RULES["rabbitCloth"]["mesh"]["value"]} over the panel on the outside face, every bay and the gate, bottom at grade; staples {RULES["rabbitCloth"]["fastenOC"]["value"]:g}" O.C. along the bottom into the kickboard, top edge under the batten (A2).',
         15: 'High-tensile 12 1/2 ga wires at ' + ', '.join(fmt_ft(z) for z in X['wireStrands']) + ' on 5" screw-in offset brackets.',
         16: 'Doubled 2×8 cedar beam, one ply each face of the posts, top flush at 9\'-0"; (2) 1/2" HDG through-bolts per post.',
         17: f'2×4 cedar rafter tails on edge, {fmt_ft(X["tailLen"])} long, {X["tailOC"]:g}" O.C. max, (2) screws each.',
         18: 'Galvanized fence clips or 14 ga tie wire to each T-post, 3 per post min.',
         19: 'Best: H-brace at corners and gate posts (not in a typical bay), see F-103.',
+        20: f'1×2 cedar batten over the top edge of the cloth, 1 1/4" exterior screws {RULES["rabbitCloth"]["battenScrewOC"]["value"]:g}" O.C. through the cloth into the mid-rail; hides the cut wire ends.',
     }
 
 
@@ -284,7 +294,7 @@ FENCE_STEPS = {
         'Bolt the beam plies to both faces, tops flush with the posts; hang the short sides at the corners (16, F-104).',
         'Screw the rafter tails on edge along the beam (17).',
         'Fit the kickboard, then the panel frame; staple the cattle panels to the frames (11, 12, 13).',
-        'Staple the hardware cloth over the bottom 24" outside, then pin the apron flat outside (14, 10).',
+        'Staple the hardware cloth over the bottom 24" outside along the kickboard, screw the batten over its top edge into the mid-rail, then pin the apron flat outside (14, 20, 10).',
         'Run the deer wires on the offset brackets and tension them with the strainers (15).',
     ],
     'best': ['Set corner and gate posts in concrete, line posts tamped (2, 4).', 'Hang the deer mesh, then the hex mesh over the bottom 24" (8, 9).', 'Pin the apron flat outside (10).'],
@@ -366,8 +376,9 @@ def fence_sheet(g, levels, issued=()):
     if 'F-103' not in issued: cat[19] = cat[19].replace(', see F-103', '')
     remap, kn = _renumber([(None, u) for _, _, u in items], cat)
     for _, sc, _ in items: sc.anchors = [(remap[n], p, sd) for n, p, sd in sc.anchors]
+    two = len(levels) >= 3 or len(kn) >= 11     # many levels or many keynotes (Excellent alone has 11 since the 12/7 batten)
     svg = _draw_views(no, items, lambda k: f'Fence bay, {fences.T[k]["name"].lower()}' + (' (your pick)' if k == pick else ' (alternate)'),
-                      x1=980 if len(levels) >= 3 else 1226)
+                      x1=980 if two else 1226)
     steps = FENCE_STEPS[pick]
     if 'F-104' not in issued: steps = [x.replace(', F-104)', ')') for x in steps]
     for old, new in sorted(remap.items(), key=lambda kv: -kv[0]):
@@ -381,7 +392,7 @@ def fence_sheet(g, levels, issued=()):
     here.append('Cut list on F-201' + ('; gate on F-501.' if 'F-501' in issued else '.'))
     gn = ('General notes', numbered(gn_items(no) + ['Exploded views show one typical bay; parts are pulled out along dashed assembly lines and the ground is cut open at the right-hand post. Not to scale: dimensions are true sizes. Fence heights, meshes and aprons follow <a href="https://extension.uga.edu/publications/detail.html?number=C1027-9">UGA Extension C1027-9</a>.']))
     rest = [(f'Assembly order, {fences.T[pick]["name"].lower()}', numbered(steps)), ('For this garden (takeoff)', numbered(here))]
-    if len(levels) >= 3:   # many levels: keynotes fill the notes column, steps move to a second column beside the views
+    if two:   # keynotes fill the notes column, steps move to a second column beside the views
         html = notes_col(1240, 40, 296, [gn, ('Keynotes', keynotes(kn))]) + notes_col(1000, 40, 220, rest)
     else:
         html = notes_col(1240, 40, 296, [gn, ('Keynotes', keynotes(kn))] + rest)
@@ -408,7 +419,7 @@ def view_svg(kind, k, w=900, h=720, embed=42):
 BED_SCREEN = {'good': {1: 1, 2: 1, 3: 2, 4: 3}, 'better': {1: 1, 2: 1, 3: 2, 4: 3, 5: 4},
               'best': {1: 1, 2: 1, 3: 2, 4: 3, 6: 4, 5: 5, 8: 6}}
 FENCE_SCREEN = {'good': {1: 1, 5: 2, 10: 3}, 'better': {1: 1, 6: 2, 7: 3, 10: 3}, 'best': {2: 1, 8: 2, 9: 3, 10: 3},
-                'excellent': {2: 1, 11: 2, 12: 2, 13: 3, 14: 4, 10: 5, 16: 6, 17: 6, 15: 7, 3: 8}}
+                'excellent': {2: 1, 11: 2, 12: 2, 13: 3, 14: 4, 20: 4, 10: 5, 16: 6, 17: 6, 15: 7, 3: 8}}
 
 
 def screen_svg(kind, k, embed=42, box=(530, 236, 1000, 856), cols=(492, 1044)):

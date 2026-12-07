@@ -12,6 +12,7 @@ NO = 'F-104'
 EXC = RULES['fenceTiers']['excellent']; BAY = EXC['maxBayOC']; APRON = EXC['apronIn']
 PANEL = RULES['panel']['heightIn']; KICK = RULES['lumber']['2x8']['w']; T4 = RULES['lumber']['2x4']['t']; W4 = RULES['lumber']['2x4']['w']
 CLOTH = RULES['rabbitCloth']['heightIn']['value']
+MR_TOP = RULES['rabbitCloth']['midRailTopIn']['value']; BT_T, BT_W = RULES['lumber']['1x2']['t'], RULES['lumber']['1x2']['w']   # M7c 12/7: mid-rail + cloth batten
 OC = RULES['excellent']['tailOC']
 GATE_STRANDS = RULES['excellent']['wire']['gateStrands']['value']
 
@@ -32,6 +33,8 @@ def bay_elev(v, xs, gate_i=None, wire_dots=True):
         v.rect(c0, -1, c1 - c0, KICK, 'med', fill=CED)
         v.rect(c0, KICK - 1, c1 - c0, PANEL + T4, 'med'); v.hatch(c0 + 1.5, KICK + 0.5, c1 - c0 - 3, PANEL - 1, 'panel', 'x')
         v.line(c0, KICK - 1 + PANEL + T4 - T4, c1, KICK - 1 + PANEL + T4 - T4, 'light')
+        v.rect(c0 + T4, MR_TOP - W4, c1 - c0 - 2 * T4, W4, 'light', fill=CED)                     # mid-rail behind the cloth top
+        v.rect(c0 + T4, CLOTH - BT_W / 2, c1 - c0 - 2 * T4, BT_W, 'med', fill=CED)                 # 1x2 batten over the cloth edge
         for z in STRANDS: v.line(a, z, b, z, 'light')
     if wire_dots:
         for x in xs:
@@ -118,6 +121,8 @@ def section(svg, emb, BG):
     for z in STRANDS:
         sx.line(-HP, z, -HP - SO, z, 'med'); p = sx.P(-HP - SO, z); sx.add(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2" fill="{INK}"/>')
     sx.line(mx - 1.9, 0, mx - 1.9, CLOTH, 'heavy', col=RED)
+    sx.rect(-HP - T4, MR_TOP - W4, T4, W4, 'cut', fill=CED)                                          # mid-rail, cut
+    sx.rect(mx - 1.9 - BT_T, CLOTH - BT_W / 2, BT_T, BT_W, 'cut', fill=CED)                          # batten, cut
     for cx in (-HP - PLY_T / 2, HP + PLY_T / 2): c = sx.P(cx, BOT + PLY_D / 2); sx.add(endgrain(c[0], c[1], PLY_T * sx.s, PLY_D * sx.s))
     sx.rect(-TAIL / 2, TOP, TAIL, W4, 'med', fill=CED)
     sx.line(mx, 0.3, mx - APRON, 0.3, 'heavy', col=RED)
@@ -129,6 +134,7 @@ def section(svg, emb, BG):
     FR.enlarge_box(sx, -TAIL / 2 - 1, 57, TAIL / 2 + 1, TOP + W4 + 2, 7, NO, dx=40, dy=-16)
     sx.key(mx - APRON * 0.5, 0.3, 3, -36, 46); sx.key(mx - 2.5, 40, 4, -60, 0); sx.key(-HP - T4 / 2, 4, 5, -50, -20)
     sx.key(mx - 1.9, CLOTH * 0.7, 30, -46, -20); sx.key(0, 30, 1, 40, -10)
+    sx.key(mx - 1.9 - BT_T, CLOTH, 35, -40, -22); sx.key(-HP - T4 / 2, MR_TOP - W4 / 2, 36, 56, 22)
     svg.append(sx.svg()); svg.append(view_title(40, 1110, 240, 3, NO, 'Section through fence', lab(sx)))
 
 
@@ -171,6 +177,7 @@ def typical_bay(svg, BG):
     d.key(BAY / 2, 3, 5, 66, 10); d.key(BAY / 2, 34, 4, 50, -30); d.key(BAY * 0.3, KICK - 1 + PANEL + T4 / 2, 16, -44, -30)
     d.key(BAY * 0.3, STRANDS[2], 8, -40, -24); d.key(BAY * 0.62 + 2.5, STRANDS[0], 34, 52, -10); d.key(BAY * 0.75, CLOTH, 30, 40, 22)
     d.key(-HP, STRANDS[1], 33, -34, 0); d.key(BAY * 0.5, BOT + 3, 10, 0, -(TOP + 12 - BOT) * d.s - 10)
+    d.key(BAY * 0.15, CLOTH, 35, -40, 26)
     svg.append(d.svg()); svg.append(view_title(514, 1110, 240, 5, NO, 'Typical bay', lab(d)))
 
 
@@ -217,11 +224,13 @@ def sheet():
         (18, f'Concrete, {F["holeDia"]:g}" hole, belled at the bottom, to the frost depth ({F["minDepth"]["value"]:g}" min). (A1)'),
         (19, '6" compacted 3/4" gravel.'),
         (20, 'Crown concrete 1 1/2" above grade to shed water.'),
-        (30, f'{rc["heightIn"]["value"]:g}" {rc["mesh"]["value"]}, the whole perimeter incl. the gate, outside face, bottom at grade; lap {rc["spliceLapIn"]["value"]:g}", staple {rc["fastenOC"]["value"]:g}" O.C. (A2)'),
+        (30, f'{rc["heightIn"]["value"]:g}" {rc["mesh"]["value"]}, the whole perimeter incl. the gate, outside face, bottom at grade; lap {rc["spliceLapIn"]["value"]:g}", staple {rc["fastenOC"]["value"]:g}" O.C. along the bottom into the kickboard; in each bay the top edge goes under the batten (35), on the gate it staples to the frame. (A2)'),
         (31, f'Face-mount hanger, single 2×8, HDG (Simpson LUS28 or equal), each hung ply end, on the run-through inside ply; {BMR["hangerFasteners"]["value"]:g} maker-listed fasteners each. ' + pc()),
         (32, f'(2) 1/2" × 8" HDG through-bolts per post, {fmt_ft(BMR["boltRowsFromTop"]["value"][0])} from beam top and bottom, washers both sides; a pair each side of a ply joint. ' + pc()),
         (33, 'Galvanized screw-in offset bracket, 5", eye end, each strand at each post; no insulator, wire loose in the eye. ' + pc()),
         (34, 'In-line ratchet strainer, one per strand per run; wrap end posts, 2 crimp sleeves. ' + pc()),
+        (35, f'1×2 cedar batten over the top edge of the cloth, every bay; 1 1/4" exterior screws {rc["battenScrewOC"]["value"]:g}" O.C. through the cloth into the mid-rail (36). Hides the cut wire ends. (Jason, 12/7)'),
+        (36, f'2×4 cedar mid-rail between the frame cleats, top at {fmt_ft(MR_TOP)}, backing for the batten. ' + pc()),
     ]
     gn = [f'Height and apron per {UGA}. Keeps out deer and smaller animals.',
           'Fasteners touching treated wood: hot-dip galvanized or stainless. ' + src('IRC R317.3.1'),
