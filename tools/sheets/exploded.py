@@ -91,8 +91,9 @@ def bed_scene(k):
         Y1 = 48 + ov
         # the four pieces pulled apart outward so each mitered corner opens with a gap (Jason redline 12/7)
         mg = 6.0
-        for base, (dx, dy) in (([(o0, Y1), (i0x, i1y), (i1x, i1y), (o1, Y1)][::-1], (0, mg)), ([(o0, o0), (o1, o0), (i1x, i0y), (i0x, i0y)][::-1], (0, -mg)),
-                               ([(o1, o0), (o1, Y1), (i1x, i1y), (i1x, i0y)][::-1], (mg, 0)), ([(o0, o0), (i0x, i0y), (i0x, i1y), (o0, Y1)][::-1], (-mg, 0))):
+        # bases wound so prism() shows the outside edge and the near miter end (Jason redline 12/7: the inside faces were drawn)
+        for base, (dx, dy) in (([(o0, Y1), (i0x, i1y), (i1x, i1y), (o1, Y1)], (0, mg)), ([(o0, o0), (o1, o0), (i1x, i0y), (i0x, i0y)], (0, -mg)),
+                               ([(o1, o0), (o1, Y1), (i1x, i1y), (i1x, i0y)], (mg, 0)), ([(o0, o0), (i0x, i0y), (i0x, i1y), (o0, Y1)], (-mg, 0))):
             sc.prism([(x + dx, y + dy) for x, y in base], zc, zc + 1.5, CEDAR)
         sc.anchors.append((6, (60, Y1 + mg - 2.75, zc + 1.5), 'R')); used.append(6)
         sc.assembly([((x + dx, y + dy, zc), (x, y, Z0 + h)) for x, y, dx, dy in [(o0 + 8, Y1, 0, mg), (o1 - 8, Y1, 0, mg), (o1, o0 + 8, mg, 0)]])
