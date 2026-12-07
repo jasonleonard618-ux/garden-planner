@@ -57,28 +57,32 @@ def bed_scene(k):
         sc.box(x, y, Z0 - po, x + 3.5, y + 3.5, Z0 + h, CEDAR, grain='z',
                n=3 if (x, y) == (1.5, 43) else None, side='L', at=(x + 1.75, y + 3.5, Z0 + h - 3))
     used.append(3)
-    for i in range(t['courses']):
-        z0, z1 = Z0 + i * 9.25, Z0 + (i + 1) * 9.25
-        sc.box(0, -E, z0, 96, -E + 1.5, z1, WOOD, grain='x')                                        # back side
-        sc.box(-E, 1.5, z0, -E + 1.5, 46.5, z1, WOOD, grain='y')                                    # left end
-        sc.box(0, 46.5 + E, z0, 96, 48 + E, z1, WOOD, grain='x', n=1 if i == 0 else (8 if t['stain'] else None),
-               side='L', at=(30 if i == 0 else 60, 48 + E, (z0 + z1) / 2))                           # front side
-        sc.box(94.5 + E, 1.5, z0, 96 + E, 46.5, z1, WOOD, grain='y', n=2 if i == t['courses'] - 1 else None,
-               side='R', at=(96 + E, 24, (z0 + z1) / 2))                                             # right end
+    # end assemblies stay in place (ends are screwed to the posts first, step 2); only the side boards pull out,
+    # straight off their faces, with a gap between courses so each board reads on its own (Jason redline 12/6)
+    G = 3.0
+    zs = [(Z0 + i * 9.25, Z0 + (i + 1) * 9.25) for i in range(t['courses'])]
+    zp = [(z0 + i * G, z1 + i * G) for i, (z0, z1) in enumerate(zs)]
+    for i, ((z0, z1), (q0, q1)) in enumerate(zip(zs, zp)):
+        sc.box(0, -E, q0, 96, -E + 1.5, q1, WOOD, grain='x')                                        # back side
+        sc.box(0, 1.5, z0, 1.5, 46.5, z1, WOOD, grain='y')                                          # left end
+        sc.box(0, 46.5 + E, q0, 96, 48 + E, q1, WOOD, grain='x', n=1 if i == 0 else (8 if t['stain'] else None),
+               side='L', at=(30 if i == 0 else 60, 48 + E, (q0 + q1) / 2))                           # front side
+        sc.box(94.5, 1.5, z0, 96, 46.5, z1, WOOD, grain='y', n=2 if i == t['courses'] - 1 else None,
+               side='R', at=(96, 24, (z0 + z1) / 2))                                                 # right end
     used += [1, 2] + ([8] if t['stain'] else [])
     # screws: three per board end per face, through the front side into the posts
-    scr = [(x, Z0 + i * 9.25 + z) for i in range(t['courses']) for x in (3.25, 92.75) for z in (2.2, 4.625, 7.05)]
+    scr = [(x, zp[i][0] + z, zs[i][0] + z) for i in range(t['courses']) for x in (3.25, 92.75) for z in (2.2, 4.625, 7.05)]
     def screws(s):
         o = []
-        for x, z in scr:
+        for x, z, zt in scr:
             px, py = s.P(x, 48 + E, z); o.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="1.5" fill="{INK}"/>')
-            o.append(s.seg((x, 48 + E, z), (x, 46.5, z), GREY, 0.5, '2 2'))
+            o.append(s.seg((x, 48 + E, z), (x, 46.5, zt), GREY, 0.5, '2 2'))
         return ''.join(o)
     sc.over.append(screws)
-    sc.anchors.append((4, (92.75, 48 + E, Z0 + 7.05), 'R')); used.append(4)
+    sc.anchors.append((4, (92.75, 48 + E, zp[0][0] + 7.05), 'R')); used.append(4)
     if liner:   # 6 mil poly on the soil side of the boards, pulled half way out with its board
         for pts in ([(1.5, 46.5 + E / 2, Z0), (94.5, 46.5 + E / 2, Z0), (94.5, 46.5 + E / 2, Z0 + h - 0.5), (1.5, 46.5 + E / 2, Z0 + h - 0.5)],
-                    [(94.5 + E / 2, 1.5, Z0), (94.5 + E / 2, 46.5, Z0), (94.5 + E / 2, 46.5, Z0 + h - 0.5), (94.5 + E / 2, 1.5, Z0 + h - 0.5)]):
+                    [(91, 5, Z0), (91, 43, Z0), (91, 43, Z0 + h - 0.5), (91, 5, Z0 + h - 0.5)]):
             bb = (min(p[0] for p in pts), min(p[1] for p in pts), Z0, max(p[0] for p in pts) + 0.01, max(p[1] for p in pts) + 0.01, Z0 + h)
             sc.add(bb, (lambda pts: lambda s: s.poly(pts, '#FBE3D7', col=RED, w=0.8, dash='5 3', op=0.55))(pts), pts)
         sc.anchors.append((5, (70, 46.5 + E / 2, Z0 + h * 0.6), 'R')); used.append(5)
@@ -91,11 +95,12 @@ def bed_scene(k):
         sc.anchors.append((6, (60, Y1 - 2.75, zc + 1.5), 'R')); used.append(6)
         sc.assembly([((x, y, zc), (x, y, Z0 + h)) for x, y in [(o0, Y1), (o1, Y1), (o1, o0)]])
     # assembly lines: pulled pieces back to where they land, the bed down to its footprint
-    sc.assembly([((0, 48 + E, Z0), (0, 48, Z0)), ((96, 48 + E, Z0 + h), (96, 48, Z0 + h)),
-                 ((96 + E, 1.5, Z0 + h), (96, 1.5, Z0 + h)), ((96 + E, 46.5, Z0), (96, 46.5, Z0)),
+    hp_ = zp[-1][1]
+    sc.assembly([((0, 48 + E, Z0), (0, 48, Z0)), ((96, 48 + E, hp_), (96, 48, Z0 + h)),
+                 ((0, -E, hp_), (0, 0, Z0 + h)), ((96, -E, Z0), (96, 0, Z0)),
                  ((0, 48, Z0 - po), (0, 48, 0)), ((96, 48, Z0 - po), (96, 48, 0)), ((96, 0, Z0 - po), (96, 0, 0))])
-    sc.dim((0, -E, Z0 + h), (96, -E, Z0 + h), (0, -10, 0), "8'-0\"")
-    sc.dim((96, -E, Z0), (96, -E, Z0 + h), (6, 0, 0), fmt_ft(h))
+    sc.dim((0, -E, hp_), (96, -E, hp_), (0, -10, 0), "8'-0\"")
+    sc.dim((0, 1.5, Z0), (0, 1.5, Z0 + h), (-14, 0, 0), fmt_ft(h))       # on the in-place left end, clear of the pulled boards
     return sc, sorted(set(used))
 
 
@@ -195,7 +200,9 @@ def fence_scene(k, embed_concrete):
     if k == 'excellent':
         CH = RULES['rabbitCloth']['heightIn']['value']; X = RULES['excellent']
         x0, x1 = hp, bay - hp
-        # 2x8 kickboard and 2x4 panel frame (rails + cleats) on the outside face, pulled out together
+        # 2x8 kickboard and 2x4 panel frame (rails + cleats) on the outside face, pulled out together; kept close to
+        # the posts so it reads as theirs (Jason redline 12/6), the panel and cloth step out from it
+        E1, E2, E3 = 6.0, 16.0, 26.0
         y0 = hp + E1
         sc.box(x0, y0, -1, x1, y0 + 1.5, 6.25, CEDAR, grain='x', n=11, side='L', at=(bay * 0.25, y0 + 1.5, 2.6))
         sc.box(x0, y0, 6.25, x1, y0 + 1.5, 9.75, CEDAR, grain='x')
@@ -206,7 +213,7 @@ def fence_scene(k, embed_concrete):
         used += [11, 12]
         P = RULES['panel']['heightIn']
         plane(hp + E2, 8, 8 + P, lambda s, y, a, b: s.poly([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], '#fff', w=0.9, op=0.4) + grid_plane(s, x0, x1, y, a, b, 8, 6.25, INK, 0.6), 13, ax=bay * 0.55)
-        plane(hp + E3, -1, CH - 1, lambda s, y, a, b: s.poly([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], '#FBE3D7', w=0.8, op=0.5) + grid_plane(s, x0, x1, y, a, b, 2, 2, RED, 0.35), 14, side='R', ax=bay * 0.66)
+        plane(hp + E3, -1, CH - 1, lambda s, y, a, b: s.poly([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], '#FBE3D7', w=0.8, op=0.5) + grid_plane(s, x0, x1, y, a, b, 2, 2, RED, 0.35), 14, side='L', ax=bay * 0.2)
         sc.assembly([((x0, y0, top + 3.5), (x0, hp, top + 3.5)), ((x1, y0, -1), (x1, hp, -1)),
                      ((x1, hp + E2, 8 + P), (x1, y0 + 1.5, 8 + P)), ((x1, hp + E3, CH - 1), (x1, hp + E2, CH - 1))])
         # deer wires at 66, 80, 94 on 5" offset brackets, in place
@@ -222,12 +229,13 @@ def fence_scene(k, embed_concrete):
         sc.anchors.append((15, (bay * 0.5, hp + so, X['wireStrands'][1]), 'R')); used.append(15)
         # doubled 2x8 beam, one ply each face, top flush with the posts; pulled up and apart
         zt = up; L = 7.25; lift = 14
-        sc.box(-12, -hp - 1.5 - 12, zt - L + lift, bay + 12, -hp - 12, zt + lift, CEDAR, grain='x')
-        sc.box(-12, hp + 12, zt - L + lift, bay + 12, hp + 1.5 + 12, zt + lift, CEDAR, grain='x', n=16, side='R', at=(bay * 0.8, hp + 13.5, zt - L / 2 + lift))
+        bo = 5.0
+        sc.box(-12, -hp - 1.5 - bo, zt - L + lift, bay + 12, -hp - bo, zt + lift, CEDAR, grain='x')
+        sc.box(-12, hp + bo, zt - L + lift, bay + 12, hp + 1.5 + bo, zt + lift, CEDAR, grain='x', n=16, side='R', at=(bay * 0.8, hp + bo + 1.5, zt - L / 2 + lift))
         used.append(16)
         bolts = [(x, z) for x in (0, bay) for z in (zt - X['beam']['boltRowsFromTop']['value'][0], zt - X['beam']['boltRowsFromTop']['value'][1])]
-        sc.over.append(lambda s: ''.join(s.seg((x, -hp - 13.5, z + lift), (x, hp + 13.5, z + lift), GREY, 0.6, '2 2') for x, z in bolts))
-        sc.assembly([((-12, hp + 12, zt + lift), (-12, hp, zt)), ((bay + 12, hp + 13.5, zt - L + lift), (bay + 12, hp, zt - L))])
+        sc.over.append(lambda s: ''.join(s.seg((x, -hp - bo - 1.5, z + lift), (x, hp + bo + 1.5, z + lift), GREY, 0.6, '2 2') for x, z in bolts))
+        sc.assembly([((-12, hp + bo, zt + lift), (-12, hp, zt)), ((bay + 12, hp + bo + 1.5, zt - L + lift), (bay + 12, hp, zt - L))])
         # 2x4 rafter tails on edge, 24" long, 16" O.C. max, lifted above the beam
         tl = X['tailLen']; oc = X['tailOC']; tlift = 34
         n_t = int((bay + 16) // oc) + 1; s0 = -8 + ((bay + 16) - (n_t - 1) * oc) / 2
@@ -258,8 +266,8 @@ def fence_keys(embed_concrete, levels=FENCE_ORDER):
         10: 'Apron of 1" mesh flat on the ground outside, landscape staples 12" O.C.',
         11: '2×8 cedar kickboard between posts, bottom 1" below grade.',
         12: f'2×4 cedar panel frame: top and bottom rails, {fmt_ft(X["frameCleat"])} cleats on the posts.',
-        13: f'Cattle panel, {RULES["panel"]["heightIn"]:g}" tall, cut at a vertical wire, stapled to the frame.',
-        14: f'{RULES["rabbitCloth"]["heightIn"]["value"]:g}" of {RULES["rabbitCloth"]["mesh"]["value"]} on the outside face, every bay and the gate, staples {RULES["rabbitCloth"]["fastenOC"]["value"]:g}" O.C. (A2)',
+        13: f'Cattle panel, {RULES["panel"]["heightIn"]:g}" tall, cut at a vertical wire, stapled to the outside face of the frame rails and cleats, 1 1/2" HDG staples.',
+        14: f'{RULES["rabbitCloth"]["heightIn"]["value"]:g}" of {RULES["rabbitCloth"]["mesh"]["value"]} over the panel on the outside face, every bay and the gate, bottom at grade; staples {RULES["rabbitCloth"]["fastenOC"]["value"]:g}" O.C. along the top and bottom edges into the frame rail and kickboard (A2).',
         15: 'High-tensile 12 1/2 ga wires at ' + ', '.join(fmt_ft(z) for z in X['wireStrands']) + ' on 5" screw-in offset brackets.',
         16: 'Doubled 2×8 cedar beam, one ply each face of the posts, top flush at 9\'-0"; (2) 1/2" HDG through-bolts per post.',
         17: f'2×4 cedar rafter tails on edge, {fmt_ft(X["tailLen"])} long, {X["tailOC"]:g}" O.C. max, (2) screws each.',

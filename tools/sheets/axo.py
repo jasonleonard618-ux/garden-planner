@@ -133,6 +133,7 @@ class Scene:
 
     def dim(self, a, b, off, text, size=9.5):
         """Dimension a-b, both moved by world vector off, with 45-degree ticks and text along the line."""
+        self.pts += [tuple(a[i] + off[i] for i in range(3)), tuple(b[i] + off[i] for i in range(3))]   # dims stay inside the view
         def draw(sc):
             A = tuple(a[i] + off[i] for i in range(3)); B = tuple(b[i] + off[i] for i in range(3))
             (x1, y1), (x2, y2) = sc.P(*A), sc.P(*B)
