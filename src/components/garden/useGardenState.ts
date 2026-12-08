@@ -10,7 +10,8 @@ import { rectAt } from "../HaveSteps";
 import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
 import type { DraftApi, DrawMode } from "../MapView";
 import type { ToolView } from "../GrowTools";
-import type { BuildChoices } from "../BuildPlan";
+import type { BuildChoices } from "@/lib/buildOptions";
+import type { GardenSite } from "@/lib/gardenTakeoff";
 import { DEFAULT_BEES, type BeeState, type BeeTab } from "../BeesPanel";
 import { DEFAULT_GOALS, type Goals } from "../GoalsStep";
 import { sizeGarden } from "@/lib/sizing";
@@ -333,6 +334,12 @@ export function useGardenState(initialQuery?: string) {
   const bestSun = bedSuns?.length ? Math.max(...bedSuns.map((h) => h ?? 0)) : sunStats?.avgHours ?? null;
   const frost = site.state === "done" ? site.data.frost ?? null : null;
   const siteState = site.state === "done" ? site.data.state ?? null : null;
+  // M11: what the construction model's takeoff needs about this garden besides its outline, beds and choices.
+  const gardenSite = useMemo<GardenSite>(() => ({
+    id: profileId, name: profileName.trim() || place?.label.split(",")[0] || "My garden",
+    state: place?.state ?? siteState ?? undefined, county: site.state === "done" ? site.data.county : undefined, zip: place?.zip,
+    bedWidthFt: bedOpts.widthFt, bedLengthFt: bedOpts.lengthFt,
+  }), [profileId, profileName, place, siteState, site, bedOpts.widthFt, bedOpts.lengthFt]);
   // ---------- returning gardener road: the beds they already have ----------
   const have = road === "have";
   const mySuns = useMemo(() => {
@@ -626,7 +633,7 @@ export function useGardenState(initialQuery?: string) {
     setTreeForm, structForm, setStructForm, choosePlace, loadGrid, onRingComplete, onPoint, measured, tStats, sunKey,
     overlay, study, setStudy, studyMin, setStudyMin, playing, setPlaying, win, minute, studyShot,
     sunStats, spotResult, mapSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
-    area, bedRows, bestSun, frost, siteState, have, mySuns, annual, haveRows, recent,
+    area, bedRows, bestSun, frost, siteState, gardenSite, have, mySuns, annual, haveRows, recent,
     plan, plantSuns, plantBest, lastYearByBed, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
     savedOnce, saveState, savedAtMs, finishLater, finished, workStep,
     buildProfile, onSave, onOpen, fileInput, drawing, rectMode, s, mainSoil, steps, pos,

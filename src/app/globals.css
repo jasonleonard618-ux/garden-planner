@@ -837,3 +837,14 @@ a.btn { text-decoration: none; display: inline-block; }
   .bee-cal .tl-head, .bee-cal .tl-row { grid-template-columns: 120px 1fr; }
   .bees-btn { display: none; }
 }
+
+/* M11: takeoff validation messages (Build screen and build plan) */
+.findings { margin: 10px 0 0; display: grid; gap: 8px; }
+.findings ul { margin: 6px 0 0; padding-left: 18px; }
+.findings details ul li { margin: 4px 0; }
+.sheets-blocked { max-width: 900px; margin: 12px auto 0; }
+@media print {
+  /* M11 render gate: a plan with validation errors doesn't print, even from the browser menu. */
+  .sheets.blocked .sheet { display: none !important; }
+  .sheets.blocked::before { content: "This build plan has problems to fix before it can be printed. Open it in the planner to see them."; display: block; padding: 40px; font-size: 16px; }
+}

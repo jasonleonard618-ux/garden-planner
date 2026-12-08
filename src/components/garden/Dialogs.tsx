@@ -5,7 +5,7 @@ import { useGarden } from "./context";
 
 /** Full-screen sheet viewers: the hive stand sheet and the build plan set. */
 export function Dialogs() {
-  const { beeSheet, setBeeSheet, profileName, place, sheets, setSheets, area, fit, garden, plan, buildC } = useGarden();
+  const { beeSheet, setBeeSheet, profileName, place, sheets, setSheets, area, fit, garden, plan, buildC, gardenSite } = useGarden();
   return (
     <>
       {beeSheet && (
@@ -21,7 +21,7 @@ export function Dialogs() {
         </div>
       )}
       {sheets && area && fit && (
-        <BuildPlanSheets name={profileName.trim() || place?.label.split(",")[0] || "My garden"} garden={area} beds={fit.beds} ends={fit.ends} plan={plan} trimmed={area !== garden} choices={buildC} onClose={() => setSheets(false)} />
+        <BuildPlanSheets site={gardenSite} name={profileName.trim() || place?.label.split(",")[0] || "My garden"} garden={area} beds={fit.beds} ends={fit.ends} plan={plan} trimmed={area !== garden} choices={buildC} onClose={() => setSheets(false)} />
       )}
     </>
   );

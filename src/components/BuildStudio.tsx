@@ -1,15 +1,16 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Bed } from "@/lib/beds";
 import type { LngLat } from "@/lib/types";
 import {
-  BED_TIERS, FENCE_TIERS, MATS, PATHS, WATERS, bedLinesFor, hiveStandLines, matOf, dripLines, fenceLines, pathLines, soakerLines, total,
-  type BedMat, type Line, type PathKind, type Tier, type Water,
-} from "@/lib/build";
+  BED_TIERS, FENCE_TIERS, MATS, PATHS, WATERS, matOf,
+  type BedMat, type PathKind, type Tier, type Water,
+} from "@/lib/buildOptions";
+import { SCOPES, priceOf, type GardenSite, type GardenTakeoff, type MoneyLine } from "@/lib/gardenTakeoff";
 import { SRC } from "@/data/sources";
-import { PlanSvg, useBuild, type BuildChoices } from "./BuildPlan";
+import { Findings, PlanSvg, usd2, useBuild, type BuildChoices } from "./BuildPlan";
 
 type BedTier = keyof typeof BED_TIERS;
 type Tab = "options" | "beds" | "fence" | "water" | "cost";
@@ -141,14 +142,32 @@ const FINISH: { tier: BedTier; name: string; title: string; price: string; body:
 
 // ---------- the studio ----------
 
-export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen }: {
-  garden: LngLat[]; beds: Bed[]; trimmed?: boolean; choices: BuildChoices; setChoices: (c: BuildChoices) => void; onOpen: () => void;
+/** Option prices: the same takeoff run on the garden with one choice swapped, so every price on the screen comes from the model. */
+function useOptionPrices(site: GardenSite, garden: LngLat[], beds: Bed[], c: BuildChoices) {
+  return useMemo(() => {
+    const p = (patch: Partial<BuildChoices>, scopes: (typeof SCOPES)[keyof typeof SCOPES]) => priceOf(site, garden, beds, { ...c, ...patch }, scopes);
+    const n = Math.max(1, beds.length);
+    return {
+      bedTier: Object.fromEntries((Object.keys(BED_TIERS) as BedTier[]).map((k) => [k, p({ bed: k }, SCOPES.beds) / n])) as Record<BedTier, number>,
+      mat: Object.fromEntries((Object.keys(MATS) as BedMat[]).map((k) => [k, p({ mat: k }, SCOPES.beds)])) as Record<BedMat, number>,
+      path: Object.fromEntries((Object.keys(PATHS) as PathKind[]).map((k) => [k, p({ path: k }, SCOPES.paths)])) as Record<PathKind, number>,
+      water: Object.fromEntries((Object.keys(WATERS) as Water[]).map((k) => [k, p({ drip: k === "drip", water: k }, SCOPES.water)])) as Record<Water, number>,
+      hive: p({ hives: 1 }, SCOPES.hive),
+    };
+  }, [site, garden, beds, c]);
+}
+type OptionPrices = ReturnType<typeof useOptionPrices>;
+const groupOf = (b: GardenTakeoff, key: GardenTakeoff["groups"][number]["key"]) => b.groups.find((g) => g.key === key);
+
+export function BuildStudio({ site, garden, beds, trimmed, choices, setChoices, onOpen }: {
+  site: GardenSite; garden: LngLat[]; beds: Bed[]; trimmed?: boolean; choices: BuildChoices; setChoices: (c: BuildChoices) => void; onOpen: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("options");
   const [fv, setFv] = useState<FenceView>("cutaway");
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const b = useBuild(garden, beds, choices);
+  const b = useBuild(site, garden, beds, choices);
+  const prices = useOptionPrices(site, garden, beds, choices);
   if (!b) return null;
   const set = (c: Partial<BuildChoices>) => setChoices({ ...choices, ...c });
   const water: Water = choices.drip ? "drip" : choices.water === "soaker" ? "soaker" : "hand";
@@ -157,7 +176,7 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
   const mat = matOf(choices.mat);
   const view: FenceView = ft !== "excellent" && (fv === "footing" || fv === "gate") ? "cutaway" : fv;
 
-  const stage = <Stage tab={tab} setTab={setTab} b={b} beds={beds} garden={garden} choices={choices} set={set} water={water} fenceView={view} setFenceView={setFv} />;
+  const stage = <Stage tab={tab} setTab={setTab} b={b} prices={prices} beds={beds} garden={garden} choices={choices} set={set} water={water} fenceView={view} setFenceView={setFv} />;
 
   return (
     <>
@@ -196,7 +215,7 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
             {(Object.keys(BED_TIERS) as BedTier[]).map((k) => (
               <button key={k} role="radio" aria-checked={choices.bed === k} className={choices.bed === k ? "tier on" : "tier"} onClick={() => set({ bed: k })}>
                 <b>{BED_TIERS[k].name}</b>
-                <small>{usd(total(bedLinesFor(1, k, mat)))} / bed</small>
+                <small>{usd(prices.bedTier[k])} / bed</small>
               </button>
             ))}
           </div>
@@ -247,13 +266,13 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
             ))}
           </div>
           <label className="check small"><input type="checkbox" checked={!fenceOn} onChange={(e) => set({ fence: e.target.checked ? "none" : "better" })} /> No fence</label>
-          {ft && b.fl && (
+          {ft && b.fence && (
             <>
               <p className="small"><b>Keeps out: {FENCE_TIERS[ft].keeps}.</b> {FENCE_INFO[ft].blurb} About {FENCE_INFO[ft].time}. <a className="why" href={SRC.ugaFence.href} target="_blank" rel="noreferrer">Why?</a></p>
               <div className="stats">
-                <div className="stat"><span className="stat-v">{b.fl.posts}</span><span className="stat-l">Posts</span></div>
-                <div className="stat"><span className="stat-v">{Math.round(b.fl.perimeterFt)} ft</span><span className="stat-l">Fence</span></div>
-                <div className="stat"><span className="stat-v">{usd(total(fenceLines(b.fl, ft)))}</span><span className="stat-l">Materials</span></div>
+                <div className="stat"><span className="stat-v">{b.fence.postCount}</span><span className="stat-l">Posts</span></div>
+                <div className="stat"><span className="stat-v">{Math.round(b.fence.perimeterFt)} ft</span><span className="stat-l">Fence</span></div>
+                <div className="stat"><span className="stat-v">{usd(groupOf(b, "fence")?.subtotal ?? 0)}</span><span className="stat-l">Materials</span></div>
               </div>
               <h3>Steps</h3>
               <ol className="build-steps">{FENCE_INFO[ft].steps.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -295,7 +314,7 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
 
       {tab === "cost" && (
         <>
-          <div className="stats"><div className="stat"><span className="stat-v">{usd(b.sum)}</span><span className="stat-l">To build this spring, materials</span></div></div>
+          <div className="stats"><div className="stat"><span className="stat-v">{usd(b.total)}</span><span className="stat-l">To build this spring, materials</span></div></div>
           <p className="muted small">Rough national prices to help you budget, not quotes. Check your local store; lumber prices change often.</p>
           <h3>Save money</h3>
           <ul className="small build-tips">
@@ -311,9 +330,10 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
         <p><b>Before you dig:</b> call 811 a few days ahead so buried lines get marked. It&apos;s free. <a className="why" href={SRC.call811.href} target="_blank" rel="noreferrer">Why?</a></p>
       </div>
       <div className="build-open">
-        <span><b>{usd(b.sum)}</b> <small>rough materials total</small></span>
+        <span><b>{usd(b.total)}</b> <small>rough materials total</small></span>
         <button className="btn primary" onClick={onOpen}>Open the build plan</button>
       </div>
+      <Findings b={b} />
       <p className="muted small">Every construction sheet, the cut lists and the shopping list, ready to print or save as a PDF. Free during the pilot.</p>
 
       {mounted && createPortal(<div className="build-stage">{stage}</div>, document.body)}
@@ -321,8 +341,8 @@ export function BuildStudio({ garden, beds, trimmed, choices, setChoices, onOpen
   );
 }
 
-function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, setFenceView }: {
-  tab: Tab; setTab: (t: Tab) => void; b: NonNullable<ReturnType<typeof useBuild>>; beds: Bed[]; garden: LngLat[]; choices: BuildChoices;
+function Stage({ tab, setTab, b, prices, beds, garden, choices, set, water, fenceView, setFenceView }: {
+  tab: Tab; setTab: (t: Tab) => void; b: GardenTakeoff; prices: OptionPrices; beds: Bed[]; garden: LngLat[]; choices: BuildChoices;
   set: (c: Partial<BuildChoices>) => void; water: Water; fenceView: FenceView; setFenceView: (v: FenceView) => void;
 }) {
   const n = beds.length;
@@ -336,40 +356,39 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
         <h3>Bed material <small>{MATS[mat].own ? "stock tanks, 2 per bed" : `${BED_TIERS[choices.bed].name.toLowerCase()} build`}</small></h3>
         <div className="opt-grid">
           {(Object.keys(MATS) as BedMat[]).map((k) => (
-            <OptCard key={k} kind={`mat-${k}`} on={mat === k} title={MATS[k].name} price={usd(total(bedLinesFor(n, choices.bed, k)))} sub={MATS[k].sub} tag={MATS[k].life} onClick={() => set({ mat: k })} />
+            <OptCard key={k} kind={`mat-${k}`} on={mat === k} title={MATS[k].name} price={usd(prices.mat[k])} sub={MATS[k].sub} tag={MATS[k].life} onClick={() => set({ mat: k })} />
           ))}
         </div>
-        <h3>Paths <small>{Math.max(0, Math.round(b.pathSq))} sq ft between and around the beds</small></h3>
+        <h3>Paths <small>{Math.max(0, Math.round(b.pathSqFt))} sq ft between and around the beds</small></h3>
         <div className="opt-grid">
           {(Object.keys(PATHS) as PathKind[]).map((k) => {
-            const lines = pathLines(k, b.pathSq);
-            return <OptCard key={k} kind={`path-${k}`} on={(choices.path ?? "chips") === k} title={PATHS[k].name} price={usd(total(lines))} sub={PATHS[k].sub} tag={PATHS[k].tag} onClick={() => set({ path: k })} />;
+            return <OptCard key={k} kind={`path-${k}`} on={(choices.path ?? "chips") === k} title={PATHS[k].name} price={usd(prices.path[k])} sub={PATHS[k].sub} tag={PATHS[k].tag} onClick={() => set({ path: k })} />;
           })}
         </div>
         <h3>Water and critters</h3>
         <div className="opt-grid">
           {(Object.keys(WATERS) as Water[]).map((k) => {
-            const price = k === "drip" ? total(dripLines(n, 60, !!MATS[mat].own)) : k === "soaker" ? total(soakerLines(n)) : 0;
+            const price = prices.water[k];
             return <OptCard key={k} kind={`water-${k}`} on={water === k} title={WATERS[k].name} price={k === "drip" ? `≈ ${usd(price)}` : usd(price)} sub={WATERS[k].sub} tag={WATERS[k].tag} onClick={() => set({ drip: k === "drip", water: k })} />;
           })}
-          <OptCard kind="hive" on={!!choices.hives} title="Hive stand" price={choices.hives ? usd(total(hiveStandLines())) : "Not added"} sub="Sheet H-101: holds one or two beehives." tag={choices.hives ? "In your build plan" : "Optional, from the Bees tab"} onClick={() => set({ hives: choices.hives ? 0 : 1 })} />
-          <OptCard kind="fence" on={false} title="Critter fence" price={ft && b.fl ? usd(total(fenceLines(b.fl, ft))) : "None"} sub="Good to excellent: rabbits to deer." tag="See fence plans" onClick={() => setTab("fence")} />
+          <OptCard kind="hive" on={!!choices.hives} title="Hive stand" price={choices.hives ? usd(prices.hive) : "Not added"} sub="Sheet H-101: holds one or two beehives." tag={choices.hives ? "In your build plan" : "Optional, from the Bees tab"} onClick={() => set({ hives: choices.hives ? 0 : 1 })} />
+          <OptCard kind="fence" on={false} title="Critter fence" price={ft && b.fence ? usd(groupOf(b, "fence")?.subtotal ?? 0) : "None"} sub="Good to excellent: rabbits to deer." tag="See fence plans" onClick={() => setTab("fence")} />
         </div>
         <p className="muted small">Prices are rough national figures for budgeting (practical choice), not quotes.</p>
       </div>
     );
   }
   if (tab === "beds") {
-    const lines = bedLinesFor(1, choices.bed, mat);
+    const lines = [...(groupOf(b, "beds")?.lines ?? []), ...(groupOf(b, "soil")?.lines ?? [])];
     return (
       <div className="paper split">
         <Drawing src={MATS[mat].own ? "/drawings/bed-tank.svg" : `/drawings/bed-${choices.bed}.svg`} />
-        <CutList title={MATS[mat].own ? "Per bed · 2 stock tanks" : `Per bed · ${MATS[mat].name.toLowerCase()} · ${BED_TIERS[choices.bed].name.toLowerCase()}`} lines={lines} foot={MATS[mat].own ? "Full sheet: B-104 in your build plan." : MATS[mat].drawn ? `Full sheet: B-10${{ good: 1, better: 2, best: 3 }[choices.bed]} in your build plan.${mat === "pine" ? " Pine uses the same sizes as the cedar drawn here." : ""}` : "Drawing shows the cedar build for reference."} />
+        <CutList title={MATS[mat].own ? `Your ${n} beds · stock tanks, 2 per bed` : `Your ${n} beds · ${MATS[mat].name.toLowerCase()} · ${BED_TIERS[choices.bed].name.toLowerCase()}`} lines={lines} foot={MATS[mat].own ? "Full sheet: B-104 in your build plan." : MATS[mat].drawn ? `Full sheet: B-10${{ good: 1, better: 2, best: 3 }[choices.bed]} in your build plan.${mat === "pine" ? " Pine uses the same sizes as the cedar drawn here." : ""}` : "Drawing shows the cedar build for reference."} />
       </div>
     );
   }
   if (tab === "fence") {
-    if (!ft || !b.fl) return <div className="paper empty-paper"><p className="lede">No fence. Pick a level on the left to see its drawings.</p></div>;
+    if (!ft || !b.fence) return <div className="paper empty-paper"><p className="lede">No fence. Pick a level on the left to see its drawings.</p></div>;
     const views: [FenceView, string][] = [["cutaway", "Cut-away"], ["layout", "Post layout"], ...(ft === "excellent" ? ([["footing", "Footing"], ["gate", "Gate"]] as [FenceView, string][]) : [])];
     return (
       <div className="paper split">
@@ -384,8 +403,8 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
             <div className="layout-draw">
               <p className="eyebrow">Fence layout · post spacing</p>
               <h2 className="paper-h">Post spacing, worked out</h2>
-              <p className="small">Each side is split into equal bays no wider than {FENCE_TIERS[ft].maxBayFt} ft{ft === "excellent" ? ", so each cedar frame comes from one 8 ft board" : ""}, with a 4 ft gate on the south-most side.</p>
-              <PlanSvg garden={garden} beds={beds} fl={b.fl} kind="fence" tanks={!!MATS[mat].own} />
+              <p className="small">Each side is split into equal bays no wider than {b.fence.maxBayFt} ft{ft === "excellent" ? ", so each cedar frame comes from one 8 ft board" : ""}, with a {Math.round(b.fence.gateClearFt)} ft gate on the south-most side.</p>
+              <PlanSvg garden={garden} beds={beds} fl={b.fence} kind="fence" tanks={!!MATS[mat].own} />
             </div>
           )}
         </div>
@@ -394,12 +413,12 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
             <p className="eyebrow">Post schedule</p>
             <table className="shop">
               <thead><tr><th>Side</th><th>Length</th><th>Bays</th><th>O.C.</th></tr></thead>
-              <tbody>{b.fl.sides.map((s, i) => <tr key={i}><td>{i + 1}</td><td>{ftIn(s.ft)}</td><td>{s.bays}{s.gate ? " + gate" : ""}</td><td>{ftIn(s.bayFt)}</td></tr>)}</tbody>
+              <tbody>{b.fence.sides.map((s, i) => <tr key={i}><td>{i + 1}</td><td>{ftIn(s.ft)}</td><td>{s.runs.reduce((k, r) => k + r.bays, 0)}{s.gate ? " + gate" : ""}</td><td>{s.runs.map((r) => ftIn(r.ocFt)).filter((t, k, a) => a.indexOf(t) === k).join(" / ")}</td></tr>)}</tbody>
             </table>
-            <p className="muted small">{b.fl.posts} posts. Measure post center to post center. Set the corners first, run a string line between them, then mark the line posts along it.</p>
+            <p className="muted small">{b.fence.postCount} posts. Measure post center to post center. Set the corners first, run a string line between them, then mark the line posts along it.</p>
           </div>
         ) : (
-          <CutList title={`Materials · ${Math.round(b.fl.perimeterFt)} ft around ${n} beds`} lines={fenceLines(b.fl, ft)} foot={`Full sheet: F-10${{ good: 1, better: 2, best: 3, excellent: 4 }[ft]}${ft === "excellent" ? " and gate sheet F-501" : ""} in your build plan.`} />
+          <CutList title={`Materials · ${Math.round(b.fence.perimeterFt)} ft around ${n} beds`} lines={groupOf(b, "fence")?.lines ?? []} foot={`Full sheet: F-10${{ good: 1, better: 2, best: 3, excellent: 4 }[ft]}${ft === "excellent" ? " and gate sheet F-501" : ""} in your build plan.`} />
         )}
       </div>
     );
@@ -409,7 +428,7 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
       <div className="paper split">
         <div className="layout-draw"><p className="eyebrow">Watering · {WATERS[water].name.toLowerCase()}</p><h2 className="paper-h">{water === "soaker" ? "A soaker hose in every bed" : "Watering by hand"}</h2>
           <p className="small">Aim for about 1 in of water a week, rain included, and keep the soil moist, not soggy. Water at the base of the plants in the morning so leaves dry by night.</p></div>
-        {water === "soaker" ? <CutList title={`Parts · ${n} beds`} lines={soakerLines(n)} foot="" /> : <div />}
+        {water === "soaker" ? <CutList title={`Parts · ${n} beds`} lines={groupOf(b, "water")?.lines ?? []} foot="" /> : <div />}
       </div>
     );
     return (
@@ -421,21 +440,21 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
           <p className="eyebrow chain-h">At the spigot, in this order</p>
           <ol className="chain">{["Spigot", "Backflow preventer", "Timer", "Regulator, 25 psi", "Filter", "½ in mainline"].map((s) => <li key={s}>{s}</li>)}</ol>
         </div>
-        <CutList title={`Parts · ${n} beds`} lines={b.groups.find((g) => g.title === "Drip watering")?.lines ?? []} foot="Full sheet: D-101 in your build plan." />
+        <CutList title={`Parts · ${n} beds`} lines={groupOf(b, "water")?.lines ?? []} foot="Full sheet: D-101 in your build plan." />
       </div>
     );
   }
   // cost
-  const max = Math.max(...b.groups.map((g) => total(g.lines)), 1);
+  const max = Math.max(...b.groups.map((g) => g.subtotal), 1);
   return (
     <div className="paper split">
       <div className="layout-draw">
         <p className="eyebrow">Cost · typical US prices</p>
         <h2 className="paper-h">What it will cost</h2>
-        <p className="cost-big">{usd(b.sum)} <small>to build this spring</small></p>
+        <p className="cost-big">{usd(b.total)} <small>to build this spring</small></p>
         <div className="cost-bars">
           {b.groups.map((g) => (
-            <div key={g.title} className="cost-row"><span>{g.title}</span><i style={{ width: `${Math.max(2, (total(g.lines) / max) * 100)}%` }} /><b>{usd(total(g.lines))}</b></div>
+            <div key={g.key} className="cost-row"><span>{g.title}</span><i style={{ width: `${Math.max(2, (g.subtotal / max) * 100)}%` }} /><b>{usd2(g.subtotal)}</b></div>
           ))}
         </div>
       </div>
@@ -444,7 +463,7 @@ function Stage({ tab, setTab, b, beds, garden, choices, set, water, fenceView, s
         <table className="shop"><tbody>
           <tr><td>Compost top-up, 1 in a year</td><td>{usd(Math.round((n * 32) / 12 / 27 * 45 + 10))}</td></tr>
           <tr><td>Seeds and starter plants</td><td>{usd(30 + n * 6)}</td></tr>
-          {(choices.path ?? "chips") !== "grass" && (choices.path ?? "chips") !== "gravel" && <tr><td>Path mulch top-up</td><td>$0–{usd(Math.round(Math.max(0, b.pathSq) / 12 / 27 * 35))}</td></tr>}
+          {(choices.path ?? "chips") !== "grass" && (choices.path ?? "chips") !== "gravel" && <tr><td>Path mulch top-up</td><td>$0–{usd(Math.round(Math.max(0, b.pathSqFt) / 12 / 27 * 35))}</td></tr>}
           <tr><td>Repairs and screws</td><td>$25</td></tr>
         </tbody></table>
         <p className="muted small">Yearly figures are rough practical estimates, not sourced prices.</p>
@@ -462,13 +481,13 @@ function OptCard({ kind, on, title, price, sub, tag, onClick }: { kind: string; 
   );
 }
 
-function CutList({ title, lines, foot }: { title: string; lines: Line[]; foot: string }) {
+function CutList({ title, lines, foot }: { title: string; lines: MoneyLine[]; foot: string }) {
   return (
     <div className="cutlist">
       <p className="eyebrow">Cut list · {title}</p>
       <ol>
         {lines.map((l, i) => (
-          <Fragment key={l.item}>
+          <Fragment key={i}>
             <li><span className="cl-n">{i + 1}</span><span className="cl-t"><b>{l.item}</b>{l.note && <small>{l.note}</small>}</span><span className="cl-q">{l.qty} {l.unit.replace(/^boards$|^posts$/, (u) => u)}</span></li>
           </Fragment>
         ))}
