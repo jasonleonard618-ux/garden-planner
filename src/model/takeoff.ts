@@ -504,6 +504,9 @@ export function takeoff(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): T
   if (path.surface === "chips" || path.surface === "cardboard") c("chips-yd", "Wood chips, 3 in deep", path.volumeCuYd, "cu yd", "path", `${path.areaSqFt.toFixed(0)} sq ft`);
   if (path.surface === "cardboard") c("cardboard-box", "Plain brown cardboard, tape removed", path.cardboardBoxes, "boxes", "path", "overlap edges 6 in");
 
+  // add-ons: the hive stand from the Bees tab (sheet H-101; its own priced list, not part of the bid alternates)
+  if (file.hiveStand) for (const h of HIVE_STAND) c(h.sku, h.item, h.qty, h.unit, "addon", "H-101");
+
   // packing: one pack per cut-list group (beds, fence + gate, light frames) and member + species,
   // so each sheet's cutting diagram only holds its own pieces.
   const groups = new Map<string, { member: Member; species: Species | "steel"; list: { tag: string; lengthIn: number }[] }>();
@@ -519,6 +522,17 @@ export function takeoff(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): T
   const cost = priceIt(file, packs, counts, pieces, prices);
   return { inputHash: inputHash(file, prices), rulesVersion: RULES_VERSION, priceBookVersion: prices.version, beds, gate, fence: lay, beams, postSpec, pieces, packs, counts, soil, drip, path, cost, notes };
 }
+
+/** H-101 hive stand bill of materials (moved from src/lib/build.ts hiveStandLines in M11, same items and quantities). */
+const HIVE_STAND = [
+  { sku: "hive-4x4-8", item: "4×4 ground-contact treated or cedar, 8 ft (4 legs)", qty: 1, unit: "boards" },
+  { sku: "hive-2x6-12", item: "2×6 ground-contact treated or cedar, 12 ft (2 rails)", qty: 1, unit: "boards" },
+  { sku: "hive-2x6-6", item: "2×6, 6 ft (3 blocks)", qty: 1, unit: "boards" },
+  { sku: "hive-bolt", item: "½ × 6 in carriage bolt, nut, washer, hot-dip galvanized", qty: 8, unit: "sets" },
+  { sku: "hive-screws", item: "3 in exterior screws, coated", qty: 1, unit: "box" },
+  { sku: "hive-paver", item: "12 × 12 × 2 in concrete paver", qty: 4, unit: "pavers" },
+  { sku: "hive-gravel", item: "Paver base gravel, 0.5 cu ft bag", qty: 3, unit: "bags" },
+];
 
 const SPECIES_NAME: Record<string, string> = { cedar: "Cedar", pine: "Untreated pine", pt: "Pressure-treated", steel: "" };
 

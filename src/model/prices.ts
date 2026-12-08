@@ -17,7 +17,7 @@ export type PriceEntry = {
 };
 export type PriceBook = { version: string; entries: PriceEntry[] };
 
-const APP = "Light & Loam starting estimate (src/lib/build.ts)";
+const APP = "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)";
 const B104 = "Tractor Supply (CountyLine) and Behlen Country listings, per sheet B-104";
 const TBD = "Provisional, not yet checked against a listing";
 
@@ -26,7 +26,7 @@ const lf = (sku: string, item: string, usd: number, source = APP, placeholder = 
   ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
 
 export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-07.1",
+  version: "2026-12-08.1",
   entries: [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
     lf("cedar-2x10", "Cedar 2×10", 5.25),
@@ -95,6 +95,14 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "drip-fittings", item: "Fittings, end caps and stakes", unit: "kit", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "soaker-25", item: "Soaker hose, 25 ft", unit: "hose", usd: 12, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hose-splitter", item: "Garden hose splitter + lead hose", unit: "set", usd: 30, region: "US", source: APP, asOf: "2026-11-27" },
+    // hive stand (H-101), from the app's hiveStandLines (M11)
+    { sku: "hive-4x4-8", item: "4×4 ground-contact treated or cedar, 8 ft", unit: "board", usd: 14, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-2x6-12", item: "2×6 ground-contact treated or cedar, 12 ft", unit: "board", usd: 16, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-2x6-6", item: "2×6, 6 ft", unit: "board", usd: 8, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-bolt", item: "½ × 6 in carriage bolt, nut, washer, HDG", unit: "set", usd: 2.5, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-screws", item: "3 in exterior screws, coated, box", unit: "box", usd: 10, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-paver", item: "12 × 12 × 2 in concrete paver", unit: "paver", usd: 3, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "hive-gravel", item: "Paver base gravel, 0.5 cu ft bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
     // paths
     { sku: "chips-yd", item: "Wood chips", unit: "cu yd", usd: 0, region: "US", source: APP + "; often free from tree services", asOf: "2026-11-27" },
     { sku: "gravel-pea-yd", item: "Pea gravel", unit: "cu yd", usd: 55, region: "US", source: APP, asOf: "2026-11-27" },

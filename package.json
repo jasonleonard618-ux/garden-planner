@@ -11,7 +11,8 @@
     "test:file": "node --experimental-strip-types --no-warnings scripts/check-garden-file.mjs",
     "test:model": "node --experimental-strip-types --no-warnings --test \"src/model/**/*.test.ts\"",
     "model:rules": "node --experimental-strip-types --no-warnings scripts/export-rules.ts",
-    "model:takeoff": "node --experimental-strip-types --no-warnings scripts/export-takeoff.ts"
+    "model:takeoff": "node --experimental-strip-types --no-warnings scripts/export-takeoff.ts",
+    "test:takeoff": "node --experimental-strip-types --no-warnings scripts/check-garden-takeoff.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.0",

@@ -1154,7 +1154,7 @@
     "deg": 0.5
   },
   "prices": {
-    "version": "2026-12-07.1",
+    "version": "2026-12-08.1",
     "entries": [
       {
         "sku": "cedar-2x10",
@@ -1162,7 +1162,7 @@
         "unit": "lin ft",
         "usd": 5.25,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1172,7 +1172,7 @@
         "unit": "lin ft",
         "usd": 3.75,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1182,7 +1182,7 @@
         "unit": "lin ft",
         "usd": 3,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1192,7 +1192,7 @@
         "unit": "lin ft",
         "usd": 1.75,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1202,7 +1202,7 @@
         "unit": "lin ft",
         "usd": 3.75,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1222,7 +1222,7 @@
         "unit": "lin ft",
         "usd": 2.36,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1232,7 +1232,7 @@
         "unit": "lin ft",
         "usd": 1.35,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1242,7 +1242,7 @@
         "unit": "lin ft",
         "usd": 1.69,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1252,7 +1252,7 @@
         "unit": "lin ft",
         "usd": 2.2,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1262,7 +1262,7 @@
         "unit": "lin ft",
         "usd": 1.33,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27",
         "placeholder": false
       },
@@ -1282,7 +1282,7 @@
         "unit": "panel",
         "usd": 40,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1291,7 +1291,7 @@
         "unit": "box",
         "usd": 12,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1300,7 +1300,7 @@
         "unit": "roll",
         "usd": 25,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1309,7 +1309,7 @@
         "unit": "gal",
         "usd": 45,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1354,7 +1354,7 @@
         "unit": "block",
         "usd": 3,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1363,7 +1363,7 @@
         "unit": "bag",
         "usd": 6,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1372,7 +1372,7 @@
         "unit": "can",
         "usd": 15,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1391,7 +1391,7 @@
         "unit": "cu yd",
         "usd": 45,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1410,7 +1410,7 @@
         "unit": "post",
         "usd": 6,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1419,7 +1419,7 @@
         "unit": "post",
         "usd": 8,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1428,7 +1428,7 @@
         "unit": "roll",
         "usd": 35,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1437,7 +1437,7 @@
         "unit": "roll",
         "usd": 45,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1446,7 +1446,7 @@
         "unit": "roll",
         "usd": 70,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1455,7 +1455,7 @@
         "unit": "roll",
         "usd": 110,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1464,7 +1464,7 @@
         "unit": "pack",
         "usd": 8,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1503,7 +1503,7 @@
         "unit": "bag",
         "usd": 6,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1522,7 +1522,7 @@
         "unit": "set",
         "usd": 4,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1531,7 +1531,7 @@
         "unit": "set",
         "usd": 4,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1610,7 +1610,7 @@
         "unit": "box",
         "usd": 25,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1619,7 +1619,7 @@
         "unit": "kit",
         "usd": 60,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1628,7 +1628,7 @@
         "unit": "kit",
         "usd": 90,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1637,7 +1637,7 @@
         "unit": "gate",
         "usd": 220,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1676,7 +1676,7 @@
         "unit": "set",
         "usd": 74,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1685,7 +1685,7 @@
         "unit": "roll",
         "usd": 18,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1694,7 +1694,7 @@
         "unit": "set",
         "usd": 4,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1703,7 +1703,7 @@
         "unit": "roll",
         "usd": 22,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1712,7 +1712,7 @@
         "unit": "kit",
         "usd": 6,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1721,7 +1721,7 @@
         "unit": "hose",
         "usd": 12,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1730,7 +1730,70 @@
         "unit": "set",
         "usd": 30,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-4x4-8",
+        "item": "4×4 ground-contact treated or cedar, 8 ft",
+        "unit": "board",
+        "usd": 14,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-2x6-12",
+        "item": "2×6 ground-contact treated or cedar, 12 ft",
+        "unit": "board",
+        "usd": 16,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-2x6-6",
+        "item": "2×6, 6 ft",
+        "unit": "board",
+        "usd": 8,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-bolt",
+        "item": "½ × 6 in carriage bolt, nut, washer, HDG",
+        "unit": "set",
+        "usd": 2.5,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-screws",
+        "item": "3 in exterior screws, coated, box",
+        "unit": "box",
+        "usd": 10,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-paver",
+        "item": "12 × 12 × 2 in concrete paver",
+        "unit": "paver",
+        "usd": 3,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
+        "asOf": "2026-11-27"
+      },
+      {
+        "sku": "hive-gravel",
+        "item": "Paver base gravel, 0.5 cu ft bag",
+        "unit": "bag",
+        "usd": 6,
+        "region": "US",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1739,7 +1802,7 @@
         "unit": "cu yd",
         "usd": 0,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts); often free from tree services",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11); often free from tree services",
         "asOf": "2026-11-27"
       },
       {
@@ -1748,7 +1811,7 @@
         "unit": "cu yd",
         "usd": 55,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1757,7 +1820,7 @@
         "unit": "roll",
         "usd": 25,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts)",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11)",
         "asOf": "2026-11-27"
       },
       {
@@ -1766,7 +1829,7 @@
         "unit": "box",
         "usd": 0,
         "region": "US",
-        "source": "Light & Loam starting estimate (src/lib/build.ts); free",
+        "source": "Light & Loam starting estimate (the app's first price list, src/lib/build.ts until M11); free",
         "asOf": "2026-11-27"
       }
     ]

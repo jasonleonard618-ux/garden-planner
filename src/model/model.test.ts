@@ -342,3 +342,13 @@ test("M5: beam framing details come from the takeoff: bolts, hangers, tails, dee
   assert.equal(count("crimp-sleeve"), count("wire-strainer") * 4);
   assert.ok(count("hanger-fasteners-100") >= 1);
 });
+
+test("M11: the hive stand is an add-on in the same takeoff, outside the bid alternates", () => {
+  const f = sample(), base = takeoff(f), withStand = takeoff({ ...f, hiveStand: true });
+  const addon = withStand.cost.lines.filter((l) => l.scope === "addon");
+  assert.equal(addon.length, 7);
+  assert.equal(withStand.cost.byScope.addon, 14 + 16 + 8 + 8 * 2.5 + 10 + 4 * 3 + 3 * 6);   // H-101 list, as the app priced it
+  assert.ok(Math.abs(withStand.cost.totalUsd - base.cost.totalUsd - withStand.cost.byScope.addon!) < 1e-9);
+  assert.notEqual(inputHash({ ...f, hiveStand: true }), inputHash(f));
+  assert.deepEqual(alternates({ ...f, hiveStand: true }).offered.map((a) => a.deltaUsd), alternates(f).offered.map((a) => a.deltaUsd));
+});

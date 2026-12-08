@@ -32,7 +32,7 @@ export function rectFromCorners(c: XY[], wIn: number, lIn: number): { at: XY; be
 }
 
 /** What v1 actually saves in `build` (BuildChoices in src/components/BuildPlan.tsx). */
-type BuildV1 = { bed?: string; fence?: string; drip?: boolean; mat?: string; path?: string; water?: string };
+type BuildV1 = { bed?: string; fence?: string; drip?: boolean; mat?: string; path?: string; water?: string; hives?: number };
 
 function bedTypeV1(build: BuildV1 | undefined, wFt: number, lFt: number): BedType {
   const tier = (WOOD.find((t) => t === build?.bed) ?? "better") as WoodTier;
@@ -79,6 +79,7 @@ export function fromSiteProfileV1(
     water: opts.water ?? ((["drip", "soaker", "hand"] as Water[]).find((k) => k === build?.water) ?? (build?.drip ? "drip" : "hand")),
     picks: p.picks ?? [],
     bidAlternates: [],   // A6: v1 never asked; base bid only until the owner picks alternates
+    ...(build?.hives ? { hiveStand: true } : {}),   // M11: the Bees tab's hive stand (H-101)
   };
 }
 
