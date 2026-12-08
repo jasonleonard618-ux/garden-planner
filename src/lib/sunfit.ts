@@ -15,7 +15,7 @@ const h1 = (h: number) => (Math.round(h * 10) / 10).toFixed(1);
 export function cropVerdict(c: Crop, fit: PickFit | undefined, frostFreeDays: number | null): CropVerdict {
   const season = cropFit(c, null, frostFreeDays);
   const sun = fit?.verdict ?? "unknown";
-  const need = `Needs ${sunNeedLabel(c.sun)}`;
+  const need = `Needs ${sunNeedLabel(c.sun, c.id)}`;
   const j = fit?.judged;
   const sunLine = !j ? need : j.bed != null ? `${need} · bed ${j.bed} gets ${h1(j.hours)} hrs` : `${need} · your sunniest bed gets ${h1(j.hours)} hrs`;
   const reasons: string[] = [];

@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-08.1",
+  "rulesVersion": "2026-12-08.2",
   "brand": {
     "name": "Hortara",
     "product": "Garden planner",
@@ -1173,6 +1173,15 @@
         "kind": "practical",
         "note": "Listed for part shade by Iowa State with no hour figure; 4 hrs is our call"
       }
+    },
+    "fourToSix": {
+      "value": 4,
+      "basis": {
+        "kind": "owner",
+        "decidedBy": "Jason",
+        "on": "2026-12-08",
+        "ref": "M12 sun hours"
+      }
     }
   },
   "cropSun": {
@@ -1193,13 +1202,13 @@
     "chard": "leafy",
     "collards": "leafy",
     "arugula": "partial",
-    "broccoli": "partial",
+    "broccoli": "full",
     "cabbage": "full",
     "cauliflower": "partial",
     "kohlrabi": "partial",
     "carrot": "full",
     "beet": "partial",
-    "radish": "partial",
+    "radish": "fourToSix",
     "turnip": "full",
     "potato": "full",
     "onion": "full",

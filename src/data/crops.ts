@@ -3,7 +3,8 @@
  *  - sun: Iowa State Extension "Which vegetables will grow in partial shade?" (updated 2025-06-04):
  *    most vegetables need 6+ hrs of direct sun; leafy greens manage with 3–4; radish, kohlrabi,
  *    beets, cauliflower and broccoli are listed as partial-shade possibilities (no hour figure,
- *    so we use 4 hrs and label it a practical choice).
+ *    so we use 4 hrs and label it a practical choice). Jason, 2026-12-08: broccoli needs 6+ hrs
+ *    (less and it gets leggy); radish grows on 4 to 6 hrs. Hours live in src/model/rules.ts (CROP_SUN).
  *  - spacing: Colorado State Extension GardenNotes #713, block-style raised beds
  *    (published 2014-10, reviewed 2023-04). Crops it doesn't cover are marked "practical".
  *  - spacing "mu": University of Missouri Extension G6201, Table 1 (distance between plants in the
@@ -63,7 +64,7 @@ export const CROPS: Crop[] = [
   C({ id: "chard", name: "Swiss chard", kind: "leafy", sunSource: "isu-leafy", warm: false, days: 55, start: "seed", spacing: [8, 8], spacingSource: "csu" }),
   C({ id: "collards", name: "Collards", kind: "leafy", sunSource: "isu-leafy", warm: false, days: 60, start: "transplant", spacing: [18, 18], spacingSource: "practical" }),
   C({ id: "arugula", name: "Arugula", kind: "leafy", sunSource: "isu-partial", warm: false, days: 35, start: "seed", spacing: [4, 4], spacingSource: "practical" }),
-  C({ id: "broccoli", name: "Broccoli", kind: "brassica", sunSource: "isu-partial", warm: false, days: 65, start: "transplant", spacing: [18, 18], spacingSource: "csu" }),
+  C({ id: "broccoli", name: "Broccoli", kind: "brassica", sunSource: "isu", warm: false, days: 65, start: "transplant", spacing: [18, 18], spacingSource: "csu" }),
   C({ id: "cabbage", name: "Cabbage", kind: "brassica", sunSource: "isu", warm: false, days: 70, start: "transplant", spacing: [18, 18], spacingSource: "csu" }),
   C({ id: "cauliflower", name: "Cauliflower", kind: "brassica", sunSource: "isu-partial", warm: false, days: 65, start: "transplant", spacing: [18, 18], spacingSource: "csu" }),
   C({ id: "kohlrabi", name: "Kohlrabi", kind: "brassica", sunSource: "isu-partial", warm: false, days: 50, start: "seed", spacing: [8, 8], spacingSource: "csu" }),

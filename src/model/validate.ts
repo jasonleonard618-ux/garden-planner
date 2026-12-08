@@ -61,8 +61,8 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string; c
       else if (f.verdict === "doesnt-fit" && f.judged) {
         const h = Math.round(f.judged.hours * 10) / 10;
         warn("I-PICKS", f.judged.bed != null
-          ? `${name(f.crop)} doesn't fit bed ${f.judged.bed}: it gets ${h} hrs of sun and ${name(f.crop).toLowerCase()} needs ${sunNeedLabel(f.needHours)}. Expect a smaller harvest, or move it to a sunnier bed.`
-          : `${name(f.crop)} doesn't fit your spot: it needs ${sunNeedLabel(f.needHours)} and your sunniest bed gets ${h}.`, f.judged.bed != null ? { bed: f.judged.bed } : undefined);
+          ? `${name(f.crop)} doesn't fit bed ${f.judged.bed}: it gets ${h} hrs of sun and ${name(f.crop).toLowerCase()} needs ${sunNeedLabel(f.needHours, f.crop)}. Expect a smaller harvest, or move it to a sunnier bed.`
+          : `${name(f.crop)} doesn't fit your spot: it needs ${sunNeedLabel(f.needHours, f.crop)} and your sunniest bed gets ${h}.`, f.judged.bed != null ? { bed: f.judged.bed } : undefined);
       }
     }
     for (const p of plantings) {

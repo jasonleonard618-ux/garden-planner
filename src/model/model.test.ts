@@ -381,6 +381,10 @@ test("M12 I-PICKS: every pick has a sun need; a crop in too little sun is a warn
   assert.deepEqual([loose.verdict, loose.judged], ["works", { bed: null, hours: 5.96 }]);   // 5.96 shows as 6.0
   assert.equal(pickFit(["carrot"], [], [])[0].verdict, "unknown");                          // no sun study yet
   assert.deepEqual([sunNeedLabel(6), sunNeedLabel(3), sunNeedLabel(4)], ["6+ hrs", "3–4 hrs", "4+ hrs"]);
+  // Jason, 2026-12-08: broccoli 6+ hrs, radish 4–6 hrs.
+  assert.deepEqual([CROP_SUN.broccoli, sunNeedLabel(6, "broccoli"), sunNeedLabel(4, "radish"), sunNeedLabel(4, "beet")], ["full", "6+ hrs", "4–6 hrs", "4+ hrs"]);
+  const shade = [{ bed: 1, hours: 4.5 }];
+  assert.deepEqual(pickFit(["broccoli", "radish"], [{ crop: "broccoli", bed: 1, half: "a", plants: 4 }, { crop: "radish", bed: 1, half: "b", plants: 256 }], shade).map((x) => x.verdict), ["doesnt-fit", "works"]);
 });
 
 test("M12: a garden file without picks or plantings adds no I-PICKS findings and keeps its input hash", () => {

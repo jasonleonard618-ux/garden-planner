@@ -148,6 +148,10 @@ test("M12 manual placement: the owner's half wins, the crop moves rather than co
   const unpicked = planBeds(bedRows, ["pepper"], { fixed: { "2-north": "tomato" } }).beds.flatMap((b) => [b.north, b.south]).filter((s) => s.crop).map((s) => s.crop.id);
   assert.deepEqual(unpicked, ["pepper"]);
   assert.deepEqual(cropVerdict(crop("watermelon"), { verdict: "works", judged: { bed: 1, hours: 10 } }, 90).reasons, ["Season too short"]);
+  // Jason, 2026-12-08: broccoli needs 6+ hrs, radish 4–6 hrs.
+  const fourHalf = pickFit(["broccoli", "radish"], [], [{ bed: 1, hours: 4.5 }]);
+  assert.deepEqual(fourHalf.map((f) => cropVerdict(crop(f.crop), f, 178).verdict), ["doesnt-fit", "works"]);
+  assert.deepEqual(fourHalf.map((f) => cropVerdict(crop(f.crop), f, 178).sunLine), ["Needs 6+ hrs · your sunniest bed gets 4.5 hrs", "Needs 4–6 hrs · your sunniest bed gets 4.5 hrs"]);
   assert.deepEqual(cropVerdict(crop("garlic"), { verdict: "works", judged: { bed: 1, hours: 10 } }, 178).notes, ["Plant in fall"]);
 });
 

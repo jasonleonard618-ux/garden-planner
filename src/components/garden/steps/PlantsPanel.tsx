@@ -149,7 +149,7 @@ function CropFacts({ c, bedsOk, beds, frost, guide }: { c: Crop; bedsOk: number 
   const partner = pair && CROPS.find((x) => x.id === (pair.a === c.id ? pair.b : pair.a));
   return (
     <div className="facts">
-      <p><b>Sun:</b> {c.sun === 6 ? "6+ hours" : c.sun === 4 ? "about 4+ hours (part shade is OK)" : "3 to 4 hours is enough"}
+      <p><b>Sun:</b> {c.sun === 6 ? "6+ hours" : c.id === "radish" ? "4 to 6 hours (part shade is OK)" : c.sun === 4 ? "about 4+ hours (part shade is OK)" : "3 to 4 hours is enough"}
         {bedsOk != null && beds > 0 && <> · fits {bedsOk} of your {beds} beds</>}
         {SUN_PRACTICAL.has(c.id) || c.sunSource === "practical" ? <span className="label-pc">practical choice</span> : <> <Why href={(c.sunSource === "ref" && c.ref ? SOURCES[c.ref] : SOURCES.isu).href} /></>}</p>
       <p><b>Spacing:</b> {c.spacing[0]} in{c.spacing[1] !== c.spacing[0] ? ` × ${c.spacing[1]} in` : " apart"} · about {plantsPerSquare(c)} per 4 × 4 ft square
