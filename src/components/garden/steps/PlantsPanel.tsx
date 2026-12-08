@@ -98,7 +98,9 @@ function Placement({ c, place }: { c: Crop; place: Placing }) {
   return (
     <p className="crop-place small">
       <span className="mono">{mine.length ? `${mine.reduce((t, s) => t + s.plants, 0)} plants · ${c.spacing[0]}${c.spacing[1] !== c.spacing[0] ? ` × ${c.spacing[1]}` : ""} in apart · bed${beds.length > 1 ? "s" : ""} ${beds.join(", ")}` : "Not placed yet: no room left"}</span>
-      <label>
+      <details className="move">
+        <summary>{manual ? "Placed by you" : "Move"}</summary>
+        <label>
         <span className="sr-only">Where {nameOf(c).toLowerCase()} goes</span>
         <select value={value} onChange={(e) => {
           const k = e.target.value;
@@ -113,8 +115,8 @@ function Placement({ c, place }: { c: Crop; place: Placing }) {
             return <option key={k} value={k}>Bed {s.bed}, {endOf(s.half)} half{s.sun != null ? ` · ${fmt(s.sun, 1)} hrs` : ""}{other}</option>;
           })}
         </select>
-      </label>
-      {manual && <span className="note-chip">Placed by you</span>}
+        </label>
+      </details>
     </p>
   );
 }
