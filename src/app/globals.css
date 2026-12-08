@@ -312,6 +312,21 @@ a.btn { text-decoration: none; display: inline-block; }
 .fit-needs-sun { background: #FDE0D5; color: var(--coral-ink); }
 .fit-season-short { background: #FBE7C2; color: #6A4300; }
 .fit-fall, .fit-perennial { background: #E9ECEB; color: var(--muted); }
+/* M12 sun fit (Q5): Works / Doesn't fit badge, the sun line under it, grey note chips. */
+.fit-works { background: var(--mint); color: var(--teal); }
+.fit-doesnt-fit { background: #FDE0D5; color: var(--coral-ink); }
+.fit-unknown { background: #E9ECEB; color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.02em; }
+.crop-sun, .crop-place { margin: 0 6px 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); }
+.crop-place select { font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 100%; }
+.note-chip { font-size: 11px; color: var(--muted); background: #E9ECEB; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.bedtable { margin: 14px 0 6px; }
+.bedtable h2 { font-size: 14px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: baseline; color: var(--ink); }
+.bedtable table { width: 100%; border-collapse: collapse; }
+.bedtable th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11.5px; border-bottom: 1px solid var(--line); padding: 3px 4px; }
+.bedtable td { border-bottom: 1px solid var(--line); padding: 4px; vertical-align: top; }
+.bedtable .num { text-align: right; }
+.bedtable .room { display: block; font-weight: 600; color: var(--teal); font-size: 12px; }
 .btn.add { padding: 6px 14px; font-size: 13px; }
 .btn.add.on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .facts { border-top: 1px solid var(--line); margin: 6px 6px 4px 0; padding-top: 6px; font-size: 13px; display: grid; gap: 4px; }
@@ -350,6 +365,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .tl-row { border-radius: 8px; }
 .tl-row.on { background: rgba(255, 111, 71, 0.08); }
 .tl-name { border: 0; background: none; text-align: left; font-size: 13px; padding: 4px 6px; cursor: pointer; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fit-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; padding: 0; }
+.fit-dot.fit-works { background: var(--teal-2); }
+.fit-dot.fit-doesnt-fit { background: var(--coral); }
+.fit-dot.fit-unknown { background: #C9CFCD; }
 .tl-row.on .tl-name { font-weight: 600; color: var(--coral-ink); }
 .tl-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(11, 53, 48, 0.35); }
 .tl-line.warm { border-left-style: dotted; }

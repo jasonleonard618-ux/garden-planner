@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-07.1";
+export const RULES_VERSION = "2026-12-08.1";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -363,6 +363,38 @@ export const GENERAL_NOTES: GeneralNote[] = [
 ];
 
 // ---------------------------------------------------------------- tolerances (validation)
+
+// ---------------------------------------------------------------- crop sun (M12)
+
+const ISU_SHADE = "Iowa State Extension, Which vegetables will grow in partial shade? (updated 2025-06-04)";
+const ISU_SHADE_URL = "https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade";
+
+/**
+ * Hours of direct sun a crop needs (M12). Two thresholds from the source: most vegetables 6+ hrs; leafy
+ * greens 3 to 4 hrs. The source also lists radish, kohlrabi, beet, cauliflower and broccoli for part
+ * shade without an hour figure; those (and a few herbs it doesn't cover) use 4 hrs, a practical choice.
+ */
+export const SUN_NEED = {
+  full: { value: 6, basis: source(ISU_SHADE, "2025-06-04", ISU_SHADE_URL) } as Rule<number>,
+  leafy: { value: 3, basis: source(ISU_SHADE, "2025-06-04", ISU_SHADE_URL) } as Rule<number>,
+  partial: { value: 4, basis: practical("Listed for part shade by Iowa State with no hour figure; 4 hrs is our call") } as Rule<number>,
+};
+export type SunClass = keyof typeof SUN_NEED;
+
+/** Every catalog crop's sun class. src/data/crops.ts reads its `sun` hours from here, so there is one number. */
+export const CROP_SUN: Record<string, SunClass> = {
+  tomato: "full", pepper: "full", eggplant: "full", cucumber: "full", zucchini: "full", "winter-squash": "full",
+  "bush-bean": "full", "pole-bean": "full", pea: "full", corn: "full",
+  "lettuce-leaf": "leafy", "lettuce-head": "leafy", spinach: "leafy", kale: "leafy", chard: "leafy", collards: "leafy",
+  arugula: "partial", broccoli: "partial", cabbage: "full", cauliflower: "partial", kohlrabi: "partial",
+  carrot: "full", beet: "partial", radish: "partial", turnip: "full", potato: "full",
+  onion: "full", garlic: "full", leek: "full",
+  basil: "full", parsley: "partial", cilantro: "partial", strawberry: "full", alyssum: "partial",
+  okra: "full", "sweet-potato": "full", pumpkin: "full", cantaloupe: "full", watermelon: "full",
+  blueberry: "full", raspberry: "full", blackberry: "full", asparagus: "full", rhubarb: "full",
+  chives: "partial", thyme: "full", mint: "partial", dill: "full", marigold: "full",
+};
+export const cropSunHours = (id: string): number | null => (CROP_SUN[id] ? SUN_NEED[CROP_SUN[id]].value : null);
 
 export const TOL = { len: 1 / 16, cuft: 0.01, deg: 0.5 };
 export const PRICE_MAX_AGE_DAYS = 180;

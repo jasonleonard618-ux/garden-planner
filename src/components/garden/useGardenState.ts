@@ -19,8 +19,10 @@ import { listAccountPlans, saveToAccount, useSession } from "../Account";
 import { track } from "@/lib/supabase";
 import { sunnierSpots } from "@/lib/bestspot";
 import { bedsArea, bedSun, DEFAULT_BEDS, fitBeds, type BedOptions } from "@/lib/beds";
-import { planBeds } from "@/lib/layout";
-import type { Kind } from "@/data/crops";
+import { bedCapacity, planBeds, plantingsOf, squareKey, type Half, type Placements } from "@/lib/layout";
+import { pickFit } from "@/model/plants";
+import { cropVerdict } from "@/lib/sunfit";
+import { CROPS, type Kind } from "@/data/crops";
 import { LABEL, ROADS, SEASON_SHORT, YEAR, type Grid, type Load } from "./constants";
 import { getJson, gridCenter, groundOnlyGrid, pickBeds, pointInPoly, ringInsideGrid } from "./helpers";
 
@@ -64,6 +66,8 @@ export function useGardenState(initialQuery?: string) {
   const [editBed, setEditBed] = useState<string | null>(null);
   const [bedOpts, setBedOpts] = useState<BedOptions>(DEFAULT_BEDS);
   const [picks, setPicks] = useState<string[]>([]);
+  /** M12: halves the owner placed by hand (crop id) or kept open (null), keyed `${bed}-${half}`. */
+  const [placements, setPlacements] = useState<Placements>({});
   const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
   const [growTab, setGrowTab] = useState<ToolView>("timeline");
   const [view, setView] = useState<ToolView | null>(null);
@@ -335,7 +339,7 @@ export function useGardenState(initialQuery?: string) {
   const frost = site.state === "done" ? site.data.frost ?? null : null;
   const siteState = site.state === "done" ? site.data.state ?? null : null;
   // M11: what the construction model's takeoff needs about this garden besides its outline, beds and choices.
-  const gardenSite = useMemo<GardenSite>(() => ({
+  const baseSite = useMemo<GardenSite>(() => ({
     id: profileId, name: profileName.trim() || place?.label.split(",")[0] || "My garden",
     state: place?.state ?? siteState ?? undefined, county: site.state === "done" ? site.data.county : undefined, zip: place?.zip,
     bedWidthFt: bedOpts.widthFt, bedLengthFt: bedOpts.lengthFt,
@@ -364,10 +368,30 @@ export function useGardenState(initialQuery?: string) {
     return out;
   }, [myBeds]);
   const plan = useMemo(() => have
-    ? planBeds(haveRows, picks, { avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
-    : planBeds(bedRows, picks), [have, haveRows, bedRows, picks, recent]);
+    ? planBeds(haveRows, picks, { fixed: placements, avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
+    : planBeds(bedRows, picks, { fixed: placements }), [have, haveRows, bedRows, picks, recent, placements]);
   const plantSuns = have ? annual.map((x) => x.h) : bedSuns;
   const plantBest = have ? (plantSuns?.length ? Math.max(...plantSuns.map((h) => h ?? 0)) : null) : bestSun;
+  // M12: one sun-fit answer per pick (the model's I-PICKS check) and per-bed capacity, from the same plan.
+  const plantings = useMemo(() => plantingsOf(plan), [plan]);
+  const bedSunRows = useMemo(() => plan.beds.map((b) => ({ bed: b.n, hours: b.sun })), [plan]);
+  const fits = useMemo(() => new Map(pickFit(CROPS.map((c) => c.id), plantings, bedSunRows).map((f) => [f.crop, f])), [plantings, bedSunRows]);
+  const capacity = useMemo(() => bedCapacity(plan), [plan]);
+  const fitOf = useCallback((id: string) => cropVerdict(CROPS.find((c) => c.id === id)!, fits.get(id), frost?.frostFreeDays ?? null), [fits, frost]);
+  const gardenSite = useMemo<GardenSite>(() => ({
+    ...baseSite,
+    plants: { picks, bedSun: bedSunRows, plantings, names: Object.fromEntries(CROPS.map((c) => [c.id, c.name.split(" /")[0].replace(" (flower)", "")])) },
+  }), [baseSite, picks, bedSunRows, plantings]);
+  const placeCrop = (bed: number, half: Half, crop: string | null | undefined) => setPlacements((p) => {
+    const k = squareKey(bed, half), next = { ...p };
+    if (crop === undefined) delete next[k];   // back to the planner's choice
+    else {
+      // A crop placed by hand lives in one half: clear its other hand placements so it moves, not copies.
+      if (crop) for (const [key, v] of Object.entries(next)) if (v === crop) delete next[key];
+      next[k] = crop;
+    }
+    return next;
+  });
   const lastYearByBed = useMemo(() => {
     if (!have) return null;
     const m = new Map<number, string>();
@@ -476,6 +500,7 @@ export function useGardenState(initialQuery?: string) {
       progress: { step: STEP_NAMES[workStep], finished },
       place, garden, objects, imagery,
       beds: bedOpts, picks, build: buildC, goals,
+      ...(Object.keys(placements).length ? { placements } : {}),
       bees: bees.hives || bees.stand || bees.plants.length || bees.hive ? bees : undefined,
       road: road ?? undefined,
       // Record this year's plan in each bed's history, so next year's rotation fills in by itself.
@@ -531,7 +556,7 @@ export function useGardenState(initialQuery?: string) {
   };
 
   // Everything the person has entered (not what is worked out from it). A change here is what autosaves.
-  const inputKey = place ? JSON.stringify([profileId, profileName, place, garden, objects, imagery, bedOpts, picks, buildC, goals, bees, road, myBeds, workStep, finished]) : "";
+  const inputKey = place ? JSON.stringify([profileId, profileName, place, garden, objects, imagery, bedOpts, picks, placements, buildC, goals, bees, road, myBeds, workStep, finished]) : "";
   const lastKey = useRef<string | null>(null);
   const baseline = useRef(false);
   useEffect(() => {
@@ -571,6 +596,7 @@ export function useGardenState(initialQuery?: string) {
     setImagery(p.imagery ?? "usgs");
     setBedOpts({ ...DEFAULT_BEDS, ...(p.beds ?? {}) });
     setPicks(p.picks ?? []);
+    setPlacements(p.placements ?? {});
     setGoals({ ...DEFAULT_GOALS, ...(p.goals ?? {}) });
     if (p.build) setBuild(p.build as BuildChoices);
     setBees({ ...DEFAULT_BEES, ...(p.bees ?? {}) });
@@ -634,7 +660,7 @@ export function useGardenState(initialQuery?: string) {
     overlay, study, setStudy, studyMin, setStudyMin, playing, setPlaying, win, minute, studyShot,
     sunStats, spotResult, mapSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
     area, bedRows, bestSun, frost, siteState, gardenSite, have, mySuns, annual, haveRows, recent,
-    plan, plantSuns, plantBest, lastYearByBed, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
+    plan, plantSuns, plantBest, lastYearByBed, placements, setPlacements, placeCrop, plantings, fits, fitOf, capacity, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
     savedOnce, saveState, savedAtMs, finishLater, finished, workStep,
     buildProfile, onSave, onOpen, fileInput, drawing, rectMode, s, mainSoil, steps, pos,
     hasBeds, reachedOf, show, go, nextStep, nextOk, toBeds, pickRoad,

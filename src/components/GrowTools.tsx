@@ -9,6 +9,7 @@ import { SRC, type SrcKey } from "@/data/sources";
 import { cropPlan, mdToDate, type CropPlan } from "@/lib/schedule";
 import type { SiteData } from "@/lib/types";
 import { guideFor, type RegionGuide } from "@/data/regions";
+import type { CropVerdict } from "@/lib/sunfit";
 
 export type ToolView = "timeline" | "problems" | "checklist";
 type Frost = NonNullable<SiteData["frost"]>;
@@ -55,7 +56,7 @@ export function LocalNotes({ g, id, timing = true }: { g: RegionGuide | null; id
   );
 }
 
-export function Timeline({ picks, frost, onPick, state }: { picks: string[]; frost: Frost | null; onPick: () => void; state?: string | null }) {
+export function Timeline({ picks, frost, onPick, state, fitOf }: { picks: string[]; frost: Frost | null; onPick: () => void; state?: string | null; fitOf?: (id: string) => CropVerdict }) {
   const year = seasonYear();
   const guide = guideFor(state);
   const plans = useMemo(
@@ -95,7 +96,7 @@ export function Timeline({ picks, frost, onPick, state }: { picks: string[]; fro
         </div>
         {plans.map((q, i) => (
           <div key={q.id} className={`tl-row${i === sel ? " on" : ""}`} role="row">
-            <button className="tl-name" onClick={() => setSel(i)} aria-pressed={i === sel}>{q.name.split(" /")[0].replace(" (flower)", "")}</button>
+            <button className="tl-name" onClick={() => setSel(i)} aria-pressed={i === sel}>{q.name.split(" /")[0].replace(" (flower)", "")}{fitOf && <FitDot v={fitOf(q.id)} />}</button>
             <div className="tl-track">
               <i className="tl-line" style={{ left: pct(last) }} />
               <i className="tl-line warm" style={{ left: pct(new Date(last.getTime() + 21 * DAY)) }} />
@@ -120,6 +121,10 @@ export function Timeline({ picks, frost, onPick, state }: { picks: string[]; fro
 
       <section className="tl-detail">
         <h2>{p.name}</h2>
+        {fitOf && (() => { const v = fitOf(p.id); return (
+          <p className="crop-sun small"><span className={`fit fit-${v.verdict}`}>{v.verdict === "works" ? "✓ " : v.verdict === "doesnt-fit" ? "! " : ""}{v.label}</span><span className="mono">{v.sunLine}</span>
+            {[...v.reasons, ...v.notes].map((t) => <span key={t} className="note-chip">{t}</span>)}</p>
+        ); })()}
         <dl>
           {p.indoors && <><dt>Start seeds inside</dt><dd>{span(p.indoors.from, p.indoors.to)}{wk ? <> ({wk.weeks[0]} to {wk.weeks[1]} weeks ahead{wk.note ? `; ${wk.note}` : ""}) <RegionLink g={guide!} k={wk.src} /></> : t.weeks ? ` (${t.weeks[0]} to ${t.weeks[1]} weeks ahead)` : ""}</dd></>}
           {t.germF && <><dt>Sprouts best at</dt><dd>{t.germF}°F soil{t.germF >= 85 ? "; a heat mat helps" : ""}</dd></>}
@@ -134,6 +139,11 @@ export function Timeline({ picks, frost, onPick, state }: { picks: string[]; fro
       </section>
     </>
   );
+}
+
+/** M12: the sun-fit badge, small, beside each crop on the timeline. */
+function FitDot({ v }: { v: CropVerdict }) {
+  return <span className={`fit-dot fit-${v.verdict}`} title={`${v.label}. ${v.sunLine}`} aria-label={v.label} />;
 }
 
 // ---------- what's wrong ----------

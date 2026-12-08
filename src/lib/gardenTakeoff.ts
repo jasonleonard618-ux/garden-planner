@@ -16,7 +16,7 @@ import { alternates, takeoff, type Alternate } from "../model/takeoff.ts";
 import { renderGate, validate, type Finding } from "../model/validate.ts";
 import { dist, dot, sub, toLonLat, unit } from "../model/geometry.ts";
 import { bedGeometry } from "../model/takeoff.ts";
-import type { CostScope, GardenFile, Takeoff } from "../model/types.ts";
+import type { CostScope, GardenFile, Planting, Takeoff } from "../model/types.ts";
 
 /** What the takeoff needs to know about the garden besides its outline, beds and build choices. */
 export type GardenSite = {
@@ -27,6 +27,8 @@ export type GardenSite = {
   zip?: string;
   bedWidthFt: number;
   bedLengthFt: number;
+  /** M12: picks, bed sun and where each crop is planted, for the I-PICKS sun-fit check. Doesn't change any price. */
+  plants?: { picks: string[]; bedSun: { bed: number; hours: number | null }[]; plantings: Planting[]; names?: Record<string, string> };
 };
 
 export type MoneyLine = { item: string; qty: number; unit: string; each: number; ext: number; note?: string; placeholder: boolean };
@@ -92,7 +94,8 @@ export function modelFileFor(site: GardenSite, outline: LngLat[], beds: { n: num
     picks: [],
     build: { ...c, water: waterOf(c) },
   } as unknown as SiteProfile;
-  return modelFileFromProfile(profile, beds);
+  const file = modelFileFromProfile(profile, beds);
+  return site.plants ? { ...file, picks: site.plants.picks, plants: { bedSun: site.plants.bedSun, plantings: site.plants.plantings } } : file;
 }
 
 /** A saved garden (v1 or v2 `SiteProfile`) plus the beds the planner placed, as the model's garden file. */
@@ -171,7 +174,7 @@ function fenceView(file: GardenFile, t: Takeoff): FenceView | null {
 export function gardenTakeoff(site: GardenSite, outline: LngLat[], beds: { n: number; ring: LngLat[] }[], c: BuildChoices, today = new Date().toISOString().slice(0, 10)): GardenTakeoff {
   const file = modelFileFor(site, outline, beds, c);
   const t = takeoff(file);
-  const v = validate(file, t, { today });
+  const v = validate(file, t, { today, cropNames: site.plants?.names });
   const groups: CostGroup[] = [];
   for (const g of GROUPS) {
     const lines = t.cost.lines.filter((l) => g.scopes.includes(l.scope)).map((l): MoneyLine => ({

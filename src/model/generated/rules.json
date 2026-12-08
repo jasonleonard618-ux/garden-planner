@@ -1,5 +1,5 @@
 {
-  "rulesVersion": "2026-12-07.1",
+  "rulesVersion": "2026-12-08.1",
   "brand": {
     "name": "Hortara",
     "product": "Garden planner",
@@ -1147,6 +1147,84 @@
         "note": "our estimate for two people with ordinary DIY skill; tools from the sheet keynotes, steps and hardware lists"
       }
     }
+  },
+  "sunNeed": {
+    "full": {
+      "value": 6,
+      "basis": {
+        "kind": "source",
+        "cite": "Iowa State Extension, Which vegetables will grow in partial shade? (updated 2025-06-04)",
+        "asOf": "2025-06-04",
+        "url": "https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade"
+      }
+    },
+    "leafy": {
+      "value": 3,
+      "basis": {
+        "kind": "source",
+        "cite": "Iowa State Extension, Which vegetables will grow in partial shade? (updated 2025-06-04)",
+        "asOf": "2025-06-04",
+        "url": "https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade"
+      }
+    },
+    "partial": {
+      "value": 4,
+      "basis": {
+        "kind": "practical",
+        "note": "Listed for part shade by Iowa State with no hour figure; 4 hrs is our call"
+      }
+    }
+  },
+  "cropSun": {
+    "tomato": "full",
+    "pepper": "full",
+    "eggplant": "full",
+    "cucumber": "full",
+    "zucchini": "full",
+    "winter-squash": "full",
+    "bush-bean": "full",
+    "pole-bean": "full",
+    "pea": "full",
+    "corn": "full",
+    "lettuce-leaf": "leafy",
+    "lettuce-head": "leafy",
+    "spinach": "leafy",
+    "kale": "leafy",
+    "chard": "leafy",
+    "collards": "leafy",
+    "arugula": "partial",
+    "broccoli": "partial",
+    "cabbage": "full",
+    "cauliflower": "partial",
+    "kohlrabi": "partial",
+    "carrot": "full",
+    "beet": "partial",
+    "radish": "partial",
+    "turnip": "full",
+    "potato": "full",
+    "onion": "full",
+    "garlic": "full",
+    "leek": "full",
+    "basil": "full",
+    "parsley": "partial",
+    "cilantro": "partial",
+    "strawberry": "full",
+    "alyssum": "partial",
+    "okra": "full",
+    "sweet-potato": "full",
+    "pumpkin": "full",
+    "cantaloupe": "full",
+    "watermelon": "full",
+    "blueberry": "full",
+    "raspberry": "full",
+    "blackberry": "full",
+    "asparagus": "full",
+    "rhubarb": "full",
+    "chives": "partial",
+    "thyme": "full",
+    "mint": "partial",
+    "dill": "full",
+    "marigold": "full"
   },
   "tolerances": {
     "len": 0.0625,

@@ -6,7 +6,7 @@ import { TOOL_LABEL } from "../constants";
 
 /** Grow step: seed-to-harvest timeline, problems and season checklist for the picked crops. */
 export function GrowPanel() {
-  const { have, growTab, setGrowTab, picks, frost, siteState, go, garden } = useGarden();
+  const { have, growTab, setGrowTab, picks, frost, siteState, go, garden, fitOf } = useGarden();
   return (
     <>
       <p className="lede">{have ? "These tools follow your crops and frost dates through the season." : "Your plan doesn't stop at the build. These tools follow your crops and frost dates through the season."}</p>
@@ -16,7 +16,7 @@ export function GrowPanel() {
           <button key={k} role="tab" aria-selected={growTab === k} className={growTab === k ? "tab on" : "tab"} onClick={() => setGrowTab(k)}>{TOOL_LABEL[k]}</button>
         ))}
       </div>
-      {growTab === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
+      {growTab === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
       {growTab === "problems" && <Problems />}
       {growTab === "checklist" && <Checklist frost={frost} />}
     </>

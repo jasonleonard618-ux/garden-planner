@@ -70,6 +70,11 @@ function normalize(p: SiteProfile): SiteProfile {
   const b = out.build as (SiteProfile["build"] & { mat?: string }) | undefined;
   if (b?.mat === "steel") out.build = { ...b, mat: "tank" } as SiteProfile["build"];
   if (out.road !== "new" && out.road !== "have") delete out.road;
+  // M12: keep only well-formed hand placements ("3-north": "tomato" or null).
+  if (out.placements !== undefined) {
+    const ok = isObj(out.placements) ? Object.entries(out.placements).filter(([k, v]) => /^\d+-(north|south)$/.test(k) && (v === null || typeof v === "string")) : [];
+    if (ok.length) out.placements = Object.fromEntries(ok); else delete out.placements;
+  }
   return out;
 }
 

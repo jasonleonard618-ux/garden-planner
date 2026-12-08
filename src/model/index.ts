@@ -7,3 +7,4 @@ export { validate, validateSheet, renderGate, type Finding, type Validation, typ
 export { fromSiteProfileV1, fromProjectSetJson, withDefaults, type ProjectSetJson } from "./migrate.ts";
 export { buildSummary, type SummaryItem } from "./summary.ts";
 export { toLocal, toLonLat } from "./geometry.ts";
+export { pickFit, sunNeedLabel, type PickFit, type PickVerdict } from "./plants.ts";
