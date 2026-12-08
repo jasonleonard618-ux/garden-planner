@@ -9,6 +9,7 @@ import { FREE_OK } from "./prices.ts";
 import { convexOverlap, distToOutline, pointInPoly, polyGap, selfIntersects, signedArea } from "./geometry.ts";
 import { alternates, bagsPerPost, inputHash, packKey, soilTakeoff } from "./takeoff.ts";
 import { used } from "./pack.ts";
+import { pickFit, sunNeedLabel } from "./plants.ts";
 import type { GardenFile, Takeoff } from "./types.ts";
 
 export type Severity = "error" | "warning" | "info";
@@ -18,7 +19,7 @@ export type Validation = { ok: boolean; findings: Finding[]; inputHash: string; 
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
 const fmtIn = (x: number) => `${Math.round(x * 4) / 4} in`;
 
-export function validate(file: GardenFile, t: Takeoff, opts: { today?: string } = {}): Validation {
+export function validate(file: GardenFile, t: Takeoff, opts: { today?: string; cropNames?: Record<string, string> } = {}): Validation {
   const F: Finding[] = [];
   const err = (code: string, message: string, at?: Finding["at"]) => F.push({ code, severity: "error", message, at });
   const warn = (code: string, message: string, at?: Finding["at"]) => F.push({ code, severity: "warning", message, at });
@@ -46,6 +47,27 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string } 
     if (tp.kind === "wood" || tp.kind === "lowSun") {
       if (tp.wFt > BED.maxWidthFt.value) warn("I-BEDSIZE", `Bed ${b.n} is ${tp.wFt} ft wide. Beds over 4 ft are hard to reach from both sides.`, { bed: b.n });
       if (tp.lFt * 12 > Math.max(...LUMBER["2x10"].stockFt) * 12) err("I-BEDSIZE", `Bed ${b.n} is longer than the longest 2×10 a yard stocks (16 ft).`, { bed: b.n });
+    }
+  }
+
+  // I-PICKS (M12): every pick has a sun need, and each one gets it where it's planted. Never blocks the plan:
+  // a crop in too little sun still grows, with a smaller harvest, so these are warnings the owner can override.
+  if (file.picks.length) {
+    const name = (id: string) => opts.cropNames?.[id] ?? id[0].toUpperCase() + id.slice(1).replace(/-/g, " ");
+    const plantings = file.plants?.plantings ?? [];
+    const bedNs = new Set(file.beds.map((b) => b.n));
+    for (const f of pickFit(file.picks, plantings, file.plants?.bedSun ?? [])) {
+      if (f.needHours == null) warn("I-PICKS", `${name(f.crop)} has no sun need on file, so we can't say whether it fits your spot.`);
+      else if (f.verdict === "doesnt-fit" && f.judged) {
+        const h = Math.round(f.judged.hours * 10) / 10;
+        warn("I-PICKS", f.judged.bed != null
+          ? `${name(f.crop)} doesn't fit bed ${f.judged.bed}: it gets ${h} hrs of sun and ${name(f.crop).toLowerCase()} needs ${sunNeedLabel(f.needHours, f.crop)}. Expect a smaller harvest, or move it to a sunnier bed.`
+          : `${name(f.crop)} doesn't fit your spot: it needs ${sunNeedLabel(f.needHours, f.crop)} and your sunniest bed gets ${h}.`, f.judged.bed != null ? { bed: f.judged.bed } : undefined);
+      }
+    }
+    for (const p of plantings) {
+      if (!file.picks.includes(p.crop)) warn("I-PICKS", `Bed ${p.bed} has ${name(p.crop).toLowerCase()} planted, but it isn't one of your picks.`, { bed: p.bed });
+      if (file.beds.length && !bedNs.has(p.bed)) warn("I-PICKS", `${name(p.crop)} is placed in bed ${p.bed}, which isn't in this garden.`);
     }
   }
 

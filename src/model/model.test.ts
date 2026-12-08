@@ -11,8 +11,9 @@ import { buildSummary } from "./summary.ts";
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
-import { BUILD_SUMMARY, CONCRETE_POST_SHEETS, FOOTING, GENERAL_NOTES, LUMBER, RABBIT_CLOTH, STATE_FROST, frostFor, type BuildType } from "./rules.ts";
-import type { GardenFile } from "./types.ts";
+import { pickFit, sunNeedLabel } from "./plants.ts";
+import { BUILD_SUMMARY, CROP_SUN, SUN_NEED, CONCRETE_POST_SHEETS, FOOTING, GENERAL_NOTES, LUMBER, RABBIT_CLOTH, STATE_FROST, frostFor, type BuildType } from "./rules.ts";
+import type { GardenFile, Planting } from "./types.ts";
 import type { SiteProfile } from "../lib/types.ts";
 
 const sampleJson = JSON.parse(readFileSync(new URL("./fixtures/sample-garden.json", import.meta.url), "utf8")) as ProjectSetJson;
@@ -351,4 +352,44 @@ test("M11: the hive stand is an add-on in the same takeoff, outside the bid alte
   assert.ok(Math.abs(withStand.cost.totalUsd - base.cost.totalUsd - withStand.cost.byScope.addon!) < 1e-9);
   assert.notEqual(inputHash({ ...f, hiveStand: true }), inputHash(f));
   assert.deepEqual(alternates({ ...f, hiveStand: true }).offered.map((a) => a.deltaUsd), alternates(f).offered.map((a) => a.deltaUsd));
+});
+
+test("M12 I-PICKS: every pick has a sun need; a crop in too little sun is a warning, never an error", () => {
+  const f = sample();
+  const bedSun = f.beds.map((b) => ({ bed: b.n, hours: b.n === 3 ? 4.2 : 9.8 }));
+  const plantings: Planting[] = [
+    { crop: "tomato", bed: 1, half: "a", plants: 2 }, { crop: "lettuce-leaf", bed: 3, half: "b", plants: 36 },
+    { crop: "pepper", bed: 3, half: "a", plants: 9, manual: true },
+  ];
+  const withPlants: GardenFile = { ...f, picks: ["tomato", "lettuce-leaf", "pepper", "artichoke"], plants: { bedSun, plantings } };
+  const v = validate(withPlants, takeoff(withPlants), TODAY);
+  const picks = v.findings.filter((x) => x.code === "I-PICKS");
+  assert.ok(picks.every((x) => x.severity === "warning"));
+  assert.equal(renderGate(takeoff(withPlants), v), "render");
+  assert.equal(picks.length, 2);
+  assert.match(picks.find((x) => x.at?.bed === 3)!.message, /Pepper doesn't fit bed 3: it gets 4.2 hrs of sun and pepper needs 6\+ hrs/);
+  assert.match(picks.find((x) => !x.at)!.message, /Artichoke has no sun need on file/);
+
+  const fit = Object.fromEntries(pickFit(withPlants.picks, plantings, bedSun).map((x) => [x.crop, x]));
+  assert.equal(fit.tomato.verdict, "works");
+  assert.deepEqual(fit.tomato.judged, { bed: 1, hours: 9.8 });
+  assert.equal(fit["lettuce-leaf"].verdict, "works");        // 3–4 hrs need, bed 3 gets 4.2
+  assert.equal(fit.pepper.verdict, "doesnt-fit");
+  assert.equal(fit.artichoke.verdict, "unknown");
+  // not placed yet: judged on the sunniest bed
+  const loose = pickFit(["carrot"], [], [{ bed: 1, hours: 5.5 }, { bed: 2, hours: 5.96 }])[0];
+  assert.deepEqual([loose.verdict, loose.judged], ["works", { bed: null, hours: 5.96 }]);   // 5.96 shows as 6.0
+  assert.equal(pickFit(["carrot"], [], [])[0].verdict, "unknown");                          // no sun study yet
+  assert.deepEqual([sunNeedLabel(6), sunNeedLabel(3), sunNeedLabel(4)], ["6+ hrs", "3–4 hrs", "4+ hrs"]);
+  // Jason, 2026-12-08: broccoli 6+ hrs, radish 4–6 hrs.
+  assert.deepEqual([CROP_SUN.broccoli, sunNeedLabel(6, "broccoli"), sunNeedLabel(4, "radish"), sunNeedLabel(4, "beet")], ["full", "6+ hrs", "4–6 hrs", "4+ hrs"]);
+  const shade = [{ bed: 1, hours: 4.5 }];
+  assert.deepEqual(pickFit(["broccoli", "radish"], [{ crop: "broccoli", bed: 1, half: "a", plants: 4 }, { crop: "radish", bed: 1, half: "b", plants: 256 }], shade).map((x) => x.verdict), ["doesnt-fit", "works"]);
+});
+
+test("M12: a garden file without picks or plantings adds no I-PICKS findings and keeps its input hash", () => {
+  const f = sample();
+  assert.equal(validate(f, takeoff(f), TODAY).findings.filter((x) => x.code === "I-PICKS").length, 0);
+  assert.equal(inputHash(f), inputHash({ ...f }));
+  for (const [id, cls] of Object.entries(CROP_SUN)) assert.ok(SUN_NEED[cls].value > 0, id);
 });

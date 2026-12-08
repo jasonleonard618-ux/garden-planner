@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { migrateGardenFile } from "../src/lib/gardenFile.ts";
 import { gardenTakeoff, modelFileFor, modelFileFromProfile, priceOf, SCOPES } from "../src/lib/gardenTakeoff.ts";
 import { inputHash, takeoff } from "../src/model/takeoff.ts";
+import { bedCapacity, planBeds, plantingsOf } from "../src/lib/layout.ts";
+import { pickFit } from "../src/model/plants.ts";
+import { cropVerdict } from "../src/lib/sunfit.ts";
+import { CROPS } from "../src/data/crops.ts";
 
 // The sample garden: 30 × 24 ft at 48 Sample Lane, Meriden CT, beds 4 × 8 ft with 3 ft paths, 1½ ft from the edge.
 // `beds`: 6 beds with a walkway column in the middle, so the gate path is wide enough (gate + 6 in).
@@ -97,6 +101,58 @@ test("gate: placed on the widest gap of the south side (D10 default); 3 ft paths
   assert.equal(t.gate, "blocked");
   assert.deepEqual(t.findings.filter((f) => f.severity === "error").map((f) => f.code), ["G-GATE-PATH", "G-GATE-SWING"]);
   assert.equal(gardenTakeoff(site, outline, tight, { ...choices, fence: "none" }, TODAY).gate, "render", "no fence, no gate rule");
+});
+
+// M12: the sample garden's 8 beds (9.6 to 10.4 hrs, Site 06) and the 9 crops on the Grow picks storyboard frame.
+const SUN = [10.1, 10.3, 10.4, 10.2, 9.8, 9.9, 9.6, 9.7];
+const bedRows = SUN.map((h, i) => ({ n: i + 1, sun: h }));
+const PICKS = ["tomato", "pepper", "basil", "strawberry", "cucumber", "pole-bean", "carrot", "kale", "lettuce-leaf"];
+const crop = (id) => CROPS.find((c) => c.id === id);
+const plantsOn = (plan) => ({ picks: PICKS, bedSun: plan.beds.map((b) => ({ bed: b.n, hours: b.sun })), plantings: plantingsOf(plan) });
+
+test("M12 sample: all 9 picks Work (sun and a 178-day season), counts per bed at Extension spacing", () => {
+  const plan = planBeds(bedRows, PICKS);
+  const fits = pickFit(PICKS, plantingsOf(plan), bedRows.map((b) => ({ bed: b.n, hours: b.sun })));
+  assert.deepEqual(fits.map((f) => cropVerdict(crop(f.crop), f, 178).verdict), PICKS.map(() => "works"));
+  assert.equal(cropVerdict(crop("tomato"), fits[0], 178).sunLine, "Needs 6+ hrs · bed 4 gets 10.2 hrs");
+  assert.equal(cropVerdict(crop("kale"), fits[7], 178).sunLine, "Needs 3–4 hrs · bed 7 gets 9.6 hrs");
+  const cap = bedCapacity(plan);
+  assert.deepEqual([cap.full, cap.withRoom, cap.plants], [3, 5, 407]);
+  assert.deepEqual(cap.beds.find((b) => b.n === 8).room.map((r) => [r.more, r.crop.id]), [[36, "lettuce-leaf"]]);   // room for 36 more lettuce
+  assert.equal(plan.beds.find((b) => b.n === 4).south.crop.id, "basil", "basil goes with the tomatoes (trial-backed pairing)");
+  // The Build screen's I-PICKS check reads the same plan: no sun warnings for the sample.
+  const g = gardenTakeoff({ ...site, plants: plantsOn(plan) }, outline, tight, choices, TODAY);
+  assert.deepEqual(g.findings.filter((f) => f.code === "I-PICKS"), []);
+  assert.equal(g.total, gardenTakeoff(site, outline, tight, choices, TODAY).total, "picks never change the price");
+});
+
+test("M12 manual placement: the owner's half wins, the crop moves rather than copies, and a shady bed shows Doesn't fit", () => {
+  const shady = bedRows.map((b) => (b.n === 6 ? { ...b, sun: 4.2 } : b));
+  const plan = planBeds(shady, PICKS, { fixed: { "6-north": "tomato", "1-south": null } });
+  const sq = plan.beds.find((b) => b.n === 6).north;
+  assert.equal(sq.crop.id, "tomato");
+  assert.ok(sq.manual && sq.lowSun);
+  assert.equal(plan.beds.flatMap((b) => [b.north, b.south]).filter((s) => s.crop?.id === "tomato").length, 1, "one tomato half");
+  assert.equal(plan.beds.find((b) => b.n === 1).south.crop, null, "a half kept open stays open");
+  const fit = pickFit(PICKS, plantingsOf(plan), shady.map((b) => ({ bed: b.n, hours: b.sun })))[0];
+  const v = cropVerdict(crop("tomato"), fit, 178);
+  assert.deepEqual([v.verdict, v.label, v.reasons], ["doesnt-fit", "Doesn't fit", ["Bed 6 is too shady"]]);
+  const g = gardenTakeoff({ ...site, plants: { ...plantsOn(plan), bedSun: shady.map((b) => ({ bed: b.n, hours: b.sun })) } }, outline, tight, { ...choices, fence: "none" }, TODAY);
+  const w = g.findings.filter((f) => f.code === "I-PICKS");
+  assert.equal(w.length, 1);
+  assert.equal(w[0].severity, "warning");
+  assert.match(w[0].message, /^Tomato doesn't fit bed 6: it gets 4.2 hrs of sun/);
+  assert.equal(g.gate, "render", "a sun warning never blocks the plan");
+  assert.ok(g.file.plants.plantings.find((p) => p.crop === "tomato").manual);
+  // An un-picked crop's placement is ignored; a short season is a reason too (Q5).
+  const unpicked = planBeds(bedRows, ["pepper"], { fixed: { "2-north": "tomato" } }).beds.flatMap((b) => [b.north, b.south]).filter((s) => s.crop).map((s) => s.crop.id);
+  assert.deepEqual(unpicked, ["pepper"]);
+  assert.deepEqual(cropVerdict(crop("watermelon"), { verdict: "works", judged: { bed: 1, hours: 10 } }, 90).reasons, ["Season too short"]);
+  // Jason, 2026-12-08: broccoli needs 6+ hrs, radish 4–6 hrs.
+  const fourHalf = pickFit(["broccoli", "radish"], [], [{ bed: 1, hours: 4.5 }]);
+  assert.deepEqual(fourHalf.map((f) => cropVerdict(crop(f.crop), f, 178).verdict), ["doesnt-fit", "works"]);
+  assert.deepEqual(fourHalf.map((f) => cropVerdict(crop(f.crop), f, 178).sunLine), ["Needs 6+ hrs · your sunniest bed gets 4.5 hrs", "Needs 4–6 hrs · your sunniest bed gets 4.5 hrs"]);
+  assert.deepEqual(cropVerdict(crop("garlic"), { verdict: "works", judged: { bed: 1, hours: 10 } }, 178).notes, ["Plant in fall"]);
 });
 
 console.log(`${n} of ${n} garden takeoff checks pass`);

@@ -22,8 +22,7 @@ export function Panel() {
   const {
     beesOpen, setBeesOpen, view, setView, step, collapsed, setCollapsed, panelRef, beeTab, setBeeTab, bees, setBees, picks, siteState, site,
     hiveSun, sunBusy, place, mode, setMode, flyToHive, setBeeSheet, area, fit, pos, frost, go, garden, fileInput, onOpen, setToast,
-    steps, nextStep, road, nextOk, myBeds,
-  } = useGarden();
+    steps, nextStep, road, nextOk, myBeds, fitOf } = useGarden();
   return (
     <aside className={`panel glass${beesOpen || view || step === 7 ? " wide" : ""}${collapsed ? " collapsed" : ""}`} ref={panelRef}>
       <button className="sheet-handle" aria-expanded={!collapsed} aria-label={collapsed ? "Show the panel" : "Hide the panel to see more map"} onClick={() => setCollapsed((c) => !c)}>
@@ -42,7 +41,7 @@ export function Panel() {
       ) : view ? (
         <>
           <p className="eyebrow">Grow tools · {TOOL_LABEL[view]}</p>
-          {view === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
+          {view === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
           {view === "problems" && <Problems />}
           {view === "checklist" && <Checklist frost={frost} />}
           <div className="stepnav">

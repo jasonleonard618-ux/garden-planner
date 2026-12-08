@@ -21,6 +21,8 @@ export type BedInstance = {
   type: BedType;
 };
 
+export type Planting = { crop: string; bed: number; half: "a" | "b"; plants: number; manual?: boolean };
+
 export type GateChoice = { side: number; centerIn: number; clearIn: number; swing: "in" | "out"; hinge: "left" | "right" };
 export type FenceChoice = { tier: FenceTier; gate: GateChoice };
 
@@ -45,6 +47,10 @@ export type GardenFile = {
   fence: FenceChoice | null;
   water: Water;
   picks: string[];
+  /** M12: hours of direct sun each bed gets (from the sun study) and where each picked crop is planted.
+   *  A bed is two halves ("a" = north or west end, "b" = south or east end), one crop per half.
+   *  `manual` marks a half the owner placed by hand. Missing = no sun study or no layout yet. */
+  plants?: { bedSun: { bed: number; hours: number | null }[]; plantings: Planting[] };
   /** M11: the Bees tab's hive stand (sheet H-101, one stand holds one or two hives). Missing = none. */
   hiveStand?: boolean;
   /** A6: alternates the owner put on the bid; [] = base bid only. */

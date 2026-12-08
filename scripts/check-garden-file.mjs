@@ -83,4 +83,11 @@ test("a list keeps the plans that open and skips the rest", () => {
   assert.deepEqual(migrateAll("nope"), []);
 });
 
+test("M12: hand placements save with the garden; malformed ones are dropped", () => {
+  const f = migrateGardenFile({ ...v1New, schemaVersion: 2, createdAt: "x", progress: { step: "plants", finished: false }, placements: { "3-north": "tomato", "1-south": null, "x": "kale", "2-east": "kale", "4-north": 7 } });
+  assert.deepEqual(f.placements, { "3-north": "tomato", "1-south": null });
+  assert.equal("placements" in migrateGardenFile({ ...v1New, placements: { bad: 1 } }), false);
+  assert.equal("placements" in migrateGardenFile(v1New), false, "an older plan has none: everything automatic");
+});
+
 console.log(`${n} of ${n} garden file checks pass`);

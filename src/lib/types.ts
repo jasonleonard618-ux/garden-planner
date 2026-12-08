@@ -90,6 +90,8 @@ export type SiteProfile = {
   imagery: "usgs" | "esri";
   beds?: { widthFt: number; lengthFt: number; pathFt: number; walkways: number[] };
   picks?: string[];
+  /** M12: halves placed by hand (crop id) or kept open (null), keyed `${bed}-${half}`. Missing = all automatic. */
+  placements?: Record<string, string | null>;
   build?: { bed: string; fence: string; drip: boolean; hives?: 0 | 1 | 2 };
   goals?: { people: number; use: "fresh" | "preserve"; beds: number | null; fill: boolean };
   road?: Road;
