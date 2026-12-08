@@ -1,0 +1,84 @@
+{
+ "project": "Sample garden",
+ "address": "48 Sample Lane, Meriden, CT 06451",
+ "outline_ft": [
+  [
+   0,
+   0
+  ],
+  [
+   30,
+   0
+  ],
+  [
+   30,
+   24
+  ],
+  [
+   0,
+   24
+  ]
+ ],
+ "bed": {
+  "w_ft": 4,
+  "l_ft": 8,
+  "path_ft": 3,
+  "tier": "better",
+  "mat": "cedar"
+ },
+ "beds_ft": [
+  {
+   "n": 1,
+   "x": 1.75,
+   "y": 13.5
+  },
+  {
+   "n": 2,
+   "x": 8.75,
+   "y": 13.5
+  },
+  {
+   "n": 3,
+   "x": 17.25,
+   "y": 13.5
+  },
+  {
+   "n": 4,
+   "x": 24.25,
+   "y": 13.5
+  },
+  {
+   "n": 5,
+   "x": 1.75,
+   "y": 2.5
+  },
+  {
+   "n": 6,
+   "x": 8.75,
+   "y": 2.5
+  },
+  {
+   "n": 7,
+   "x": 17.25,
+   "y": 2.5
+  },
+  {
+   "n": 8,
+   "x": 24.25,
+   "y": 2.5
+  }
+ ],
+ "fence": {
+  "tier": "excellent",
+  "gate_side": 0,
+  "gate_center_ft": 15,
+  "gate_clear_in": 48
+ },
+ "frost_in": 42,
+ "bid_alternates": ["beds-best"],
+ "bid_alternates_note": "A6: the owner put one alternate on the bid (Best beds). Empty or missing = base bid only.",
+ "frost_note": "42 in per the Connecticut State Building Code (Table R301.2). Your town can ask for deeper.",
+ "drip": true,
+ "layout_note": "Main path widened to 4'-6\" (gate clear plus 6\") per Jason's note, 11/29.",
+ "address_note": "Made-up address for the sample (audit 5.4). The app fills the real one from the saved garden at export."
+}
