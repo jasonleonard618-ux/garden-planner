@@ -95,3 +95,28 @@
   .hortara-arrival * { animation: none !important; }
   .hortara-arrival .arr-shade, .hortara-arrival .arr-glow, .hortara-arrival .arr-sweep, .hortara-arrival .arr-bigmark { opacity: 0 !important; }
 }
+
+/* Bridge 1, Hero to Sun (locked by Jason 2026-12-11). Storyboard b1v2.py and the app's MapLibre flyTo use these
+   exact values; change both together or neither. Spec: docs/design-kit.md "Bridge 1 spec". */
+:root {
+  --t-tap: 120ms;
+  --t-exit: 220ms;
+  --t-enter: 480ms;
+  --t-wash-in: 360ms;
+  --t-wash-out: 740ms;
+  --t-descent: 3200ms;      /* map flight, starts at 300ms; phone 2600ms */
+  --t-outline: 450ms;
+  --t-sweep: 950ms;
+  --t-settle-rm: 150ms;     /* prefers-reduced-motion: crossfade straight to the settled state */
+  --t-decode-cap: 1200ms;   /* longest wait for decoded map layers before the descent starts */
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-camera: cubic-bezier(.33, 0, .15, 1);
+  --ease-sweep: cubic-bezier(.45, 0, .55, 1);
+  --wash-peak: .55;         /* screen blend, from the hero's sun corner */
+  --wash-tint: .08;         /* warm tint left on the map until Spot A */
+  --sunmap-opacity: .75;    /* sun-hours map revealed behind the band */
+  --header-h: 64px;
+  --header-rule: rgba(201, 214, 204, .25);   /* 1px mist rule under the night header bar */
+}
