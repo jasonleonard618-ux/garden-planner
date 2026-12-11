@@ -59,7 +59,7 @@ Rules for the build:
 
 ## Stage 2 band rule (Jason, Dec 7)
 - Full-width forest band only where the title runs across the whole screen (Steps, Shopping list, Calendar, This week, Saved progress 02 to 04).
-- Split screens, where a left panel sits beside the main work (Sheets, Layout, Site 06, 06b, Beds, Saved progress 01), keep only the forest header. The panel title stays ink on paper and the main work keeps its full width.
+- Split screens, where a left panel sits beside the main work (Sheets, Layout, Site 06, 06b, Beds, Saved progress 01), keep only the header (the night bar below, Dec 11). The panel title stays ink on paper and the main work keeps its full width.
 - Calendar bars: harvest 12 px in the crop's dot colour, start indoors 10 px hatched.
 
 ## Carried M7 issues (flagged in Gate 2, not changed)
@@ -75,3 +75,21 @@ Applies to every board. Full rules and the review steps are in `.claude/skills/h
 - Homepage voice: short headlines with a point of view, detail in the supporting copy, emphasis from scale and line breaks. Approved set: hero "Find the sunniest spot in your yard." plus deck line "Know what will grow there." at 0.6em; "A plan drawn on your own yard."; "See where the sun falls"; "Plant for the sun you have"; "Lay out the beds"; "Drawings you can build from"; "Every claim has a source."; "Start with your address."
 - Home How it works: on the live site the Site aerial is `position: sticky` while the three steps on the right scroll past it.
 - Labels on photos sit clear of the shape they mark, aligned to an edge; the shape gets a 2px sun outline and a faint sun fill.
+
+## One header on every screen (Jason, 2026-12-11, locked)
+- One persistent 64 px header on every screen and bridge: a `--night` (#10241D) bar with a 1 px mist rule (`--header-rule`, rgba(201, 214, 204, .25)) on its bottom edge, sitting over the forest band where a screen has one. Supersedes the Stage 2 header that was transparent over the band.
+- The header is never unmounted or swapped between steps or bridges. The 38 px handwriting wordmark stays put; only the right-hand content (address, step label) changes.
+
+## Bridge 1 spec: Hero to Sun (Jason, 2026-12-11, locked)
+Full write-up: "Hero to Sun transition: seams and spec" (Claude Doc, https://claude.ai/artifact/8TqBy5AT1WjsgEkLGp7gvH). Tokens in `src/styles/hortara-tokens.css`.
+- Order: arrival video (once per browser) ends on the hero still; the person types; See my yard starts the bridge. Time 0 = map layers decoded (preloaded on hero idle, capped at `--t-decode-cap` 1.2 s).
+- 0-220 hero copy, form and nav out. 0-480 header scrim to the night bar, mist rule from 240. 0-700 address flies to the header.
+- 0-360 sunlight wash 0 to .55 (screen blend, from the hero's sun corner, `--ease-in`); hero photo out under it 200-360; 360-1100 wash relaxes to a .08 warm tint (`--ease-out`).
+- 300-3500 camera descent, about 36x on a log scale, `--ease-camera`; each map layer scales only inside its own window, then holds and hides; street-to-yard crossfade 120 ms.
+- 3500-3950 lot outline draws. 3800-4750 sun band crosses the lot east to west (`--ease-sweep`) and reveals the measured sun-hours map behind it at .75.
+- 4650-4850 Spot A: 2 px sun outline. 4650-5130 tint out. 4720-5200 Spot A label (Plex Mono "11.4 hrs"), Sun panel and header step label arrive last. Settled at 5200 (phone 4600, descent 2600).
+- Never a radial gradient glow on Spot A. Opacity and transform only.
+- Skip: pointerdown, keydown or the tab going hidden cancels every pending timer and lands on the settled state in that frame (all durations 0). Focus then moves to the Sun panel heading once, and the Spot A result is announced politely. A skip never restarts the bridge.
+- Once per address: `hortara.descent.<address hash>` in localStorage; later visits get a 150 ms crossfade. `hortara.arrival.seen` gates the 3.5 s arrival video (any input skips it). A saved garden opens at its saved step with no hero and no bridge.
+- prefers-reduced-motion: no wash, camera, band or slides; a 150 ms crossfade to the settled state.
+- App parity: in the app the descent is one MapLibre `flyTo` on the Site tiles with duration 3200 ms (phone 2600), easing (.33, 0, .15, 1) and the same beat order. The storyboard generator (tools: b1v2.py) and the app change together or not at all.

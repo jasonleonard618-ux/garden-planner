@@ -25,11 +25,12 @@ Locked decisions are not re-argued. Milestones are hard stops unless Jason says 
 ## 2. Look rules (M8 with the Dec 9 refinements)
 
 Keep:
-- Cream paper, forest band where the title spans the screen, forest header only on split screens.
+- Cream paper, forest band where the title spans the screen.
+- One persistent 64 px header on every screen and bridge: a night bar (#10241D) with a 1 px mist rule (rgba(201, 214, 204, .25)) on its bottom edge, over the forest band where there is one. It is never unmounted or swapped between steps or bridges, and the 38 px handwriting wordmark stays put (Jason, Dec 11, locked).
 - Real crop and garden photos on Grow and Build. Drawn crop graphics never replace them.
 - The sun bar (need vs bed hours), the yard sun map, top-down crop drawings, exploded views and sheets.
 - Terracotta for the one action per screen, or a shortfall that needs action. Sun colour on sun data only.
-- The home hero: big centred wordmark over the photo, the sunlight move plays, the wordmark fades away. The wordmark will be redrawn from Jason's handwriting; don't redesign it.
+- The home hero: big centred wordmark over the photo, the sunlight move plays, the wordmark fades away. The wordmark is Jason's handwriting ("My best letters", Dec 11); don't redesign it.
 
 Never (the generic tells, removed Dec 9):
 - Italic or coloured accent words inside headlines. Italic is allowed only as a rare, intentional editorial moment, never as routine emphasis.
@@ -61,11 +62,11 @@ Controls (Jason, Dec 9):
 ## 4. Layout notes
 
 - Home How it works (live site): the Site aerial stays pinned (`position: sticky`) while Grow, Layout and Build scroll beside it. On a static frame the space under it looks empty; that is expected.
-- A label drawn on a photo sits clear of the shape it marks, aligned to one of its edges, never over a neighbour's yard. The marked shape gets a 2px sun outline and a faint sun fill.
+- A label drawn on a photo sits clear of the shape it marks, aligned to one of its edges, never over a neighbour's yard. The marked shape gets a 2px sun outline and a faint sun fill. Never a soft radial glow on Spot A or any measured area.
 
 ## 5. Motion
 
-Tokens (proposed in the design doc; move into `hortara-tokens.css` only on Jason's OK):
+General tokens (proposed in the design doc; move into `hortara-tokens.css` only on Jason's OK):
 
 | Token | Duration | Easing | Use |
 |---|---|---|---|
@@ -79,14 +80,35 @@ Tokens (proposed in the design doc; move into `hortara-tokens.css` only on Jason
 
 Rules: opacity and transform only. Exits faster than entries. Nothing loops except a real progress state. Stagger at most 40 ms per item and 6 items. Any input skips to the end state. Reduced motion gets a 150 ms crossfade or nothing. The saved garden is written before a move starts. Code, not video, for anything showing our data or drawings; Runway clips stay decorative.
 
-## 6. The four bridges
+Bridge 1 tokens (locked Dec 11, in `src/styles/hortara-tokens.css`; spec in `docs/design-kit.md`, "Bridge 1 spec"):
+
+| Token | Value |
+|---|---|
+| --t-tap / --t-exit / --t-enter | 120 / 220 / 480 ms |
+| --t-wash-in / --t-wash-out | 360 / 740 ms (wash 0 to .55 screen blend, then a .08 warm tint) |
+| --t-descent | 3200 ms from 300 ms (phone 2600) |
+| --t-outline / --t-sweep | 450 / 950 ms |
+| --t-settle-rm / --t-decode-cap | 150 ms / 1200 ms |
+| --ease-standard / --ease-out / --ease-in | cubic-bezier(.4,0,.2,1) / (.2,.7,.2,1) / (.4,0,1,1) |
+| --ease-camera / --ease-sweep | cubic-bezier(.33,0,.15,1) / (.45,0,.55,1) |
+
+Play-once and skip rules (locked Dec 11):
+- `hortara.arrival.seen` gates the 3.5 s arrival video; any input skips it.
+- `hortara.descent.<address hash>` gates Bridge 1; later visits get a 150 ms crossfade. A saved garden opens at its step with no hero and no bridge.
+- prefers-reduced-motion settles in 150 ms with no wash, camera, band or slides.
+- pointerdown, keydown or the tab going hidden cancels every pending timer and lands on the settled state in that frame; focus moves once to the Sun panel heading. A skip never restarts a bridge.
+- Storyboard generator and app change together: the app's MapLibre flyTo uses the same duration, easing and beat order as the storyboard descent.
+
+## 6. The bridges
 
 One traveller per bridge; everything else fades around it. Sun stays warm from the upper right. Forward comes from the right or below; back reverses exactly. Early bridges are organic, later ones precise. No orbit, spin, parallax stacks, 3D flips or morphing; push-ins under 6%.
 
-1. Arrival to Entering the Plan (light): the hero still eases toward the yard, crossfades to the aerial of the typed address at the same scale, the sun settles on the best spot, the address carries into the top bar. About 1.2 s.
-2. Site and Layout to Grow (growth): bed outlines hold while the map softens to paper; crop pictures drop into each bed with the grow overshoot; each bed's sun bar slides in beside it. About 1.1 s, 40 ms stagger.
+1. Hero to Sun (light; locked Dec 11, spec in `docs/design-kit.md`): the hero's own golden-hour light swells into a sunlight wash, relaxes to a warm tint as the camera descends from town to roof (3.2 s), the lot outline draws, a sun band crosses east to west and leaves the measured sun-hours map behind it, then Spot A's 2 px outline, its Plex Mono hours and the Sun panel arrive last. Settled at 5.2 s.
+2. Beds to Plants to Layout (growth): no zoom (the person is already zoomed in to draw beds); the yard photo fades out in place under the plan, the beds become cedar beds, and the picked crops fill them from the crop plan picture library. About 1.1 s, 40 ms stagger.
 3. Grow to Build (material): one planted bed tilts from plan to axonometric, plants recede to a tint, cedar draws in as linework, the fence traces around, the ledger rises below. About 1.3 s.
 4. Build chain (drawing): Summary to Exploded (parts separate along their axes, callouts draw), Exploded to Steps (parts return in build order, the cure break is a visible pause), Steps to Shopping list (the step's parts tick into their aisle rows, nothing flies), Shopping list to Sheets (the axonometric flattens into plan and elevation linework, border and title block draw in). Step token each; exploded entry up to 900 ms. Built first.
+5. Between builds (key plan swap): a key plan of the whole garden sits beside the drawing; switching Beds, Fence or Gate shrinks the drawing into its spot on the key plan and grows the next out of its own. About 0.8 s.
+6. Tabs and parts together: the tabs choose the view and the part picker chooses the part, which stays picked on every tab; Summary covers the whole garden.
 
 If two bridges start to feel alike, the later one gets quieter, not louder. Storyboard each bridge (frame strip, desktop and phone) before any code.
 
