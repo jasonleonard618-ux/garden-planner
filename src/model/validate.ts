@@ -148,7 +148,7 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string; c
     };
     if (file.fence.tier === "excellent") check("PS", concreteLen);
     if (file.fence.tier === "best") check("PC", concreteLen);
-    const conc = t.counts.filter((c) => c.sku === "concrete-50").reduce((s, c) => s + c.qty, 0);
+    const conc = t.counts.filter((c) => c.sku === "concrete-80").reduce((s, c) => s + c.qty, 0);
     const expect = bagsPerPost(fr) * t.postSpec.concretePosts;
     if (conc !== expect) err("Q-CONCRETE", `Concrete is ${conc} bags; the hole volumes give ${expect}.`);
   }

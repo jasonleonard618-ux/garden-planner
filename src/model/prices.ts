@@ -26,7 +26,7 @@ const lf = (sku: string, item: string, usd: number, source = APP, placeholder = 
   ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
 
 export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-08.1",
+  version: "2026-12-15.1",
   entries: [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
     lf("cedar-2x10", "Cedar 2×10", 5.25),
@@ -68,7 +68,10 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "hw-cloth-2x50", item: '1/2 in galvanized hardware cloth, 24 in × 50 ft', unit: "roll", usd: 75, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "cloth-staples-250", item: '1" HDG poultry staples, box of 250', unit: "box", usd: 8, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "fence-staples-lb", item: '1 1/2" HDG fence staples', unit: "lb", usd: 6, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
-    { sku: "concrete-50", item: "Post-hole concrete, 50 lb bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
+    // Standard post concrete (Jason, 2026-12-15): Quikrete Concrete Mix 1101, 80 lb, the regular mix, not fast-setting.
+    { sku: "concrete-80", item: "Quikrete Concrete Mix 1101, 80 lb bag", unit: "bag", usd: 6.18, region: "US", source: "Home Depot listing, Quikrete 80 lb. Concrete Mix 110180, national price valid to 2026-12-15 (store price may differ; Lowe's not checked)", asOf: "2026-12-15", placeholder: true },
+    // Optional swap, not in any takeoff: saves the 24 hour wait. Price from the Tractor Supply listing of 2026-11-25.
+    { sku: "concrete-50-fast", item: "Quikrete Fast-Setting Concrete Mix 1004, 50 lb bag", unit: "bag", usd: 14.99, region: "US", source: "Tractor Supply listing, Nov 25 copy", asOf: "2026-11-25", placeholder: true },
     { sku: "gravel-cuft", item: '3/4" crushed gravel', unit: "cu ft", usd: 2, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "bolt-8", item: '1/2" × 8" HDG through-bolt, washers, nut', unit: "set", usd: 4, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "bolt-7", item: '1/2" × 7" HDG carriage bolt, washer, nut', unit: "set", usd: 4, region: "US", source: APP, asOf: "2026-11-27" },

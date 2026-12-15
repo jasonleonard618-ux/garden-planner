@@ -186,7 +186,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
     const gp = gatePosts, gpLen = tier.heightAboveGrade + embed + FOOTING.postIntoGravel;
     c(sku, `Steel T-post, ${sku === "tpost-4" ? 4 : 6} ft`, nposts - gp, "posts", `${nposts - gp} line and corner posts (${sheet})`);
     pieces.push({ tag: "PG", member: "4x4", species: "pt", lengthIn: gpLen, qty: gp, scope: "fence", sheet, desc: "Gate post, set in concrete" });
-    c("concrete-50", "Post-hole concrete, 50 lb bag", bags * gp, "bags", `${bags} per gate post × ${gp} (D1)`);
+    c("concrete-80", "Quikrete Concrete Mix 1101, 80 lb bag", bags * gp, "bags", `${bags} per gate post × ${gp} (D1)`);
     c("gravel-cuft", '3/4" crushed gravel', +(gravelPerPostCuFt() * gp).toFixed(1), "cu ft", "6 in under each gate post");
     postSpec = { linePostLenIn: tier.heightAboveGrade + (tier.lineEmbed as number), cornerGatePostLenIn: gpLen, embedIn: tier.lineEmbed as number, bagsPerConcretePost: bags, concretePosts: gp };
     if (f.tier === "good") c("hex-3x50", "1 in hex mesh, 3 ft × 50 ft (2 ft up, 12 in apron)", Math.ceil(lf / 50), "rolls", `${lf.toFixed(1)} lin ft of fence`);
@@ -217,7 +217,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
       }
     }
     const cp = corners + gatePosts;
-    c("concrete-50", "Post-hole concrete, 50 lb bag", bags * cp, "bags", `${bags} per corner/gate post × ${cp} (D1)`);
+    c("concrete-80", "Quikrete Concrete Mix 1101, 80 lb bag", bags * cp, "bags", `${bags} per corner/gate post × ${cp} (D1)`);
     c("gravel-cuft", '3/4" crushed gravel', +(gravelPerPostCuFt() * cp).toFixed(1), "cu ft", "6 in under each concrete post");
     c("deer-8x100", "Deer fence, 8 ft × 100 ft", Math.ceil(lf / 100), "rolls", `${lf.toFixed(1)} lin ft of fence`);
     c("hex-3x50", "1 in hex mesh, 3 ft × 50 ft (bottom 2 ft and apron)", Math.ceil(lf / 50), "rolls", `${lf.toFixed(1)} lin ft of fence`);
@@ -281,7 +281,7 @@ function fenceTakeoff(file: GardenFile, lay: FenceLayout): FenceOut {
     { tag: "SL", member: "2x6", species: "pt", lengthIn: gc + 0.5, qty: 1, scope: "gate", sheet: "F-501", desc: "PT sill, top flush with grade" },
     { tag: "GP", member: "panel", species: "steel", lengthIn: gc - 4, qty: 1, scope: "gate", sheet: "F-501", desc: "Cattle panel, gate infill" },
   );
-  c("concrete-50", "Post-hole concrete, 50 lb bag", bags * nposts, "bags", `${bags} per post × ${nposts} (D1)`);
+  c("concrete-80", "Quikrete Concrete Mix 1101, 80 lb bag", bags * nposts, "bags", `${bags} per post × ${nposts} (D1)`);
   c("gravel-cuft", '3/4" crushed gravel', +(gravelPerPostCuFt() * nposts).toFixed(1), "cu ft", "6 in in the bottom of every hole");
   const nBolts = beams.reduce((s, b) => s + b.bolts.reduce((t, x) => t + x.n, 0), 0);
   const nHangers = beams.reduce((s, b) => s + b.hangers.length, 0);

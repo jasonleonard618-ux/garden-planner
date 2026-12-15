@@ -6,7 +6,7 @@
  * Spec: "Garden data model and validation spec" (Claude Doc, 2026-12-01). Decisions D1-D11 by Jason, 2026-11-30.
  */
 
-export const RULES_VERSION = "2026-12-08.2";
+export const RULES_VERSION = "2026-12-15.1";
 
 /** Where a rule came from. "practical" rules are our own choice and are labelled that way on sheets. */
 export type Basis =
@@ -148,7 +148,10 @@ export const FOOTING = {
   /** "Belled slightly" (A1): drawn 2 in wider each side over the bottom 6 in. Not counted in the bag count (cushion). */
   bellIn: { value: 2, basis: practical("bell drawn 2 in each side over the bottom 6 in; not counted in bags") } as Rule<number>,
   bellHeightIn: { value: 6, basis: practical("bell drawn 2 in each side over the bottom 6 in; not counted in bags") } as Rule<number>,
-  bagYieldCuFt: { value: 0.375, basis: source("50 lb post-hole concrete, yield printed on the bag", "2026-11") } as Rule<number>,
+  bagYieldCuFt: { value: 0.6, basis: source("QUIKRETE Concrete Mix #1101 SPEC-DATA: an 80 lb bag yields approximately 0.60 cu ft", "2026-12") } as Rule<number>,
+  /** Hours before a set post takes load: QUIKRETE #1101 fence-post method, "Wait 24 hours before post is subjected to load". (50 lb fast-setting 1004: heavy weight in as little as 4 hours.) */
+  cureHours: { value: 24, basis: source("QUIKRETE Concrete Mix #1101 SPEC-DATA, Method for Setting Fence Posts (wait 24 hours)", "2026-12") } as Rule<number>,
+  fastCureHours: { value: 4, basis: source("QUIKRETE Fast-Setting Concrete Mix 1004, heavy weight in as little as 4 hours", "2026-12") } as Rule<number>,
   /** D1: bags = ceil((hole area − post area) × (max(frost,36) + crown) ÷ bag yield), rounded up per post. */
   concreteRule: owner("2026-11-30", "D1"),
   /** Gate posts at every fence level go in concrete (Jason, 2026-12-01), since they move the most day to day. */
