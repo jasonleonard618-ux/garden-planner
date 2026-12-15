@@ -9,7 +9,34 @@ export type BedTier = "good" | "better" | "best";
 export type FenceTier = Tier | "none";
 
 /** What the planner saves in a garden's `build` field. */
-export type BuildChoices = { bed: BedTier; fence: FenceTier; drip: boolean; mat?: BedMat; path?: PathKind; water?: Water; hives?: 0 | 1 | 2 };
+export type BuildChoices = {
+  bed: BedTier; fence: FenceTier; drip: boolean; mat?: BedMat; path?: PathKind; water?: Water; hives?: 0 | 1 | 2;
+  /** M13: the two questions on Your project, the crew and the first build day. The lines below them stay changeable on their own. */
+  matters?: Matters; critter?: Critter; crew?: 1 | 2 | 3 | 4; start?: string;
+};
+
+export type Matters = "lowest" | "balanced" | "last";
+export type Critter = "rabbits" | "raccoons" | "deer" | "unsure" | "none";
+
+/** What each answer to "What matters most to you?" fills in (frame F01: Lowest cost, Balanced, Built to last). */
+export const MATTERS: Record<Matters, { label: string; bed: BedTier; path: PathKind; water: Water }> = {
+  lowest: { label: "Lowest cost", bed: "good", path: "chips", water: "hand" },
+  balanced: { label: "Balanced", bed: "better", path: "chips", water: "drip" },
+  last: { label: "Built to last", bed: "best", path: "gravel", water: "drip" },
+};
+/** What each critter answer points to. Excellent is only ever an upgrade the person adds; "Not sure" starts on Good. */
+export const CRITTER: Record<Critter, { label: string; fence: FenceTier }> = {
+  rabbits: { label: "Rabbits", fence: "good" },
+  raccoons: { label: "+ raccoons", fence: "better" },
+  deer: { label: "+ deer", fence: "best" },
+  unsure: { label: "Not sure", fence: "good" },
+  none: { label: "None seen yet", fence: "none" },
+};
+/** Saved plans from before these questions: read the answers back from the picks. */
+export const mattersOf = (c: BuildChoices): Matters => c.matters ?? (c.bed === "good" ? "lowest" : c.bed === "best" ? "last" : "balanced");
+export const critterOf = (c: BuildChoices): Critter => c.critter ?? (c.fence === "none" ? "none" : c.fence === "better" ? "raccoons" : c.fence === "best" || c.fence === "excellent" ? "deer" : "unsure");
+export const withMatters = (c: BuildChoices, m: Matters): BuildChoices => ({ ...c, matters: m, bed: MATTERS[m].bed, path: MATTERS[m].path, water: MATTERS[m].water, drip: MATTERS[m].water === "drip" });
+export const withCritter = (c: BuildChoices, k: Critter): BuildChoices => ({ ...c, critter: k, fence: CRITTER[k].fence });
 
 // ---------- beds ----------
 

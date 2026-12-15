@@ -423,3 +423,19 @@ test("M13 steps: every fence level and no fence give an ordered step list whose 
   assert.equal(ex.find((s) => s.id === "ghead")!.needsCureHours, 24);
   assert.equal(ex.find((s) => s.id === "fset")!.estimated, true);
 });
+
+test("M13 schedule: sample packs into weekends, concrete wait respected, beds fill in the order given", async () => {
+  const { packSchedule } = await import("./schedule.ts");
+  const f = sample(), steps = buildSteps(f, takeoff(f));
+  const sch = packSchedule(steps, { crew: 2, start: "2027-04-17", cureHours: 24 });
+  assert.ok(sch.weekends.length >= 5 && sch.weekends.length <= 9, `weekends ${sch.weekends.length}`);
+  assert.ok(sch.lowWeekends <= sch.weekends.length);
+  const needing = new Set(steps.filter((s) => s.needsCureHours).map((s) => s.id));
+  assert.ok(sch.days.every((d) => d.items.every((x) => !needing.has(x.step.id) || d.date > sch.lastPost!)), "nothing that needs cured concrete runs on or before the last post day");
+  const ordered = packSchedule(steps, { crew: 2, start: "2027-04-17", cureHours: 24, bedOrder: [3, 6, 2, 0, 1, 4, 5, 7] });
+  assert.ok(ordered.fills[3] <= ordered.fills[7], "first bed in the order fills no later than the last");
+  const g = sample(); g.fence = null;
+  const none = packSchedule(buildSteps(g, takeoff(g)), { crew: 1, start: "2027-04-17" });
+  assert.ok(none.days.length > 0 && none.lastPost === null);
+  console.log("sample crew 2:", sch.weekends.length, "weekends", sch.days[0].date, "to", sch.endDate, "| low", sch.lowWeekends, sch.lowEndDate, "| lastDig", sch.lastDig, "| fills", JSON.stringify(sch.fills));
+});

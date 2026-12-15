@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { BuildStudio } from "../BuildStudio";
+import { YourProject } from "./YourProject";
+import { useProject } from "./useProject";
+import { headline, lede } from "./words";
 import { useGarden } from "../garden/context";
 import { HortaraHeader } from "./HortaraHeader";
 import { BuildShell, SECTIONS, type SectionId, type ShelfId } from "./BuildShell";
@@ -28,8 +31,10 @@ export function BuildPage() {
   const { area, fit, garden, buildC, setBuildC, setSheets, gardenSite, go, steps, pos } = useGarden();
   const [section, setSection] = useState<SectionId>("project");
   const [shelf, setShelf] = useState<ShelfId | null>(null);
-  if (!(area && fit)) return null;
-  const w = WORDS[section];
+  const [legacy, setLegacy] = useState(false);
+  const proj = useProject();
+  if (!(area && fit) || !proj) return null;
+  const w = section === "project" ? { title: headline(buildC, fit.beds.length), lede: lede(buildC) } : WORDS[section];
   const nav = [
     { label: "Site", onClick: () => go(0) },
     { label: "Grow", onClick: () => go(7) },
@@ -41,7 +46,14 @@ export function BuildPage() {
       <HortaraHeader nav={nav} stepNo={pos + 1} stepName="Build" stepCount={steps.length} onHome={() => go(0)} />
       <BuildShell section={section} shelf={shelf} onSection={setSection} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} title={shelf ? SECTIONS.find((x) => x.id === section)!.label : w.title} lede={w.lede}>
         {section === "project" && !shelf ? (
-          <BuildStudio site={gardenSite} garden={area} trimmed={area !== garden} beds={fit.beds} choices={buildC} setChoices={setBuildC} onOpen={() => setSheets(true)} />
+          legacy ? (
+            <>
+              <button className="m8-link" onClick={() => setLegacy(false)}>Back to your project</button>
+              <BuildStudio site={gardenSite} garden={area} trimmed={area !== garden} beds={fit.beds} choices={buildC} setChoices={setBuildC} onOpen={() => setSheets(true)} />
+            </>
+          ) : (
+            <YourProject p={proj} onChange={() => setLegacy(true)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
+          )
         ) : <p className="num">Stage in progress.</p>}
         <div className="m8-foot">
           <button className="m8-quiet" onClick={() => go(5)}>Back to Layout</button>

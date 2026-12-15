@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Usage: node capture.js <baseUrl> <outDir>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -96,6 +97,16 @@ function terrainFor(url) {
     for (let i = 0; i < 5; i++) { await next(page); await page.waitForTimeout(300); }
   }
   await run({ width: 1440, height: 900 }, 'desk', async (page, snap) => { await toBuild(page); await snap('build'); });
+  await run({ width: 1440, height: 900 }, 'variants', async (page, snap) => {
+    await toBuild(page);
+    await page.click('[role=radiogroup][aria-label="What matters most to you?"] >> text=Lowest cost');
+    await page.click('[role=radiogroup][aria-label="Critters, up to"] >> text=Rabbits');
+    await snap('lowest-rabbits');
+    await page.click('[role=radiogroup][aria-label="Or not sure"] >> text=None seen yet');
+    await snap('none');
+    await page.click('[role=radiogroup][aria-label="Beds this spring"] >> text=Start with 4');
+    await snap('four');
+  });
   await run({ width: 390, height: 844 }, 'phone', async (page, snap) => { await toBuild(page); await snap('build'); });
   await browser.close();
   console.log(shots.join('\n'));
