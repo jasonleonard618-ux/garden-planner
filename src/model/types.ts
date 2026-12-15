@@ -95,7 +95,7 @@ export type PackedBoard = { stockFt: number; pieces: { tag: string; lengthIn: nu
 export type PackResult = { key: string; member: Member; species: Species | "steel"; boards: PackedBoard[]; byLength: Record<number, number>; totalFt: number; wasteIn: number };
 
 export type Count = { sku: string; item: string; qty: number; unit: string; scope: CostScope; from: string };
-export type CostScope = "bed" | "fence" | "gate" | "soil" | "water" | "path" | "frame" | "addon";
+export type CostScope = "bed" | "fence" | "gate" | "soil" | "water" | "path" | "frame" | "addon" | "covers";
 
 export type SoilTakeoff = {
   mix: MixId;

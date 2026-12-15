@@ -26,7 +26,7 @@ const lf = (sku: string, item: string, usd: number, source = APP, placeholder = 
   ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
 
 export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-08.1",
+  version: "2026-12-15.1",
   entries: [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
     lf("cedar-2x10", "Cedar 2×10", 5.25),
@@ -68,7 +68,10 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "hw-cloth-2x50", item: '1/2 in galvanized hardware cloth, 24 in × 50 ft', unit: "roll", usd: 75, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "cloth-staples-250", item: '1" HDG poultry staples, box of 250', unit: "box", usd: 8, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "fence-staples-lb", item: '1 1/2" HDG fence staples', unit: "lb", usd: 6, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
-    { sku: "concrete-50", item: "Post-hole concrete, 50 lb bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
+    // Standard post concrete (Jason, 2026-12-15): Quikrete Concrete Mix 1101, 80 lb, the regular mix, not fast-setting.
+    { sku: "concrete-80", item: "Quikrete Concrete Mix 1101, 80 lb bag", unit: "bag", usd: 6.18, region: "US", source: "Home Depot listing, Quikrete 80 lb. Concrete Mix 110180, national price valid to 2026-12-15 (store price may differ; Lowe's not checked)", asOf: "2026-12-15", placeholder: true },
+    // Optional swap, not in any takeoff: saves the 24 hour wait. Price from the Tractor Supply listing of 2026-11-25.
+    { sku: "concrete-50-fast", item: "Quikrete Fast-Setting Concrete Mix 1004, 50 lb bag", unit: "bag", usd: 14.99, region: "US", source: "Tractor Supply listing, Nov 25 copy", asOf: "2026-11-25", placeholder: true },
     { sku: "gravel-cuft", item: '3/4" crushed gravel', unit: "cu ft", usd: 2, region: "US", source: TBD, asOf: "2026-12-01", placeholder: true },
     { sku: "bolt-8", item: '1/2" × 8" HDG through-bolt, washers, nut', unit: "set", usd: 4, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "bolt-7", item: '1/2" × 7" HDG carriage bolt, washer, nut', unit: "set", usd: 4, region: "US", source: APP, asOf: "2026-11-27" },
@@ -101,6 +104,8 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "hive-2x6-6", item: "2×6, 6 ft", unit: "board", usd: 8, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-bolt", item: "½ × 6 in carriage bolt, nut, washer, HDG", unit: "set", usd: 2.5, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-screws", item: "3 in exterior screws, coated, box", unit: "box", usd: 10, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "pvc-hoop-10", item: "1/2 in PVC pipe, 10 ft (bed cover hoop)", unit: "pipe", usd: 7.56, region: "US", source: "Home Depot listing, 1/2 in x 10 ft PVC pipe", asOf: "2026-12-15", placeholder: true },
+    { sku: "deer-net-7x100", item: "Deer netting, 7 × 100 ft roll", unit: "roll", usd: 129, region: "US", source: "Home Depot listing, 7 x 100 ft deer netting", asOf: "2026-12-15", placeholder: true },
     { sku: "hive-paver", item: "12 × 12 × 2 in concrete paver", unit: "paver", usd: 3, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-gravel", item: "Paver base gravel, 0.5 cu ft bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
     // paths

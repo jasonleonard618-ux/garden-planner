@@ -56,7 +56,7 @@ test("the sample garden reads the model: CT frost 42 in, fence posts drawn = pos
   assert.equal(g.fence.postCount, g.takeoff.fence.posts.length);
   assert.equal(g.fence.posts.length, g.fence.postCount);
   assert.equal(g.file.water, "drip");
-  assert.deepEqual(g.groups.map((x) => x.key), ["beds", "soil", "paths", "fence", "water"]);
+  assert.deepEqual(g.groups.map((x) => x.key), ["beds", "soil", "paths", "fence", "water", "covers"]);
 });
 
 test("option prices on the screen are the same takeoff with one choice swapped", () => {
