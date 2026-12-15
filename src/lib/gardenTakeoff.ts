@@ -67,8 +67,8 @@ const GROUPS: { key: GroupKey; scopes: CostScope[] }[] = [
   { key: "paths", scopes: ["path"] },
   { key: "fence", scopes: ["fence", "gate"] },
   { key: "water", scopes: ["water"] },
-  { key: "hive", scopes: ["addon"] },
   { key: "covers", scopes: ["covers"] },
+  { key: "hive", scopes: ["addon"] },
 ];
 
 /** Cost scopes each Build choice changes, for pricing one option against another. */
