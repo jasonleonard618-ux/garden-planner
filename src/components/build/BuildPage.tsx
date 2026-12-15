@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { YourProject } from "./YourProject";
+import { GetReady } from "./GetReady";
 import { useProject } from "./useProject";
-import { headline, lede } from "./words";
+import { dateLong, FENCE_FT, headline, lede, readyWords } from "./words";
 import { useGarden } from "../garden/context";
 import { HortaraHeader } from "./HortaraHeader";
 import { BuildShell, SECTIONS, type SectionId, type ShelfId } from "./BuildShell";
@@ -32,7 +33,8 @@ export function BuildPage() {
   const [shelf, setShelf] = useState<ShelfId | null>(null);
   const proj = useProject();
   if (!(area && fit) || !proj) return null;
-  const w = section === "project" ? { title: headline(buildC, fit.beds.length), lede: lede(buildC) } : WORDS[section];
+  const townCheck = buildC.fence !== "none" && FENCE_FT[buildC.fence] > 6;
+  const w = section === "project" ? { title: headline(buildC, fit.beds.length), lede: lede(buildC) } : section === "ready" ? readyWords(proj.hired.includes("fence"), townCheck, dateLong(proj.start)) : WORDS[section];
   const nav = [
     { label: "Site", onClick: () => go(0) },
     { label: "Grow", onClick: () => go(7) },
@@ -45,8 +47,10 @@ export function BuildPage() {
       <BuildShell section={section} shelf={shelf} onSection={setSection} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} title={shelf ? SECTIONS.find((x) => x.id === section)!.label : w.title} lede={w.lede}>
         {section === "project" && !shelf ? (
           <YourProject p={proj} goLayout={() => go(5)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
+        ) : section === "ready" && !shelf ? (
+          <GetReady p={proj} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} onNext={() => setSection("build")} />
         ) : <p className="num">Stage in progress.</p>}
-        {section !== "project" && <div className="m8-foot">
+        {section !== "project" && section !== "ready" && <div className="m8-foot">
           <button className="m8-quiet" onClick={() => go(5)}>Back to Layout</button>
           <button className="m8-act" onClick={() => go(7)}>Go to Grow</button>
         </div>}

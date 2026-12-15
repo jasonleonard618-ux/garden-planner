@@ -3,7 +3,9 @@ import type { GardenTakeoff } from "@/lib/gardenTakeoff";
 
 export const usd2 = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const dateShort = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-export const dateLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+export const dateLong = (iso: string) => `${new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} ${new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+/** Fence heights as the frames and sheets call them: Excellent is 9 ft with the beam (buildOptions says 8 ft of fabric). */
+export const FENCE_FT: Record<string, number> = { good: 2.5, better: 4, best: 8, excellent: 9 };
 const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 export const numWord = (n: number) => NUM[n] ?? String(n);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -73,4 +75,13 @@ export function projectLines(g: GardenTakeoff, c: BuildChoices): Line[] {
     if (cv > 0) out.push({ key: "covers", kicker: "Covers for planted beds", title: "Hoops and deer netting", text: "Needed only until the gate is hung: until then deer can walk in. They come off that day.", detail: "24 hoops of 1/2 in PVC and one 7 × 100 ft roll of netting", price: cv });
   } else out.push({ key: "fence", kicker: "Fence and gate", title: "No fence", text: "No gate, no posts, no concrete and nothing for the town to check. The beds stay open to the yard.", price: 0 });
   return out;
+}
+
+/** Headline and lede for Get ready (frames F11 to F13). */
+export function readyWords(hiredFence: boolean, townCheck: boolean, startLabel: string): { title: string; lede: string } {
+  if (hiredFence) return { title: "Get the fence bid out first. Your builder handles the post holes.", lede: "You hired out the fence and gate, so their steps left Build it and went on the bid form." };
+  const works = `Every date works back from your first build day, ${startLabel}.`;
+  return townCheck
+    ? { title: "Sort out the town and the 811 ticket before you buy a board.", lede: `${works} The town question comes first because its answer can change the fence.` }
+    : { title: "File the 811 ticket before you buy a board.", lede: `${works} Nothing here waits on the town, so the ticket and the order come first.` };
 }

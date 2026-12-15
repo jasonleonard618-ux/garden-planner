@@ -1,5 +1,5 @@
-import { CROPS } from "@/data/crops";
-import { TIMING } from "@/data/timing";
+import { CROPS } from "../data/crops.ts";
+import { TIMING } from "../data/timing.ts";
 
 export type Span = { from: Date; to: Date };
 export type CropPlan = {

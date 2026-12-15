@@ -121,6 +121,20 @@ function terrainFor(url) {
     await page.click('.m8-drawer >> text=Close');
     await snap('hired-project');
   });
+  await run({ width: 1440, height: 1700 }, 'ready', async (page, snap) => {
+    await toBuild(page);
+    await page.click('.m8-act >> text=Go to Get ready');
+    await snap('ready-sample');
+    await page.locator('[role=radiogroup][aria-label="Crew size"] >> text=1').click();
+    await snap('ready-one');
+    await page.locator('[role=radiogroup][aria-label="Crew size"] >> text=2').click();
+    await page.click('.m8-tabs >> text=Your project');
+    await page.locator('.m8-who-row').getByText('Change').click();
+    await page.locator('[role=radiogroup][aria-label="Fence and gate"] >> text=Hire it out').click();
+    await page.click('.m8-drawer >> text=Close');
+    await page.click('.m8-act >> text=Go to Get ready');
+    await snap('ready-hired');
+  });
   await run({ width: 390, height: 844 }, 'phone', async (page, snap) => { await toBuild(page); await snap('build'); });
   await browser.close();
   console.log(shots.join('\n'));

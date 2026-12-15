@@ -15,6 +15,8 @@ export type BuildChoices = {
   matters?: Matters; critter?: Critter; crew?: 1 | 2 | 3 | 4; start?: string;
   /** Parts a builder does. A hired part leaves Build it and its materials move to the bid form (frame F09). */
   hired?: HirePart[];
+  /** Get ready: tasks ticked off and the answer from the town's zoning office. */
+  ticks?: string[]; town?: "allowed" | "permit" | "no";
 };
 
 export type HirePart = "beds" | "fence" | "soil" | "drip";

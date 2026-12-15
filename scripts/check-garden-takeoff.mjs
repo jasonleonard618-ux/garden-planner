@@ -155,4 +155,17 @@ test("M12 manual placement: the owner's half wins, the crop moves rather than co
   assert.deepEqual(cropVerdict(crop("garlic"), { verdict: "works", judged: { bed: 1, hours: 10 } }, 178).notes, ["Plant in fall"]);
 });
 
+test("M13 planting windows: sample beds' first dates, fill order, and a late fill is flagged only past a crop's last day", async () => {
+  const { bedWindows, bedOrderOf, lateBeds } = await import("../src/lib/plantingWindows.ts");
+  const B = { 1: ["tomato", "basil", "marigold"], 2: ["tomato", "basil"], 3: ["cucumber", "lettuce-leaf"], 4: ["pole-bean", "carrot"], 5: ["pepper", "basil"], 6: ["lettuce-leaf", "alyssum"], 7: ["kale", "thyme", "arugula"], 8: ["strawberry"] };
+  const pl = Object.entries(B).flatMap(([b, cs]) => cs.map((c) => ({ crop: c, bed: +b })));
+  const w = bedWindows(pl, 8, "04/20", "10/12", 2027);
+  assert.equal(w[3].first, "2027-03-30"); assert.equal(w[0].first, "2027-05-11");
+  assert.deepEqual(bedOrderOf(w).slice(0, 2), [2, 3]);
+  assert.deepEqual(lateBeds(w, { 5: "2027-05-15" }), [], "May 15 is the last day for lettuce, so it still makes it");
+  assert.equal(lateBeds(w, { 5: "2027-05-16" }).length, 1, "a day later is flagged");
+  const unknown = bedWindows([{ crop: "onion", bed: 1 }], 1, "04/20", "10/12", 2027);
+  assert.deepEqual(lateBeds(unknown, { 0: "2027-12-01" }), [], "a crop with no known last day never warns");
+});
+
 console.log(`${n} of ${n} garden takeoff checks pass`);
