@@ -13,8 +13,11 @@ export type BuildChoices = {
   bed: BedTier; fence: FenceTier; drip: boolean; mat?: BedMat; path?: PathKind; water?: Water; hives?: 0 | 1 | 2;
   /** M13: the two questions on Your project, the crew and the first build day. The lines below them stay changeable on their own. */
   matters?: Matters; critter?: Critter; crew?: 1 | 2 | 3 | 4; start?: string;
+  /** Parts a builder does. A hired part leaves Build it and its materials move to the bid form (frame F09). */
+  hired?: HirePart[];
 };
 
+export type HirePart = "beds" | "fence" | "soil" | "drip";
 export type Matters = "lowest" | "balanced" | "last";
 export type Critter = "rabbits" | "raccoons" | "deer" | "unsure" | "none";
 

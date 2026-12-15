@@ -107,6 +107,20 @@ function terrainFor(url) {
     await page.click('[role=radiogroup][aria-label="Beds this spring"] >> text=Start with 4');
     await snap('four');
   });
+  await run({ width: 1440, height: 1500 }, 'drawers', async (page, snap) => {
+    await toBuild(page);
+    for (const [name, line] of [['beds', 'Beds and soil'], ['fence', 'Fence and gate'], ['water', 'Water'], ['paths', 'Paths']]) {
+      await page.locator('.m8-line', { hasText: line }).first().getByText('Change').click();
+      await page.waitForTimeout(800);
+      await snap('drawer-' + name);
+      await page.click('.m8-drawer >> text=Close');
+    }
+    await page.locator('.m8-who-row').getByText('Change').click();
+    await page.locator('[role=radiogroup][aria-label="Fence and gate"] >> text=Hire it out').click();
+    await snap('drawer-who');
+    await page.click('.m8-drawer >> text=Close');
+    await snap('hired-project');
+  });
   await run({ width: 390, height: 844 }, 'phone', async (page, snap) => { await toBuild(page); await snap('build'); });
   await browser.close();
   console.log(shots.join('\n'));

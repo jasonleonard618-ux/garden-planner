@@ -439,3 +439,9 @@ test("M13 schedule: sample packs into weekends, concrete wait respected, beds fi
   assert.ok(none.days.length > 0 && none.lastPost === null);
   console.log("sample crew 2:", sch.weekends.length, "weekends", sch.days[0].date, "to", sch.endDate, "| low", sch.lowWeekends, sch.lowEndDate, "| lastDig", sch.lastDig, "| fills", JSON.stringify(sch.fills));
 });
+
+test("M13 steps: bed level changes the bed steps (Good one course, Best adds cap and stain)", () => {
+  const ids = (tier: "good" | "better" | "best") => { const f = sample(); f.beds = f.beds.map((b) => (b.type.kind === "wood" ? { ...b, type: { ...b.type, tier } } : b)); return buildSteps(f, takeoff(f)).map((s) => s.id); };
+  const g = ids("good"), b = ids("better"), x = ids("best");
+  assert.ok(!g.includes("btop") && !g.includes("bline") && b.includes("btop") && b.includes("bline") && !b.includes("bcap") && x.includes("bcap") && x.includes("bstain"));
+});

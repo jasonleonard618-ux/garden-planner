@@ -15,12 +15,12 @@ const META: Record<string, { mx: number; same?: string[]; pair?: string; paired?
   lmarks: { mx: 1 }, lfence: { mx: 2 }, lbeds: { mx: 2 }, lsod: { mx: 4, same: ["lbeds"] },
   fhole: { mx: 2, pair: "fset" }, fset: { mx: 2, same: ["fhole"], paired: true },
   ftpost: { mx: 2 }, fmesh: { mx: 2 }, ghang: { mx: 2 }, fline: { mx: 2 }, fbrace: { mx: 2 }, fdeer: { mx: 2 },
-  bcut: { mx: 1 }, bbot: { mx: 2, same: ["bcut"] }, btop: { mx: 2, same: ["bbot"] }, bset: { mx: 2, same: ["btop", "lsod"] }, bline: { mx: 2, same: ["bset"] },
+  bcut: { mx: 1 }, bbot: { mx: 2, same: ["bcut"] }, btop: { mx: 2, same: ["bbot"] }, bset: { mx: 2, same: ["btop", "lsod"] }, bline: { mx: 2, same: ["bset"] }, bcap: { mx: 2, same: ["bline"] }, bstain: { mx: 2, same: ["bcap"] },
   fbeam: { mx: 3 }, ftail: { mx: 2, same: ["fbeam"] }, fframe: { mx: 2 }, fkick: { mx: 2, same: ["fframe"] }, fcloth: { mx: 2 }, fwire: { mx: 2, same: ["fcloth"] },
   gleaf: { mx: 2 }, ghead: { mx: 2 },
   wmain: { mx: 1 }, sfill: { mx: 4, same: ["bline"] }, wemit: { mx: 2, same: ["sfill"] }, wtest: { mx: 1 }, pchips: { mx: 3 }, ccover: { mx: 2 },
 };
-const BED_CHAIN = ["lbeds", "lsod", "bcut", "bbot", "btop", "bset", "bline", "sfill", "wemit", "wmain"];
+const BED_CHAIN = ["lbeds", "lsod", "bcut", "bbot", "btop", "bset", "bline", "bcap", "bstain", "sfill", "wemit", "wmain"];
 const POSTS = ["lmarks", "lfence", "fhole", "fset"];
 
 export type Item = { step: BuildStep; i: number; low: number; high: number };

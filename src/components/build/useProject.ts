@@ -7,6 +7,7 @@ import { YEAR } from "../garden/constants";
 import { buildSteps, totalHours } from "@/model/steps";
 import { packSchedule, saturdayOnOrBefore } from "@/model/schedule";
 import { FOOTING } from "@/model/rules";
+import { HIRE } from "./optionStats";
 
 /** One place the Build page reads its numbers: the takeoff, its steps, and the weekend schedule for the crew. */
 export function useProject() {
@@ -18,11 +19,17 @@ export function useProject() {
   const start = buildC.start ?? saturdayOnOrBefore(lastFrost);
   return useMemo(() => {
     if (!b) return null;
-    const steps = buildSteps(b.file, b.takeoff);
+    const hired = (buildC.hired ?? []).filter((k) => k !== "fence" || b.file.fence);
+    const all = buildSteps(b.file, b.takeoff);
+    const gone = (id: string, phase: string) => hired.some((k) => HIRE[k].phases.includes(phase as never) || HIRE[k].ids.includes(id));
+    const steps = all.filter((s) => !gone(s.id, s.phase));
+    const hiredSteps = all.filter((s) => gone(s.id, s.phase));
+    const hiredUsd = hired.reduce((a, k) => a + b.groups.filter((g) => HIRE[k].groups.includes(g.key)).reduce((x, g) => x + g.subtotal, 0), 0);
+    const hiredHours = totalHours(hiredSteps);
     const sched = packSchedule(steps, { crew, start, cureHours: FOOTING.cureHours.value });
     const hours = totalHours(steps);
     const proposed = steps.some((s) => !s.estimated);
-    return { b, steps, sched, hours, proposed, crew, start };
-  }, [b, crew, start]);
+    return { b, steps, sched, hours, proposed, crew, start, hired, hiredUsd, hiredHours, buyUsd: b.takeoff.cost.totalUsd - hiredUsd };
+  }, [b, crew, start, buildC.hired]);
 }
 export type Project = NonNullable<ReturnType<typeof useProject>>;
