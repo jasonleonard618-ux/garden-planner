@@ -404,13 +404,13 @@ test("M13: standard concrete is Quikrete 1101 80 lb (0.60 cu ft), 24 h wait; cov
   assert.equal(hoops.qty, 24); assert.equal(net.qty, 1);
   assert.equal(+(t.cost.byScope.covers!).toFixed(2), 310.44);
   assert.match(hoops.from, /gate is not hung/);
-  assert.equal(takeoff({ ...f, fence: undefined }).counts.some((c) => c.scope === "covers"), false);
+  assert.equal(takeoff({ ...f, fence: null }).counts.some((c) => c.scope === "covers"), false);
 });
 
 test("M13 steps: every fence level and no fence give an ordered step list whose needs all exist", () => {
   for (const tier of ["good", "better", "best", "excellent", "none"] as const) {
     const f = sample();
-    if (tier === "none") f.fence = undefined; else f.fence!.tier = tier;
+    if (tier === "none") f.fence = null; else f.fence!.tier = tier;
     const t = takeoff(f), steps = buildSteps(f, t), ids = steps.map((s) => s.id);
     assert.equal(new Set(ids).size, ids.length, `${tier}: unique ids`);
     steps.forEach((s, i) => s.needs.forEach((n) => assert.ok(ids.indexOf(n) >= 0 && ids.indexOf(n) < i, `${tier}: ${s.id} needs ${n} earlier`)));
