@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fromProjectSetJson, fromSiteProfileV1, withDefaults, type ProjectSetJson } from "./migrate.ts";
 import { buildSummary } from "./summary.ts";
+import { buildSteps, totalHours } from "./steps.ts";
 import { alternates, bagsPerPost, inputHash, takeoff } from "./takeoff.ts";
 import { renderGate, validate, validateSheet, type SheetPlan } from "./validate.ts";
 import { toLocal, toLonLat } from "./geometry.ts";
@@ -404,4 +405,21 @@ test("M13: standard concrete is Quikrete 1101 80 lb (0.60 cu ft), 24 h wait; cov
   assert.equal(+(t.cost.byScope.covers!).toFixed(2), 310.44);
   assert.match(hoops.from, /gate is not hung/);
   assert.equal(takeoff({ ...f, fence: undefined }).counts.some((c) => c.scope === "covers"), false);
+});
+
+test("M13 steps: every fence level and no fence give an ordered step list whose needs all exist", () => {
+  for (const tier of ["good", "better", "best", "excellent", "none"] as const) {
+    const f = sample();
+    if (tier === "none") f.fence = undefined; else f.fence!.tier = tier;
+    const t = takeoff(f), steps = buildSteps(f, t), ids = steps.map((s) => s.id);
+    assert.equal(new Set(ids).size, ids.length, `${tier}: unique ids`);
+    steps.forEach((s, i) => s.needs.forEach((n) => assert.ok(ids.indexOf(n) >= 0 && ids.indexOf(n) < i, `${tier}: ${s.id} needs ${n} earlier`)));
+    assert.equal(steps.some((s) => s.phase === "Posts in concrete" || s.phase === "Gate"), tier !== "none", `${tier}: fence steps only with a fence`);
+    assert.equal(steps.some((s) => s.id === "ccover"), tier !== "none");
+    assert.ok(totalHours(steps).high > totalHours(steps).low);
+    if (tier !== "none") assert.equal(steps.find((s) => s.id === "fset")!.repeat, t.postSpec!.concretePosts === 0 ? 0 : tier === "good" || tier === "better" ? 2 : tier === "best" ? t.postSpec!.concretePosts : t.fence!.posts.length);
+  }
+  const ex = buildSteps(sample(), takeoff(sample()));
+  assert.equal(ex.find((s) => s.id === "ghead")!.needsCureHours, 24);
+  assert.equal(ex.find((s) => s.id === "fset")!.estimated, true);
 });
