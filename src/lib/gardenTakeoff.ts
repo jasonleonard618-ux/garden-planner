@@ -33,7 +33,7 @@ export type GardenSite = {
 
 export type MoneyLine = { item: string; qty: number; unit: string; each: number; ext: number; note?: string; placeholder: boolean };
 export type CostGroup = { key: GroupKey; title: string; lines: MoneyLine[]; subtotal: number };
-export type GroupKey = "beds" | "soil" | "paths" | "fence" | "water" | "hive";
+export type GroupKey = "beds" | "soil" | "paths" | "fence" | "water" | "hive" | "covers";
 
 /** The fence as the screens and plan draw it: posts and side labels in map coordinates, from the takeoff. */
 export type FenceView = {
@@ -68,6 +68,7 @@ const GROUPS: { key: GroupKey; scopes: CostScope[] }[] = [
   { key: "fence", scopes: ["fence", "gate"] },
   { key: "water", scopes: ["water"] },
   { key: "hive", scopes: ["addon"] },
+  { key: "covers", scopes: ["covers"] },
 ];
 
 /** Cost scopes each Build choice changes, for pricing one option against another. */
@@ -145,6 +146,7 @@ function groupTitle(key: GroupKey, file: GardenFile, t: Takeoff): string {
     case "fence": return `Fence and gate, ${file.fence ? MODEL_FENCE[file.fence.tier].name : ""}`;
     case "water": return file.water === "drip" ? "Drip watering" : "Soaker hoses";
     case "hive": return "Hive stand, holds one or two hives";
+    case "covers": return "Bed covers, needed only until the gate is hung";
   }
 }
 

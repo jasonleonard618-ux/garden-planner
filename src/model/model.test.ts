@@ -393,3 +393,15 @@ test("M12: a garden file without picks or plantings adds no I-PICKS findings and
   assert.equal(inputHash(f), inputHash({ ...f }));
   for (const [id, cls] of Object.entries(CROP_SUN)) assert.ok(SUN_NEED[cls].value > 0, id);
 });
+
+test("M13: standard concrete is Quikrete 1101 80 lb (0.60 cu ft), 24 h wait; covers exist only with a fence and say why", () => {
+  assert.equal(FOOTING.bagYieldCuFt.value, 0.6);
+  assert.equal(FOOTING.cureHours.value, 24);
+  const f = sample(), t = takeoff(f);
+  assert.equal(t.counts.find((c) => c.sku === "concrete-80")!.qty, 100);
+  const hoops = t.counts.find((c) => c.sku === "pvc-hoop-10")!, net = t.counts.find((c) => c.sku === "deer-net-7x100")!;
+  assert.equal(hoops.qty, 24); assert.equal(net.qty, 1);
+  assert.equal(+(t.cost.byScope.covers!).toFixed(2), 310.44);
+  assert.match(hoops.from, /gate is not hung/);
+  assert.equal(takeoff({ ...f, fence: undefined }).counts.some((c) => c.scope === "covers"), false);
+});

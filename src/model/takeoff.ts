@@ -4,7 +4,7 @@
  * Ported from construction-set/project-set/model.py, with Jason's D1-D11 decisions (2026-11-30).
  */
 import {
-  BED, BED_TIERS, BEST, RABBIT_CLOTH, DRIP, EXCELLENT, FENCE_TIERS, FOOTING, LIGHT_FRAME, LUMBER, PATHS, RULES_VERSION, SITE,
+  COVERS, BED, BED_TIERS, BEST, RABBIT_CLOTH, DRIP, EXCELLENT, FENCE_TIERS, FOOTING, LIGHT_FRAME, LUMBER, PATHS, RULES_VERSION, SITE,
   SOIL_MIXES, SOIL_ORDER, TANKS, TANK_BASE, labelFor, type FenceTier, type Member, type MixId, type Species, type WoodTier,
 } from "./rules.ts";
 import { DEFAULT_PRICES, findPrice, type PriceBook } from "./prices.ts";
@@ -482,6 +482,10 @@ export function takeoff(file: GardenFile, prices: PriceBook = DEFAULT_PRICES): T
     const fo = fenceTakeoff(file, lay);
     pieces.push(...fo.pieces); counts.push(...fo.counts); notes.push(...fo.notes); postSpec = fo.postSpec; beams = fo.beams ?? [];
     gate = gateGeometry(file, lay, beds);
+    // covers: only while the fence is unfinished (M13, Jason 2026-12-15)
+    const nb = file.beds.length;
+    c("pvc-hoop-10", "1/2 in PVC pipe, 10 ft (bed cover hoop)", nb * COVERS.hoopsPerBed.value, "pipes", "covers", `${COVERS.hoopsPerBed.value} per bed. ${COVERS.why}`);
+    c("deer-net-7x100", "Deer netting, 7 × 100 ft roll", Math.ceil(nb / COVERS.bedsPerNettingRoll.value), "rolls", "covers", `one roll per ${COVERS.bedsPerNettingRoll.value} beds. ${COVERS.why}`);
   }
 
   // water

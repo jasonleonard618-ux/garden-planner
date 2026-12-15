@@ -365,6 +365,16 @@ export const GENERAL_NOTES: GeneralNote[] = [
   },
 ];
 
+// ---------------------------------------------------------------- covers (M13)
+
+/** Hoops and netting over each planted bed while the fence is not finished (the gate hangs last, so deer can walk in).
+ *  Jason 2026-12-15: counted only because of the open gate; shown that way on every screen. Counts are our advice. */
+export const COVERS = {
+  hoopsPerBed: { value: 3, basis: practical("3 hoops per 4 × 8 bed, one every 4 ft; our advice, no Extension count") } as Rule<number>,
+  bedsPerNettingRoll: { value: 8, basis: practical("one 7 × 100 ft roll nets 8 beds of 4 × 8 ft with overlap; our estimate") } as Rule<number>,
+  why: "Needed only because the gate is not hung yet: until it is, deer can walk into the open fence.",
+};
+
 // ---------------------------------------------------------------- tolerances (validation)
 
 // ---------------------------------------------------------------- crop sun (M12)

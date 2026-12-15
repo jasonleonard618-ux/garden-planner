@@ -104,6 +104,8 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "hive-2x6-6", item: "2×6, 6 ft", unit: "board", usd: 8, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-bolt", item: "½ × 6 in carriage bolt, nut, washer, HDG", unit: "set", usd: 2.5, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-screws", item: "3 in exterior screws, coated, box", unit: "box", usd: 10, region: "US", source: APP, asOf: "2026-11-27" },
+    { sku: "pvc-hoop-10", item: "1/2 in PVC pipe, 10 ft (bed cover hoop)", unit: "pipe", usd: 7.56, region: "US", source: "Home Depot listing, 1/2 in x 10 ft PVC pipe", asOf: "2026-12-15", placeholder: true },
+    { sku: "deer-net-7x100", item: "Deer netting, 7 × 100 ft roll", unit: "roll", usd: 129, region: "US", source: "Home Depot listing, 7 x 100 ft deer netting", asOf: "2026-12-15", placeholder: true },
     { sku: "hive-paver", item: "12 × 12 × 2 in concrete paver", unit: "paver", usd: 3, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "hive-gravel", item: "Paver base gravel, 0.5 cu ft bag", unit: "bag", usd: 6, region: "US", source: APP, asOf: "2026-11-27" },
     // paths
