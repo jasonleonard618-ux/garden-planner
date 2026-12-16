@@ -104,6 +104,20 @@ test("gate: placed on the widest gap of the south side (D10 default); 3 ft paths
   assert.equal(gardenTakeoff(site, outline, tight, { ...choices, fence: "none" }, TODAY).gate, "render", "no fence, no gate rule");
 });
 
+// M13: a saved garden with no fence reads back as a model file without one, prices, validates and renders.
+test("no fence: a saved garden migrates, takes off and validates with no errors", () => {
+  const v1 = { id: "p-new", name: "Back yard kitchen garden", savedAt: "2026-12-01T15:00:00.000Z", place, garden: outline, objects: [], imagery: "usgs",
+    beds: { widthFt: 4, lengthFt: 8, pathFt: 3, walkways: [] }, picks: [], build: { bed: "better", fence: "none", drip: true }, road: "new", summary: { site: { state: "CT" } } };
+  const saved = migrateGardenFile(structuredClone(v1));
+  const file = modelFileFromProfile(saved, tight);
+  assert.equal(file.fence, null);
+  const g = gardenTakeoff(site, outline, tight, { bed: "better", fence: "none", drip: true }, TODAY);
+  assert.equal(g.gate, "render", g.findings.filter((f) => f.severity === "error").map((f) => f.message).join("; "));
+  assert.equal(g.findings.some((f) => f.code === "S-INDEX"), false);
+  assert.equal(g.takeoff.fence, null);
+  assert.ok(g.takeoff.cost.totalUsd > 0 && g.groups.every((x) => x.key !== "fence"), "no fence group, still a total");
+});
+
 // M13 Q7: the layout leaves the path in from the gate (gate 48 in + 6 in = 54 in), so the sample keeps its 8 beds and the gate rule passes.
 test("M13 gate path: the layout widens the middle aisle, keeps 8 beds, and the gate renders", () => {
   const plain = fitBeds(outline, DEFAULT_BEDS), wide = fitBeds(outline, { ...DEFAULT_BEDS, gateGapFt: 54 / 12 - 3 });
