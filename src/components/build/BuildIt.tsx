@@ -28,7 +28,9 @@ export function BuildIt({ p }: { p: Project }) {
   const cover = p.steps.find((s) => s.id === "ccover");
   const coverDay = cover ? p.sched.days.find((d) => d.items.some((i) => i.step.id === "ccover")) : null;
   const firstFill = Object.values(p.sched.fills).sort()[0];
-  const img = imageFor(cur, buildC.fence, buildC.bed);
+  const img = imageFor(cur, buildC.fence, buildC.bed, mat);
+  const partsKey = ["Bed frames"].includes(cur.step.phase) ? "beds" : ["Posts in concrete", "Fence frame", "Fence", "Gate"].includes(cur.step.phase) ? "fence" : null;
+  const parts = partsKey ? (p.b.groups.find((g) => g.key === partsKey)?.lines ?? []).slice(0, 4) : [];
 
   const row = (g: Group) => {
     const done = ticks.has(g.key);
@@ -88,6 +90,11 @@ export function BuildIt({ p }: { p: Project }) {
         <div className="num small">Step {String(cur.no).padStart(2, "0")}: {cur.step.title}</div>
         {img ? <img src={img.src} alt={img.alt} /> : <p className="num small">No drawing for this step. It is described in the text.</p>}
         {img && <div className="num small">{img.cap}</div>}
+        {img && parts.length > 0 && (
+          <ul className="m8-parts" aria-label="Parts in this drawing">
+            {parts.map((l) => <li key={l.item}><b>{l.item}</b><span className="num small">{l.qty} {l.unit}{l.placeholder ? ", Proposed price" : ""}</span></li>)}
+          </ul>
+        )}
       </aside>
     </div>
   );
