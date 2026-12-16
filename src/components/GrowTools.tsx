@@ -11,6 +11,7 @@ import type { SiteData } from "@/lib/types";
 import { guideFor, type RegionGuide } from "@/data/regions";
 import type { CropVerdict } from "@/lib/sunfit";
 import { thisWeek, weekDigest, type WeekTask } from "@/lib/thisWeek";
+import { useGarden } from "./garden/context";
 
 export type ToolView = "week" | "timeline" | "problems" | "checklist";
 type Frost = NonNullable<SiteData["frost"]>;
@@ -236,15 +237,21 @@ export function Checklist({ frost }: { frost: Frost | null }) {
 
 const WHEN: Record<WeekTask["note"], string> = { start: "Starts", now: "Through", end: "Last day" };
 
-function TaskCard({ t, guide }: { t: WeekTask; guide: RegionGuide | null }) {
+/** A tick is saved per task and start date, so a task you did once stays done while its dates run on. */
+const tickKey = (t: WeekTask) => `wk:${t.key}:${t.from.toISOString().slice(0, 10)}`;
+
+function TaskCard({ t, guide, done, onTick }: { t: WeekTask; guide: RegionGuide | null; done: boolean; onTick: () => void }) {
   const [open, setOpen] = useState(false);
   const when = t.note === "start" ? fmtD(t.from) : t.note === "end" ? fmtD(t.to) : fmtD(t.to);
   return (
-    <li className="wk-task">
-      <button className="wk-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <b>{t.title}</b>
-        <span className="muted small">{WHEN[t.note]} {when}</span>
-      </button>
+    <li className={`wk-task${done ? " done" : ""}`}>
+      <div className="wk-row">
+        <input type="checkbox" className="wk-box" checked={done} onChange={onTick} aria-label={`${t.title}: ${done ? "done" : "mark done"}`} />
+        <button className="wk-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <b>{t.title}</b>
+          <span className="muted small">{done ? "Done" : `${WHEN[t.note]} ${when}`}</span>
+        </button>
+      </div>
       {open && (
         <div className="wk-body">
           <ol className="small">
@@ -267,20 +274,26 @@ export function ThisWeek({ picks, frost, state, onPick }: { picks: string[]; fro
     weeksOverride: guide ? Object.fromEntries(Object.entries(guide.weeks).map(([k, v]) => [k, v.weeks])) : undefined,
   }), [picks, frost, state, guide]);
   const [copied, setCopied] = useState(false);
+  const { buildC, setBuildC } = useGarden();
+  const ticks = new Set(buildC.ticks ?? []);
+  const tick = (t: WeekTask) => { const n = new Set(ticks); const k = tickKey(t); if (n.has(k)) n.delete(k); else n.add(k); setBuildC({ ...buildC, ticks: [...n] }); };
+  const card = (t: WeekTask) => <TaskCard key={t.key} t={t} guide={guide} done={ticks.has(tickKey(t))} onTick={() => tick(t)} />;
+  const left = w.tasks.filter((t) => !ticks.has(tickKey(t)));
   if (!frost) return <><h1 className="title">This week</h1><p className="warn">We need your frost dates for this. Find your yard first, or try again if the climate lookup failed.</p></>;
   return (
     <>
       <h1 className="title">This week</h1>
       <p className="lede">{fmtD(w.start)} to {fmtD(w.end)}. Dates come from your frost dates, the same ones as your seed to harvest timeline.</p>
       {picks.length === 0 && <div className="notice"><p>You haven&apos;t picked crops yet, so only the season jobs show. <button className="btn ghost" onClick={onPick}>Pick crops</button></p></div>}
-      {w.tasks.length === 0 ? <p className="muted">Nothing is due this week.</p> : <ul className="wk-list">{w.tasks.map((t) => <TaskCard key={t.key} t={t} guide={guide} />)}</ul>}
+      {w.tasks.length > 0 && <p className="muted small">{w.tasks.length - left.length} of {w.tasks.length} done this week.</p>}
+      {w.tasks.length === 0 ? <p className="muted">Nothing is due this week.</p> : <ul className="wk-list">{w.tasks.map(card)}</ul>}
       {w.next.length > 0 && (
         <section>
           <h3>Coming up in the next two weeks</h3>
-          <ul className="wk-list">{w.next.map((t) => <TaskCard key={t.key} t={t} guide={guide} />)}</ul>
+          <ul className="wk-list">{w.next.map(card)}</ul>
         </section>
       )}
-      <p><button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(weekDigest(w)).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy this week as text"}</button></p>
+      <p><button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(weekDigest({ ...w, tasks: left })).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy this week as text"}</button></p>
       <p className="source">Steps marked &ldquo;practical choice&rdquo; are our wording, not an Extension number.</p>
     </>
   );
