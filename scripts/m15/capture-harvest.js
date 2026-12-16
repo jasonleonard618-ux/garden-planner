@@ -111,7 +111,7 @@ function terrainFor(url) {
   const flow = async (page, snap, tag) => {
     await toGrow(page);
     await page.getByRole('tab', { name: 'Harvest', exact: true }).first().click(); await page.waitForTimeout(500);
-    await page.locator('.wk-head').nth(4).click(); await page.waitForTimeout(300);
+    await page.locator('.wk-head').nth(0).click(); await page.waitForTimeout(300);
     await snap(tag + 'harvest-1-ripe');
     await page.getByRole('tab', { name: 'Harvest log' }).click(); await page.waitForTimeout(300);
     await page.selectOption('.hv-form select >> nth=0', 'tomato');

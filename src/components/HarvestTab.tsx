@@ -41,7 +41,12 @@ function RipeGuide() {
                   {!r && <p className="small">Our harvest source doesn&apos;t cover {nameOf(id).toLowerCase()}, so we won&apos;t guess. Use the days to maturity and the picking advice on your seed packet or plant tag.</p>}
                   {r?.photo && (
                     <figure className="ripe-fig">
-                      <img src={`/ripe/${r.photo}.jpg`} alt={`${nameOf(id)} ready to harvest in a raised bed`} loading="lazy" />
+                      <img src={`/ripe/${r.photo}.jpg`} alt={r.stages === 3 ? `${nameOf(id)}: not yet ripe, ready, and past its best, left to right` : r.stages === 2 ? `${nameOf(id)}: not yet ripe, then ready, left to right` : `${nameOf(id)} ready to harvest in a raised bed`} loading="lazy" />
+                      {r.stages && (
+                        <div className={`ripe-stages s${r.stages}`} aria-hidden="true">
+                          <span>Not yet</span><span>Ready</span>{r.stages === 3 && <span>Past its best</span>}
+                        </div>
+                      )}
                       <figcaption className="muted small">Picture made for Hortara</figcaption>
                     </figure>
                   )}

@@ -62,3 +62,6 @@
 .app .hv-note { margin: 12px 0; }
 .app .ripe-fig { margin: 0 0 10px; }
 .app .ripe-fig img { width: 100%; height: auto; display: block; }
+.app .ripe-stages { display: grid; margin: 6px 0 2px; font: 500 12px/1.2 var(--font-mono, "IBM Plex Mono", monospace); text-align: center; }
+.app .ripe-stages.s3 { grid-template-columns: repeat(3, 1fr); }
+.app .ripe-stages.s2 { grid-template-columns: repeat(2, 1fr); }
