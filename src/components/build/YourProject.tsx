@@ -19,6 +19,8 @@ function Seg<T extends string>({ label, value, options, onPick }: { label: strin
 }
 const Est = () => <span className="m8-tag">Est.</span>;
 
+const LINE_PIC: Record<string, string> = { beds: "beds", paths: "paths", water: "water", fence: "fence" };
+
 /** Build part 01 (frames F02 to F05, P1): two questions, the cost, time and hours, one line per choice, one total. */
 export function YourProject({ p, goLayout, onNext }: { p: Project; goLayout: () => void; onNext: ReactNode }) {
   const [drawer, setDrawer] = useState<DrawerKind | null>(null);
@@ -61,7 +63,7 @@ export function YourProject({ p, goLayout, onNext }: { p: Project; goLayout: () 
           {lines.map((l) => (
             <Fragment key={l.key}>
             <li className="m8-line">
-              <div className="m8-pic" aria-hidden />
+              <div className="m8-pic" aria-hidden style={LINE_PIC[l.key] && !(l.key === "fence" && l.title === "No fence") ? { backgroundImage: `url(/build/lines/${LINE_PIC[l.key]}.jpg)` } : undefined} />
               <div className="m8-line-body">
                 <div className="m8-kick">{l.kicker}</div>
                 <h3>{l.title}{p.hired.some((k) => HIRE[k].groups.includes(l.key === "water" ? "water" : l.key)) && <span className="m8-hired">Hired out</span>}</h3>

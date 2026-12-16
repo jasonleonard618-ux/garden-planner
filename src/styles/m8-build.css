@@ -103,7 +103,7 @@
 .m8-stats dt { margin: 0; } .m8-stats dd { margin: 4px 0 0; font-size: 13px; color: var(--ink3); }
 .m8-lines { list-style: none; margin: 0; padding: 0; }
 .m8-line { display: grid; grid-template-columns: 72px 1fr auto; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
-.m8-pic { width: 72px; height: 72px; border-radius: 8px; background: #B9C6B6; }
+.m8-pic { width: 72px; height: 72px; border-radius: 8px; background: #B9C6B6 center / cover no-repeat; }
 .m8-kick { font: 600 13px/1.3 var(--font-ui); color: var(--ink3); }
 .m8-line h3 { font: 600 18px/1.3 var(--font-ui); margin: 2px 0 4px; }
 .m8-line p { margin: 0 0 6px; color: var(--ink2); max-width: 38em; }
