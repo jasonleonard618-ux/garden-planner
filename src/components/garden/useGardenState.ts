@@ -70,7 +70,7 @@ export function useGardenState(initialQuery?: string) {
   /** M12: halves the owner placed by hand (crop id) or kept open (null), keyed `${bed}-${half}`. */
   const [placements, setPlacements] = useState<Placements>({});
   const [goals, setGoals] = useState<Goals>(DEFAULT_GOALS);
-  const [growTab, setGrowTab] = useState<ToolView>("timeline");
+  const [growTab, setGrowTab] = useState<ToolView>("week");
   const [view, setView] = useState<ToolView | null>(null);
   const [build, setBuild] = useState<BuildChoices>({ bed: "better", fence: "better", drip: true });
   const [sheets, setSheets] = useState(false);

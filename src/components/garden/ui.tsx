@@ -7,6 +7,7 @@ import type { ToolView } from "../GrowTools";
 /** Line icons for the phone tab bar, in the storyboard's style. */
 export function TabIcon({ k }: { k: ToolView | null }) {
   const d = k === null ? "M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 7.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"
+    : k === "week" ? "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3"
     : k === "timeline" ? "M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"
     : k === "problems" ? "M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15zM16 16l5 5M10.5 7v4M10.5 14h.01"
     : "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2";

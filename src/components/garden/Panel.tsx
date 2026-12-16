@@ -1,7 +1,7 @@
 "use client";
 
 import { readSiteFile } from "@/lib/storage";
-import { Checklist, Problems, Timeline } from "../GrowTools";
+import { Checklist, Problems, ThisWeek, Timeline } from "../GrowTools";
 import { BeesPanel } from "../BeesPanel";
 import { useGarden } from "./context";
 import { LABEL, TOOL_LABEL, barOf } from "./constants";
@@ -41,6 +41,7 @@ export function Panel() {
       ) : view ? (
         <>
           <p className="eyebrow">Grow tools · {TOOL_LABEL[view]}</p>
+          {view === "week" && <ThisWeek picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
           {view === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
           {view === "problems" && <Problems />}
           {view === "checklist" && <Checklist frost={frost} />}
