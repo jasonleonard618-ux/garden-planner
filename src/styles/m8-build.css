@@ -207,3 +207,4 @@
 .m8-stepfig img { width: 100%; height: auto; margin: 12px 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
 @media (max-width: 1100px) { .m8-buildit { grid-template-columns: 1fr; gap: 24px; } .m8-stepfig { position: static; order: 3; } }
 .m8-wkblurb { color: var(--ink2); margin: 8px 0 24px; max-width: 46em; }
+.m8-finish { max-width: 820px; } .m8-finish-end { padding-top: 32px; } .m8-finish-end h3 { font: 400 24px/1.25 var(--font-display); margin: 0 0 8px; } .m8-finish-end p { color: var(--ink2); max-width: 46em; }

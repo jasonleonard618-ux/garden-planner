@@ -4,6 +4,7 @@ import { useState } from "react";
 import { YourProject } from "./YourProject";
 import { GetReady } from "./GetReady";
 import { BuildIt } from "./BuildIt";
+import { Finish } from "./Finish";
 import { useProject } from "./useProject";
 import { dateLong, FENCE_FT, headline, lede, readyWords } from "./words";
 import { useGarden } from "../garden/context";
@@ -52,8 +53,10 @@ export function BuildPage() {
           <GetReady p={proj} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} onNext={() => setSection("build")} />
         ) : section === "build" && !shelf ? (
           <BuildIt p={proj} />
+        ) : section === "finish" && !shelf ? (
+          <Finish p={proj} onGrow={() => go(7)} onSheets={() => setSheets(true)} onBack={() => setSection("build")} />
         ) : <p className="num">Stage in progress.</p>}
-        {section !== "project" && section !== "ready" && <div className="m8-foot">
+        {section !== "project" && section !== "ready" && section !== "finish" && <div className="m8-foot">
           <button className="m8-quiet" onClick={() => go(5)}>Back to Layout</button>
           <button className="m8-act" onClick={() => go(7)}>Go to Grow</button>
         </div>}

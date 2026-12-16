@@ -146,6 +146,24 @@ function terrainFor(url) {
     await page.locator('.m8-wk li button').last().click();
     await snap('buildit-last');
   });
+  await run({ width: 1440, height: 1500 }, 'finish', async (page, snap) => {
+    await toBuild(page);
+    await page.click('.m8-tabs >> text=Finish and plant');
+    await page.waitForTimeout(400);
+    await snap('finish-start');
+    const boxes = page.locator('.m8-finish [role=checkbox]');
+    const n = await boxes.count();
+    for (let i = 0; i < n; i++) if (i !== 5 && i !== 8) await boxes.nth(i).click();
+    await snap('finish-open');
+    await boxes.nth(5).click(); await boxes.nth(8).click();
+    await snap('finish-done');
+  });
+  await run({ width: 390, height: 844 }, 'phone2', async (page, snap) => {
+    await toBuild(page);
+    await page.click('.m8-act >> text=Go to Get ready'); await snap('ready');
+    await page.click('.m8-act >> text=Go to Build it'); await page.waitForTimeout(400); await snap('buildit');
+    await page.click('.m8-tabs >> text=Finish and plant').catch(() => {}); await page.waitForTimeout(400); await snap('finish');
+  });
   await run({ width: 390, height: 844 }, 'phone', async (page, snap) => { await toBuild(page); await snap('build'); });
   await browser.close();
   console.log(shots.join('\n'));
