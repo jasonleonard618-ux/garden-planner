@@ -29,7 +29,7 @@ export function finishChecks(p: Project): Check[] {
       { id: "latch", title: "Latch catches from both sides", text: "Close it ten times, from inside and outside.", src: "F-501 hardware" });
   }
   if (drip) out.push({ id: "drip", title: "Drip test", text: "A wet spot at every emitter, no leaks, line ends flushed.", src: "Clemson HGIC" });
-  if (!hiredBeds || p.steps.some((s) => s.id === "sfill")) out.push({ id: "soil", title: "Soil filled and settled", text: "After the first deep watering, top up to 1 in below the boards.", src: "B-201" });
+  if (!hiredBeds || p.steps.some((s) => s.id === "sfill" || s.id === "gamend")) out.push({ id: "soil", title: "Soil filled and settled", text: p.steps.some((s) => s.id === "tset") ? "After the first deep watering, top up to 3 in below the rim." : "After the first deep watering, top up to 1 in below the boards.", src: p.steps.some((s) => s.id === "tset") ? "B-104" : "B-201" });
   out.push({ id: "test", title: "Soil test sent", text: "A sample to the UConn Soil Nutrient Analysis Lab.", src: "B-201 note 4" });
   if (chips) out.push({ id: "paths", title: "Paths", text: `${t.path.surface === "gravel" ? "Gravel" : "Chips"} ${t.path.depthIn ?? 3} in deep on every path.`, src: "Takeoff" });
   return out;

@@ -5,7 +5,7 @@ import type { LngLat } from "@/lib/types";
 
 /** Steps and hours attributable to one part of the project, by phase (and a few step ids). */
 export const PART_PHASES: Record<"beds" | "fence" | "water" | "paths", { phases: Phase[]; ids?: string[] }> = {
-  beds: { phases: ["Bed frames"], ids: ["lbeds", "lsod", "sfill"] },
+  beds: { phases: ["Bed frames"], ids: ["lbeds", "lsod", "sfill", "tpad", "trail", "tdrill", "tset", "gamend"] },
   fence: { phases: ["Posts in concrete", "Fence frame", "Fence", "Gate", "Covers"], ids: ["lfence"] },
   water: { phases: ["Water"] },
   paths: { phases: ["Paths"] },

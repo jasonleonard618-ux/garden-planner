@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { matOf } from "@/lib/buildOptions";
 import { useGarden } from "../garden/context";
 import { dateLong, dateShort } from "./words";
 import { weekendDates, weekendPlans, type Group } from "./buildIt";
@@ -15,18 +16,21 @@ export function BuildIt({ p }: { p: Project }) {
   const plans = useMemo(() => weekendPlans(p.sched, p.steps, p.b.takeoff.beds?.length ?? 0), [p.sched, p.steps, p.b.takeoff]);
   const [sel, setSel] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
+  const mat = matOf(buildC.mat);
   const ticks = new Set(buildC.ticks ?? []);
   const tick = (k: string) => { const n = new Set(ticks); if (n.has(k)) n.delete(k); else n.add(k); setBuildC({ ...buildC, ticks: [...n] }); };
   if (!plans.length) return <p className="num">Nothing to build yet. Pick a bed or fence level on Your project.</p>;
   const w = plans[Math.min(sel, plans.length - 1)];
   const all = w.days.flatMap((d) => d.groups);
-  const cur = all.find((g) => g.key === pick) ?? all.find((g) => imageFor(g, buildC.fence, buildC.bed)) ?? all[0];
+  const cur = all.find((g) => g.key === pick) ?? all.find((g) => imageFor(g, buildC.fence, buildC.bed, mat)) ?? all[0];
   const total = p.sched.weekends.length;
   const cureAfter = p.sched.cureEndsAfter;
   const cover = p.steps.find((s) => s.id === "ccover");
   const coverDay = cover ? p.sched.days.find((d) => d.items.some((i) => i.step.id === "ccover")) : null;
   const firstFill = Object.values(p.sched.fills).sort()[0];
-  const img = imageFor(cur, buildC.fence, buildC.bed);
+  const img = imageFor(cur, buildC.fence, buildC.bed, mat);
+  const partsKey = ["Bed frames"].includes(cur.step.phase) ? "beds" : ["Posts in concrete", "Fence frame", "Fence", "Gate"].includes(cur.step.phase) ? "fence" : null;
+  const parts = partsKey ? (p.b.groups.find((g) => g.key === partsKey)?.lines ?? []).slice(0, 4) : [];
 
   const row = (g: Group) => {
     const done = ticks.has(g.key);
@@ -86,14 +90,20 @@ export function BuildIt({ p }: { p: Project }) {
         <div className="num small">Step {String(cur.no).padStart(2, "0")}: {cur.step.title}</div>
         {img ? <img src={img.src} alt={img.alt} /> : <p className="num small">No drawing for this step. It is described in the text.</p>}
         {img && <div className="num small">{img.cap}</div>}
+        {img && parts.length > 0 && (
+          <ul className="m8-parts" aria-label="Parts in this drawing">
+            {parts.map((l) => <li key={l.item}><b>{l.item}</b><span className="num small">{l.qty} {l.unit}{l.placeholder ? ", Proposed price" : ""}</span></li>)}
+          </ul>
+        )}
       </aside>
     </div>
   );
 }
 
-function imageFor(g: Group, fence: string, bed: string): { src: string; alt: string; cap: string } | null {
+function imageFor(g: Group, fence: string, bed: string, mat = "cedar"): { src: string; alt: string; cap: string } | null {
   const bedPhase = ["Bed frames"].includes(g.step.phase);
   const fencePhase = ["Posts in concrete", "Fence frame", "Fence", "Gate"].includes(g.step.phase);
+  if (bedPhase && mat === "tank") return { src: "/drawings/bed-tank.svg", alt: "Stock tank bed, plan and section", cap: "Sheet B-104 (plan and section; no exploded view for tanks yet)" };
   if (bedPhase) return { src: `/build/bed-${bed}-b901.svg`, alt: `Exploded view of a ${bed} bed`, cap: "Sheet B-901" };
   if (fencePhase && fence !== "none") return { src: `/build/fence-${fence}-f901.svg`, alt: `Exploded view of the ${fence} fence`, cap: "Sheet F-901" };
   return null;

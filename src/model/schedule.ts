@@ -18,9 +18,10 @@ const META: Record<string, { mx: number; same?: string[]; pair?: string; paired?
   bcut: { mx: 1 }, bbot: { mx: 2, same: ["bcut"] }, btop: { mx: 2, same: ["bbot"] }, bset: { mx: 2, same: ["btop", "lsod"] }, bline: { mx: 2, same: ["bset"] }, bcap: { mx: 2, same: ["bline"] }, bstain: { mx: 2, same: ["bcap"] },
   fbeam: { mx: 3 }, ftail: { mx: 2, same: ["fbeam"] }, fframe: { mx: 2 }, fkick: { mx: 2, same: ["fframe"] }, fcloth: { mx: 2 }, fwire: { mx: 2, same: ["fcloth"] },
   gleaf: { mx: 2 }, ghead: { mx: 2 },
-  wmain: { mx: 1 }, sfill: { mx: 4, same: ["bline"] }, wemit: { mx: 2, same: ["sfill"] }, wtest: { mx: 1 }, pchips: { mx: 3 }, ccover: { mx: 2 },
+  tpad: { mx: 2, same: ["lbeds"] }, trail: { mx: 2, same: ["tpad"] }, tdrill: { mx: 2, same: ["trail"] }, tset: { mx: 2, same: ["tdrill"] }, gamend: { mx: 2, same: ["lbeds"] },
+  wmain: { mx: 1 }, sfill: { mx: 4, same: ["bline", "tset"] }, wemit: { mx: 2, same: ["sfill", "gamend"] }, wtest: { mx: 1 }, pchips: { mx: 3 }, ccover: { mx: 2 },
 };
-const BED_CHAIN = ["lbeds", "lsod", "bcut", "bbot", "btop", "bset", "bline", "bcap", "bstain", "sfill", "wemit", "wmain"];
+const BED_CHAIN = ["lbeds", "lsod", "bcut", "bbot", "btop", "bset", "bline", "bcap", "bstain", "tpad", "trail", "tdrill", "tset", "gamend", "sfill", "wemit", "wmain"];
 const POSTS = ["lmarks", "lfence", "fhole", "fset"];
 
 export type Item = { step: BuildStep; i: number; low: number; high: number };
@@ -116,7 +117,8 @@ function packCore(steps: BuildStep[], opts: Opts): Omit<Schedule, "lowWeekends" 
     w.days.push(i);
   });
   const fills: Record<number, string> = {};
-  for (let i = 0; i < (st.get("sfill")?.repeat ?? 0); i++) { const k = placed.get(`sfill#${i}`); if (k != null) fills[i] = days[k].date; }
+  const fillId = st.has("sfill") ? "sfill" : "gamend";
+  for (let i = 0; i < (st.get(fillId)?.repeat ?? 0); i++) { const k = placed.get(`${fillId}#${i}`); if (k != null) fills[i] = days[k].date; }
   const digIdx = steps.filter((s) => s.dig).flatMap((s) => [...Array(s.repeat).keys()].map((i) => placed.get(`${s.id}#${i}`) ?? -1)).filter((v) => v >= 0);
   const hours = inst.reduce((a, x) => ({ low: a.low + x.step.hours.low, high: a.high + x.step.hours.high }), { low: 0, high: 0 });
   return {

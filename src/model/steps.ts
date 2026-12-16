@@ -32,6 +32,8 @@ export function buildSteps(file: GardenFile, t: Takeoff): BuildStep[] {
   const nBeds = file.beds.length;
   const cure = FOOTING.cureHours.value;
   const woodBeds = file.beds.filter((b) => b.type.kind === "wood" || b.type.kind === "lowSun").length;
+  const tankBeds = file.beds.filter((b) => b.type.kind === "stockTank").length;
+  const groundBeds = file.beds.filter((b) => b.type.kind === "inGround").length;
   const nPosts = fx?.posts.length ?? 0;
   const bag = (t.postSpec?.bagsPerConcretePost ?? 0);
   const conc = t.postSpec?.concretePosts ?? 0;
@@ -98,13 +100,28 @@ export function buildSteps(file: GardenFile, t: Takeoff): BuildStep[] {
       add({ id: "bstain", phase: "Bed frames", title: "Stain the outside", repeat: woodBeds, unit: "bed", hours: h(1, 1.5), needs: ["bcap"], estimated: false, text: "Stain the outside faces and top edge only. Keep stain off anything that touches soil.", source: "B-103" });
     }
   }
-  const bedLast = !woodBeds ? "lbeds" : out.some((x) => x.id === "bstain") ? "bstain" : out.some((x) => x.id === "bline") ? "bline" : "bset";
+  // stock tanks (B-104): pad, block rails, drain holes, set the tank; hours Proposed (model: 1.5 to 2.5 h a tank, two tanks a bed)
+  if (tankBeds) {
+    add({ id: "tpad", phase: "Bed frames", title: "Make a level pad", repeat: tankBeds, unit: "bed", hours: h(0.5, 0.75), needs: ["lbeds"], dig: true, estimated: false,
+      text: "Strip the sod, level the spot and tamp 2 in of stone dust where the blocks go.", source: "B-104, keynote 7" });
+    add({ id: "trail", phase: "Bed frames", title: "Lay the block rails", repeat: tankBeds, unit: "bed", hours: h(0.5, 0.75), needs: ["tpad"], estimated: false,
+      text: "Six 4×8×16 solid blocks flat under each long side of each tank, 8 in clear between the rails so the drain holes stay open.", source: "B-104, keynote 6" });
+    add({ id: "tdrill", phase: "Bed frames", title: "Drill the drain holes", repeat: tankBeds, unit: "bed", hours: h(0.75, 1.25), needs: ["trail"], estimated: false,
+      text: "Seven 1/2 in holes along the centerline of each tank, 12 in apart. Pull the factory plug and leave it out. Deburr each hole and touch it up with zinc-rich spray; wear gloves.", source: "B-104, keynotes 3 to 5" });
+    add({ id: "tset", phase: "Bed frames", title: "Set the tanks on the rails", repeat: tankBeds, unit: "bed", hours: h(0.5, 0.75), needs: ["tdrill"], estimated: false,
+      text: "Two people carry each tank. Level it along and across; shim the blocks, not the tank." });
+  }
+  if (groundBeds) add({ id: "gamend", phase: "Soil", title: "Dig in the compost", repeat: groundBeds, unit: "bed", hours: h(1.5, 2.5), needs: ["lbeds"], dig: true, estimated: false,
+    text: "Loosen the soil with a digging fork, spread 3 in of finished compost over it, fork it in and mound the bed about 6 in.", source: "B-201, in-ground beds" });
+  const bedLast = tankBeds ? "tset" : groundBeds && !woodBeds ? "gamend" : !woodBeds ? "lbeds" : out.some((x) => x.id === "bstain") ? "bstain" : out.some((x) => x.id === "bline") ? "bline" : "bset";
   if (t.drip) {
     add({ id: "wmain", phase: "Water", title: "Run the drip head and main", repeat: 1, hours: h(2.25, 3.25), needs: ["lbeds"], text: "Screw the head onto the spigot: backflow preventer, timer, 25 psi regulator, filter. Run the main to each bed with a tee and riser at each.", source: "D-101; Clemson HGIC, Installing Drip Irrigation in Home Gardens" });
   }
-  add({ id: "sfill", phase: "Soil", title: "Fill the bed", repeat: nBeds, unit: "bed", hours: h(1.45, 2.2), needs: [bedLast, ...(t.drip ? ["wmain"] : [])], text: "Mix 2 parts topsoil to 1 part compost as you go and fill to 1 in below the top of the boards.", source: "B-201; UConn HGEC and UMN Extension (mix)" });
+  if (woodBeds || tankBeds) add({ id: "sfill", phase: "Soil", title: tankBeds ? "Fill each tank" : "Fill the bed", repeat: woodBeds + tankBeds, unit: "bed", hours: h(1.45, 2.2), needs: [bedLast, ...(t.drip ? ["wmain"] : [])],
+    text: tankBeds ? "Half bagged soilless mix, half compost, one mix for the full depth, to 3 in below the rim. No gravel layer at the bottom. Water it in and top up after it settles." : "Mix 2 parts topsoil to 1 part compost as you go and fill to 1 in below the top of the boards.",
+    source: tankBeds ? "B-104, keynote 8; UMD Extension" : "B-201; UConn HGEC and UMN Extension (mix)" });
   if (t.drip) {
-    add({ id: "wemit", phase: "Water", title: "Lay the emitter lines", repeat: nBeds, unit: "bed", hours: h(0.5, 0.75), needs: ["sfill", "wmain"], text: "Lay the emitter runs the length of the bed, connect them to the riser, cap the ends and pin them down." });
+    add({ id: "wemit", phase: "Water", title: "Lay the emitter lines", repeat: nBeds, unit: "bed", hours: h(0.5, 0.75), needs: [out.some((x) => x.id === "sfill") ? "sfill" : bedLast, "wmain"], text: tankBeds ? "Lay two runs of emitter tubing along each tank, bring the riser up over the rim, cap the ends and pin them down." : "Lay the emitter runs the length of the bed, connect them to the riser, cap the ends and pin them down." });
     add({ id: "wtest", phase: "Water", title: "Water deeply and test the drip", repeat: 1, hours: h(0.5, 1), needs: ["wemit"], text: "Run the timer. Look for a wet spot at every emitter, flush the line ends and tighten any fitting that leaks.", source: "Clemson HGIC" });
   }
   if (t.path.areaSqFt > 0 && t.path.surface !== "grass") add({ id: "pchips", phase: "Paths", title: "Spread the path material", repeat: 1, hours: h(3.25, 4.25), needs: [bedLast], text: `Spread the path material on every path: ${Math.round(t.path.areaSqFt)} sq ft.`, source: "Takeoff path" });

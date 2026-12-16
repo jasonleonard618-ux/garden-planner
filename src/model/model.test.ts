@@ -445,3 +445,17 @@ test("M13 steps: bed level changes the bed steps (Good one course, Best adds cap
   const g = ids("good"), b = ids("better"), x = ids("best");
   assert.ok(!g.includes("btop") && !g.includes("bline") && b.includes("btop") && b.includes("bline") && !b.includes("bcap") && x.includes("bcap") && x.includes("bstain"));
 });
+
+test("M13 steps: stock tanks and in-ground beds get their own steps and still pack", async () => {
+  const { packSchedule } = await import("./schedule.ts");
+  const mk = (kind: "tank" | "ground") => { const f = sample(); f.beds = f.beds.map((b) => ({ ...b, type: kind === "tank" ? { kind: "stockTank" as const, size: "2x8" as const, perBed: 2 as const } : { kind: "inGround" as const, wFt: 4, lFt: 8, moundIn: 6 } })); return f; };
+  const tf = mk("tank"), t = buildSteps(tf, takeoff(tf)), ids = t.map((s) => s.id);
+  assert.ok(["tpad", "trail", "tdrill", "tset", "sfill"].every((i) => ids.includes(i)) && !ids.includes("bbot") && !ids.includes("gamend"));
+  assert.equal(t.find((s) => s.id === "sfill")!.repeat, 8);
+  const sch = packSchedule(t, { crew: 2, start: "2027-04-17", cureHours: 24 });
+  assert.equal(Object.keys(sch.fills).length, 8, "every tank bed gets a fill day");
+  const gf = mk("ground"), g = buildSteps(gf, takeoff(gf)), gi = g.map((s) => s.id);
+  assert.ok(gi.includes("gamend") && !gi.includes("sfill") && !gi.includes("bbot"));
+  const gs = packSchedule(g, { crew: 2, start: "2027-04-17", cureHours: 24 });
+  assert.equal(Object.keys(gs.fills).length, 8);
+});

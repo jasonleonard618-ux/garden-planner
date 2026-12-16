@@ -69,7 +69,7 @@ function PartDrawer({ kind, onClose, goLayout }: { kind: Exclude<DrawerKind, "wh
           {rows.map(([label, f]) => (<div key={label} className="m8-cmp-row"><div className="m8-cmp-l" style={{ gridColumn: 1 }}>{label}</div>{tiers.map((t, i) => <div key={t} style={{ gridColumn: i + 2 }}>{f(t)}</div>)}</div>))}
           <div className="m8-cmp-row m8-cmp-pick"><div className="m8-cmp-corner" />{tiers.map((t) => <div key={t}><PickBtn on={buildC.bed === t} label={`Pick ${BED_TIERS[t].name}`} onPick={() => setBuildC({ ...buildC, bed: t })} /></div>)}</div>
         </div>
-        <p className="m8-aside">{matOf(buildC.mat) === "cedar" || matOf(buildC.mat) === "pine" ? "" : "Your beds are not wood, so these levels don't apply. "}Stock tanks and beds dug into the ground change the footprint, so they’re picked on Layout, beside bed size. <button className="m8-link" onClick={goLayout}>Go to Layout</button></p>
+        <p className="m8-aside">{matOf(buildC.mat) === "cedar" || matOf(buildC.mat) === "pine" ? "" : "Your beds are not wood, so these levels don't apply. "}Stock tanks and beds dug into the ground are picked on the Beds step, beside bed fit. <button className="m8-link" onClick={goLayout}>Go to Beds</button></p>
       </section>
     );
   }
