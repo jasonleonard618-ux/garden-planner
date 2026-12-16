@@ -15,7 +15,7 @@ const SHORT: Record<string, string> = {
   fkick: "kickboards and panels", fcloth: "cloth and apron", fwire: "deer wires", gleaf: "gate leaf", ghead: "gate header", ghang: "hang the gate", wmain: "drip head and main",
   wemit: "emitter lines", wtest: "test the drip", pchips: "paths", ccover: "cover the beds", ftpost: "T-posts", fmesh: "mesh and apron", fline: "line posts", fbrace: "H-braces", fdeer: "deer fence",
 };
-const BED_STEPS = new Set(["lsod", "bcut", "bbot", "btop", "bset", "bline", "bcap", "bstain", "sfill", "wemit"]);
+const BED_STEPS = new Set(["lsod", "bcut", "bbot", "btop", "bset", "bline", "bcap", "bstain", "sfill", "wemit", "tpad", "trail", "tdrill", "tset", "gamend"]);
 
 export type Group = { step: BuildStep; no: number; idx: number[]; low: number; high: number; label: string; key: string };
 export type DayPlan = { date: string; groups: Group[]; low: number; high: number };
@@ -39,9 +39,9 @@ function blurbOf(groups: Group[], nBedsBuilt: number): string {
   const fset = groups.find((g) => g.step.id === "fset");
   if (fset) bits.push(`${groups.some((g) => g.step.id === "fhole") ? "dig and set" : "set"} posts ${rangeWords(fset.idx)}`);
   const fills = groups.find((g) => g.step.id === "sfill");
-  const builds = groups.some((g) => g.step.id === "bbot");
+  const builds = groups.some((g) => g.step.id === "bbot" || g.step.id === "tpad");
   if (fills) bits.push(`${builds ? "build and fill" : "fill"} Bed${fills.idx.length > 1 ? "s" : ""} ${rangeWords(fills.idx)}`);
-  else if (builds) { const b = groups.find((g) => g.step.id === "bbot")!; bits.push(`build Bed${b.idx.length > 1 ? "s" : ""} ${rangeWords(b.idx)}`); }
+  else if (builds) { const b = groups.find((g) => g.step.id === "bbot" || g.step.id === "tpad")!; bits.push(`${b.step.id === "tpad" ? "set up tank" : "build"} Bed${b.idx.length > 1 ? "s" : ""} ${rangeWords(b.idx)}`); }
   for (const g of groups) {
     if (["fset", "fhole", "sfill"].includes(g.step.id) || (BED_STEPS.has(g.step.id) && g.step.id !== "wemit") || g.step.id === "lbeds" && nBedsBuilt === 0) continue;
     if (g.step.id === "lbeds") { bits.push(`string ${g.idx.length >= nBedsBuilt ? "all " + nBedsBuilt : rangeWords(g.idx)} beds`); continue; }
