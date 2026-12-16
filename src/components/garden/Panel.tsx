@@ -4,7 +4,7 @@ import { readSiteFile } from "@/lib/storage";
 import { Checklist, Problems, Timeline } from "../GrowTools";
 import { BeesPanel } from "../BeesPanel";
 import { useGarden } from "./context";
-import { LABEL, TOOL_LABEL } from "./constants";
+import { LABEL, TOOL_LABEL, barOf } from "./constants";
 import { AddressPanel } from "./steps/AddressPanel";
 import { SunPanel } from "./steps/SunPanel";
 import { GoalsPanel } from "./steps/GoalsPanel";
@@ -50,7 +50,7 @@ export function Panel() {
           </div>
         </>
       ) : (<>
-      <p className="eyebrow">Step {pos + 1} · {LABEL[step]}</p>
+      <p className="eyebrow">Step {Math.max(0, barOf(steps).findIndex((g) => g.ids.includes(step))) + 1} of {barOf(steps).length}: {LABEL[step]}</p>
 
       {step === 0 && <AddressPanel />}
 

@@ -1,39 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { Wordmark } from "../Logo";
 import { Feedback } from "../Account";
 import { useGarden } from "./context";
-import { LABEL, TOOL_LABEL } from "./constants";
+import "../../styles/m8-topbar.css";
+import { LABEL, TOOL_LABEL, barOf } from "./constants";
 
 /** Brand, step bar, Bees button and feedback, across the top. */
 export function TopBar() {
   const { steps, step, pos, reachedOf, go, beesOpen, setBeesOpen, view, setView, setCollapsed, mode, setMode, panelRef, place, saveState, savedAtMs, finishLater } = useGarden();
+  const bar = barOf(steps), barPos = Math.max(0, bar.findIndex((g) => g.ids.includes(step)));
   return (
     <header className="topbar">
-      <Link className="brand" href="/?intro=0" aria-label="Light & Loam home">
-        <Wordmark />
+      <Link className="brand" href="/?intro=0" aria-label="Hortara home">
+        <span className="brand-hortara">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hortara-mark.svg" width={28} height={28} alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hortara-wordmark.svg" style={{ height: 34, width: "auto" }} alt="Hortara" />
+        </span>
       </Link>
       <nav className="stepbar" aria-label="Steps">
         <ol>
-          {steps.map((i, k) => (
-            <li key={LABEL[i]}>
-              <button
-                className={`step${i === step ? " on" : ""}${k < pos && reachedOf(i) ? " done" : ""}`}
-                onClick={() => go(i)}
-                disabled={!reachedOf(i)}
-                aria-current={i === step ? "step" : undefined}
-              >
-                <span className="step-n">{k < pos && reachedOf(i) ? "✓" : k + 1}</span>
-                <span className="step-l">{LABEL[i]}</span>
-              </button>
-            </li>
-          ))}
+          {bar.map((g, k) => {
+            const on = g.ids.includes(step), before = g.ids.every((i) => steps.indexOf(i) < pos);
+            const target = g.ids.find((i) => reachedOf(i)) ?? g.ids[0];
+            return (
+              <li key={g.label}>
+                <button
+                  className={`step${on ? " on" : ""}${before && reachedOf(g.ids[0]) ? " done" : ""}`}
+                  onClick={() => go(target)}
+                  disabled={!reachedOf(g.ids[0]) && !on}
+                  aria-current={on ? "step" : undefined}
+                >
+                  <span className="step-n">{before && reachedOf(g.ids[0]) ? "✓" : k + 1}</span>
+                  <span className="step-l">{g.label}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </nav>
       {place && <SaveChip state={saveState} at={savedAtMs} onFinishLater={finishLater} />}
       <button className={`tools-btn bees-btn${beesOpen ? " on" : ""}`} aria-pressed={beesOpen} onClick={() => { setBeesOpen((o) => !o); setView(null); setCollapsed(false); if (mode === "hive") setMode("idle"); panelRef.current?.scrollTo({ top: 0 }); }}>Bees</button>
-      <span className="step-mobile">{beesOpen ? "Bees" : view ? TOOL_LABEL[view] : `Step ${pos + 1} of ${steps.length} · ${LABEL[step]}`}</span>
+      <span className="step-mobile">{beesOpen ? "Bees" : view ? TOOL_LABEL[view] : `Step ${barPos + 1} of ${bar.length}: ${bar[barPos]?.label ?? LABEL[step]}`}</span>
       <Feedback step={beesOpen ? "Bees" : view ?? LABEL[step]} />
     </header>
   );

@@ -8,6 +8,7 @@ import { Finish } from "./Finish";
 import { useProject } from "./useProject";
 import { dateLong, FENCE_FT, headline, lede, readyWords } from "./words";
 import { useGarden } from "../garden/context";
+import { barOf } from "../garden/constants";
 import { HortaraHeader } from "./HortaraHeader";
 import { BuildShell, SECTIONS, type SectionId, type ShelfId } from "./BuildShell";
 import "@fontsource/libre-caslon-text/400.css";
@@ -45,7 +46,7 @@ export function BuildPage() {
   ];
   return (
     <div className="m8" role="dialog" aria-label="Build">
-      <HortaraHeader nav={nav} stepNo={pos + 1} stepName="Build" stepCount={steps.length} onHome={() => go(0)} />
+      <HortaraHeader nav={nav} stepNo={barOf(steps).findIndex((g) => g.ids.includes(6)) + 1} stepName="Build" stepCount={barOf(steps).length} onHome={() => go(0)} />
       <BuildShell section={section} shelf={shelf} onSection={setSection} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} title={shelf ? SECTIONS.find((x) => x.id === section)!.label : w.title} lede={w.lede}>
         {section === "project" && !shelf ? (
           <YourProject p={proj} goLayout={() => go(5)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
