@@ -3,6 +3,7 @@
 import { readSiteFile } from "@/lib/storage";
 import { Checklist, Problems, ThisWeek, Timeline } from "../GrowTools";
 import { BeesPanel } from "../BeesPanel";
+import "../../styles/m8-planner.css";
 import { useGarden } from "./context";
 import { LABEL, TOOL_LABEL, barOf } from "./constants";
 import { AddressPanel } from "./steps/AddressPanel";
@@ -34,7 +35,7 @@ export function Panel() {
             wind={site.state === "done" ? site.data.wind?.prevailing ?? null : null} sun={hiveSun} sunBusy={sunBusy} hasPlace={!!place}
             placing={mode === "hive"} onPlace={() => { setMode("hive"); flyToHive(); }} onCancelPlace={() => setMode("idle")} onSheet={() => setBeeSheet(true)} hasBuild={!!(area && fit)} />
           <div className="stepnav">
-            <button className="btn ghost" onClick={() => { setBeesOpen(false); if (mode === "hive") setMode("idle"); }}>← Back to step {pos + 1}: {LABEL[step]}</button>
+            <button className="btn ghost" onClick={() => { setBeesOpen(false); if (mode === "hive") setMode("idle"); }}>Back to step {pos + 1}: {LABEL[step]}</button>
             <span />
           </div>
         </>
@@ -46,7 +47,7 @@ export function Panel() {
           {view === "problems" && <Problems />}
           {view === "checklist" && <Checklist frost={frost} />}
           <div className="stepnav">
-            <button className="btn ghost" onClick={() => setView(null)}>← Back to step {pos + 1}: {LABEL[step]}</button>
+            <button className="btn ghost" onClick={() => setView(null)}>Back to step {pos + 1}: {LABEL[step]}</button>
             <span />
           </div>
         </>
@@ -80,7 +81,7 @@ export function Panel() {
         {pos > 0 ? <button className="btn ghost" onClick={() => go(steps[pos - 1])}>Back</button> : <span />}
         {nextStep != null && (step !== 0 || road) && (
           <button className="btn primary pill" onClick={() => go(nextStep)} disabled={!nextOk}>
-            {step === 10 && !myBeds.some((b) => Object.keys(b.history).length) ? "Skip" : "Next"}: {LABEL[nextStep]} →
+            {step === 10 && !myBeds.some((b) => Object.keys(b.history).length) ? "Skip" : "Next"}: {LABEL[nextStep]}
           </button>
         )}
       </div>

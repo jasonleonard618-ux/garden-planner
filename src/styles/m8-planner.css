@@ -1,0 +1,55 @@
+/* M15: the planner's side panel, map controls and Grow tools in the Hortara look (cream, forest, terracotta).
+   Same markup as before: this file only re-points the Field variables inside .app and overrides shapes.
+   Rules from the Dec 9 decision: no caps eyebrows, no button arrows, no shadows or glass, no pill spam. */
+.app {
+  --teal: #1F4A36; --teal-2: #2E6248; --soil: #47534D; --mint: #E3EADB; --mint-soft: #F2ECDF;
+  --coral: #B04A2A; --coral-ink: #9B3D20; --amber: #E2A23B; --paper: #FAF7F0;
+  --glass: #FAF7F0; --line: #D8CFBC; --ink: #17251F; --muted: #5F6963; --warn: #8A3A12; --radius: 10px;
+  --serif: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+  --sans: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--sans);
+}
+.app .glass { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 1px solid #B5A88E; }
+.app .panel { border-radius: 10px; padding: 26px 24px 0; gap: 14px; }
+.app .eyebrow { font: 500 12.5px/1.3 var(--mono); letter-spacing: .01em; text-transform: none; color: var(--coral-ink); }
+.app .title { font-size: 34px; line-height: 1.12; letter-spacing: 0; text-wrap: balance; }
+.app .lede { font-size: 15px; line-height: 1.55; color: #47534D; }
+.app h3 { font: 600 13px/1.3 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); margin: 20px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.app .big, .app .stat-v, .app .tl-detail h2, .app .prob-detail h2 { font-family: var(--serif); }
+.app .stepnav { background: linear-gradient(to bottom, rgba(250, 247, 240, 0), var(--paper) 30%); }
+
+/* buttons: continuous corners, one terracotta action */
+.app .btn { border-radius: 12px; corner-shape: squircle; border: 1px solid #B5A88E; background: none; color: var(--ink); font-weight: 600; min-height: 44px; padding: 0 18px; }
+.app .btn:hover:not(:disabled) { background: var(--mint-soft); border-color: var(--teal); }
+.app .btn.primary, .app .btn.pill { background: var(--coral); border-color: var(--coral); color: #fff; }
+.app .btn.primary:hover:not(:disabled), .app .btn.pill:hover:not(:disabled) { background: #9B3D20; border-color: #9B3D20; }
+.app .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+.app .link { color: var(--teal); }
+
+/* choices and fields */
+.app .tabs, .app .seg { background: var(--paper); border: 1px solid #B5A88E; border-radius: 14px; corner-shape: squircle; padding: 3px; }
+.app .tab, .app .seg button { border-radius: 11px; corner-shape: squircle; color: var(--ink); }
+.app .tab.on, .app .seg button.on { background: var(--teal); color: #fff; }
+.app .chip { border-radius: 10px; border-color: #B5A88E; background: none; color: var(--ink); }
+.app .chip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.app .badge { border-radius: 3px; background: none; border: 1px solid var(--teal); color: var(--teal); }
+.app .search input, .app .field input, .app fieldset input, .app fieldset select { border-radius: 10px; border-color: #B5A88E; background: var(--paper); }
+.app .stat, .app .croplist li, .app .bedcard, .app .tl-detail, .app fieldset { background: none; border-color: var(--line); border-radius: 8px; }
+.app .stat { border-radius: 8px; }
+.app .croplist li.on { border-color: var(--teal); box-shadow: inset 3px 0 0 var(--coral); }
+.app .warn { background: var(--terrapale, #F5E2D8); border-radius: 8px; border: 1px solid #D8B7A6; }
+.app .draw-help { background: #F6E7C8; border-color: #E2C98F; border-radius: 8px; }
+.app .obj-list li { border-radius: 6px; background: var(--mint); }
+
+/* map controls and notices */
+.app .hint { background: var(--teal); border-radius: 10px; }
+.app .legend, .app .seg { border-radius: 10px; }
+.app .toast { background: var(--teal); border-radius: 8px; box-shadow: none; }
+.app .tools-pop { border-radius: 10px; box-shadow: none; border: 1px solid #B5A88E; }
+.app .tools-pop button { border-radius: 6px; }
+.app .suggest { border-radius: 10px; box-shadow: none; border-color: #B5A88E; }
+.app .side-label { background: var(--teal); border-radius: 3px; }
+@media (max-width: 760px) { .app .panel { border-radius: 14px 14px 0 0; padding: 20px 18px 0; } .app .title { font-size: 28px; } }
+.app .stat-v { font-size: 22px; line-height: 1.15; white-space: nowrap; }
+.app .stat { min-width: 96px; padding: 10px; }
