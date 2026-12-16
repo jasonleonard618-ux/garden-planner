@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Bed } from "@/lib/beds";
 import type { Plan } from "@/lib/layout";
-import { MATS, matOf, BED_TIERS, FENCE_TIERS, type BuildChoices, type Tier } from "@/lib/buildOptions";
+import { MATS, matOf, BED_TIERS, FENCE_TIERS, type BuildChoices, type HirePart, type Tier } from "@/lib/buildOptions";
+import { HIRE } from "./build/optionStats";
 import { gardenTakeoff, type FenceView, type GardenSite, type GardenTakeoff } from "@/lib/gardenTakeoff";
 import { SRC } from "@/data/sources";
 import { Plant, plantStyle } from "./PlantArt";
@@ -359,24 +360,30 @@ export function BuildPlanSheets({ site, name, garden, beds, ends, plan, choices,
         <p className="sheet-note">Prices are rough national figures to help you budget, not quotes (price list {b.takeoff.priceBookVersion}). Items and subtotals show cents; the total is rounded to the dollar. Check your local store; lumber prices change often.</p>
         <TitleBlock no="C-101" title="Shopping list" name={name} />
       </section>
-      <BidSheet b={b} name={name} />
+      <BidSheet b={b} name={name} hired={choices.hired ?? []} />
     </div>
   );
 }
 
 /** BID-01: the base bid (the owner's own picks) by trade, from the same takeoff as the shopping list, plus only the
  *  alternates the owner chose (A6; none chosen = base bid only). */
-function BidSheet({ b, name }: { b: GardenTakeoff; name: string }) {
+function BidSheet({ b, name, hired }: { b: GardenTakeoff; name: string; hired: HirePart[] }) {
+  // A hired part is the bid (frame F09): its trades are the base bid and the owner's own parts stay off it.
+  const keys = new Set(hired.filter((k) => k !== "fence" || b.file.fence).flatMap((k) => HIRE[k].groups));
+  const inBid = keys.size ? b.groups.filter((g) => keys.has(g.key)) : b.groups;
+  const byOwner = keys.size ? b.groups.filter((g) => !keys.has(g.key)) : [];
+  const baseTotal = inBid.reduce((s, g) => s + g.subtotal, 0);
   return (
     <section className="sheet flow" id="sheet-BID-01">
       <h2>Bid form</h2>
       <p className="sheet-note">Base bid: build what this plan shows, using the sheets listed in the index. Bidders fill in their own prices; the planning estimate is shown so everyone starts from the same quantities.</p>
       <table className="shop">
-        <caption>Base bid, your picks</caption>
+        <caption>{keys.size ? "Base bid, the parts a builder does" : "Base bid, your picks"}</caption>
         <thead><tr><th>Work</th><th>Planning estimate</th><th>Bidder&apos;s price</th></tr></thead>
-        <tbody>{b.groups.map((g) => <tr key={g.key}><td>{g.title}</td><td>{usd2(g.subtotal)}</td><td /></tr>)}</tbody>
-        <tfoot><tr><td>Total base bid</td><td>{usd(b.total)}</td><td /></tr></tfoot>
+        <tbody>{inBid.map((g) => <tr key={g.key}><td>{g.title}</td><td>{usd2(g.subtotal)}</td><td /></tr>)}</tbody>
+        <tfoot><tr><td>Total base bid</td><td>{keys.size ? usd(baseTotal) : usd(b.total)}</td><td /></tr></tfoot>
       </table>
+      {byOwner.length > 0 && <p className="sheet-note">Not in this bid, the owner does these: {byOwner.map((g) => g.title).join("; ")}.</p>}
       <table className="shop">
         <caption>Alternates</caption>
         <thead><tr><th>Alternate</th><th>Add or (deduct)</th><th>Bidder&apos;s price</th></tr></thead>
