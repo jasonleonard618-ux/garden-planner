@@ -158,6 +158,14 @@ function terrainFor(url) {
     await boxes.nth(5).click(); await boxes.nth(8).click();
     await snap('finish-done');
   });
+  await run({ width: 1440, height: 1500 }, 'grow', async (page, snap) => {
+    await toBuild(page);
+    await page.click('[role=radiogroup][aria-label="Beds this spring"] >> text=Start with 4');
+    await page.click('.m8-tabs >> text=Finish and plant');
+    await page.click('.m8-act >> text=Plant, keep the list').catch(async () => { await page.click('.m8-act >> text=Open Grow'); });
+    await page.waitForTimeout(800);
+    await snap('grow-four');
+  });
   await run({ width: 390, height: 844 }, 'phone2', async (page, snap) => {
     await toBuild(page);
     await page.click('.m8-act >> text=Go to Get ready'); await snap('ready');
