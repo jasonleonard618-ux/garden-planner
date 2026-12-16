@@ -5,6 +5,7 @@ import { fmt, measure, ringBbox, ringCenter, terrainStats, toMerc, uid } from "@
 import { clockOffsetHours, dayWindow, gridCorners, lightAt, pointSunSplit, prepare, SEASON_DATES, sunColor } from "@/lib/shade";
 import { listSites, saveSite } from "@/lib/storage";
 import { GARDEN_FILE_VERSION, LAST_WORK_STEP, openStepId, STEP_NAMES, type GardenFileV2 } from "@/lib/gardenFile";
+import { cleanHarvest, emptyHarvest, hasHarvest, type HarvestRecord } from "../../lib/harvest";
 import type { BedKind, LngLat, MyBed, Place, Road, Season, SiteData, SiteObject, SunStats, Terrain, TerrainStats, SurfaceGrid } from "@/lib/types";
 import { rectAt } from "../HaveSteps";
 import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
@@ -77,6 +78,7 @@ export function useGardenState(initialQuery?: string) {
   const [beesOpen, setBeesOpen] = useState(false);
   const [beeTab, setBeeTab] = useState<BeeTab>("flowers");
   const [bees, setBees] = useState<BeeState>(DEFAULT_BEES);
+  const [harvest, setHarvest] = useState<HarvestRecord>(emptyHarvest);
   const [beeSheet, setBeeSheet] = useState(false);
   // The hive stand joins the build plan only when the person asks for it (Bees tab or Build step).
   const buildC = useMemo<BuildChoices>(() => ({ ...build, hives: bees.stand ? bees.hives || 1 : 0 }), [build, bees.stand, bees.hives]);
@@ -504,6 +506,7 @@ export function useGardenState(initialQuery?: string) {
       place, garden, objects, imagery,
       beds: bedOpts, picks, build: buildC, goals,
       ...(Object.keys(placements).length ? { placements } : {}),
+      ...(hasHarvest(harvest) ? { harvest } : {}),
       bees: bees.hives || bees.stand || bees.plants.length || bees.hive ? bees : undefined,
       road: road ?? undefined,
       // Record this year's plan in each bed's history, so next year's rotation fills in by itself.
@@ -559,7 +562,7 @@ export function useGardenState(initialQuery?: string) {
   };
 
   // Everything the person has entered (not what is worked out from it). A change here is what autosaves.
-  const inputKey = place ? JSON.stringify([profileId, profileName, place, garden, objects, imagery, bedOpts, picks, placements, buildC, goals, bees, road, myBeds, workStep, finished]) : "";
+  const inputKey = place ? JSON.stringify([profileId, profileName, place, garden, objects, imagery, bedOpts, picks, placements, buildC, goals, bees, harvest, road, myBeds, workStep, finished]) : "";
   const lastKey = useRef<string | null>(null);
   const baseline = useRef(false);
   useEffect(() => {
@@ -603,6 +606,7 @@ export function useGardenState(initialQuery?: string) {
     setGoals({ ...DEFAULT_GOALS, ...(p.goals ?? {}) });
     if (p.build) setBuild(p.build as BuildChoices);
     setBees({ ...DEFAULT_BEES, ...(p.bees ?? {}) });
+    setHarvest(p.harvest ? cleanHarvest(p.harvest) : emptyHarvest());
     choosePlace(p.place, { garden: p.garden, objects: p.objects ?? [] });
     const r: Road | null = p.road ?? (p.garden ? "new" : null);
     setRoad(r);
@@ -657,7 +661,7 @@ export function useGardenState(initialQuery?: string) {
     setProfileId, profileName, setProfileName, saved, setSaved, toast, setToast, step, setStep, road,
     setRoad, myBeds, setMyBeds, bedKind, setBedKind, bedSize, setBedSize, editBed, setEditBed, bedOpts,
     setBedOpts, picks, setPicks, goals, setGoals, growTab, setGrowTab, view, setView, build,
-    setBuild, sheets, setSheets, beesOpen, setBeesOpen, beeTab, setBeeTab, bees, setBees, beeSheet,
+    setBuild, sheets, setSheets, beesOpen, setBeesOpen, beeTab, setBeeTab, bees, setBees, beeSheet, harvest, setHarvest,
     setBeeSheet, buildC, setBuildC, session, cloud, setCloud, kindFilter, setKindFilter, panelRef, treeForm,
     setTreeForm, structForm, setStructForm, choosePlace, loadGrid, onRingComplete, onPoint, measured, tStats, sunKey,
     overlay, study, setStudy, studyMin, setStudyMin, playing, setPlaying, win, minute, studyShot,

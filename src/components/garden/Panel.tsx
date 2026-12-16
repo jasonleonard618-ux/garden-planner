@@ -4,6 +4,7 @@ import { readSiteFile } from "@/lib/storage";
 import { Checklist, Problems, ThisWeek, Timeline } from "../GrowTools";
 import { BeesPanel } from "../BeesPanel";
 import "../../styles/m8-planner.css";
+import { Harvest } from "../HarvestTab";
 import { useGarden } from "./context";
 import { LABEL, TOOL_LABEL, barOf } from "./constants";
 import { AddressPanel } from "./steps/AddressPanel";
@@ -45,6 +46,7 @@ export function Panel() {
           {view === "week" && <ThisWeek picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
           {view === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
           {view === "problems" && <Problems />}
+          {view === "harvest" && <Harvest />}
           {view === "checklist" && <Checklist frost={frost} />}
           <div className="stepnav">
             <button className="btn ghost" onClick={() => setView(null)}>Back to step {pos + 1}: {LABEL[step]}</button>

@@ -13,7 +13,7 @@ import type { CropVerdict } from "@/lib/sunfit";
 import { thisWeek, weekDigest, type WeekTask } from "@/lib/thisWeek";
 import { useGarden } from "./garden/context";
 
-export type ToolView = "week" | "timeline" | "problems" | "checklist";
+export type ToolView = "week" | "timeline" | "harvest" | "problems" | "checklist";
 type Frost = NonNullable<SiteData["frost"]>;
 
 const DAY = 864e5;

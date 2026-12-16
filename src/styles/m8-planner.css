@@ -53,3 +53,12 @@
 @media (max-width: 760px) { .app .panel { border-radius: 14px 14px 0 0; padding: 20px 18px 0; } .app .title { font-size: 28px; } }
 .app .stat-v { font-size: 22px; line-height: 1.15; white-space: nowrap; }
 .app .stat { min-width: 96px; padding: 10px; }
+
+/* M15 harvest tab */
+.app .hv-form { display: grid; gap: 10px; margin: 12px 0 18px; }
+.app .hv-form label, .app .hv-note { display: grid; gap: 4px; font-size: 13px; }
+.app .hv-form input, .app .hv-form select, .app .hv-note textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--rule, #c9c2b0); background: #fff; border-radius: 0; width: 100%; box-sizing: border-box; }
+.app .hv-mode { display: flex; gap: 6px; }
+.app .hv-note { margin: 12px 0; }
+.app .ripe-fig { margin: 0 0 10px; }
+.app .ripe-fig img { width: 100%; height: auto; display: block; }

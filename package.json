@@ -12,6 +12,7 @@
     "test:model": "node --experimental-strip-types --no-warnings --test \"src/model/**/*.test.ts\"",
     "model:rules": "node --experimental-strip-types --no-warnings scripts/export-rules.ts",
     "model:takeoff": "node --experimental-strip-types --no-warnings scripts/export-takeoff.ts",
+    "test:harvest": "node --experimental-strip-types --no-warnings scripts/check-harvest.mjs",
     "test:week": "node --experimental-strip-types --no-warnings scripts/check-this-week.mjs",
     "test:takeoff": "node --experimental-strip-types --no-warnings scripts/check-garden-takeoff.mjs"
   },
