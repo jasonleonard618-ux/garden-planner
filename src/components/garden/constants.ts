@@ -11,3 +11,19 @@ export const ROADS: Record<Road, number[]> = { new: [0, 1, 2, 3, 4, 5, 6, 7, 8],
 export const SEASONS: Season[] = ["spring", "summer", "fall"];
 export const SEASON_SHORT: Record<Season, string> = { spring: "Spring", summer: "Summer", fall: "Late summer" };
 export const YEAR = new Date().getFullYear() + (new Date().getMonth() > 8 ? 1 : 0);
+
+/**
+ * The step bar the person sees (M13 frames, "Step n of 7"): Goals folds into Beds and Save folds into Grow.
+ * Saved files and the road keep their own step numbers, so nothing already saved moves.
+ */
+const BAR_LABEL: Record<number, string> = { 2: "Beds", 3: "Beds", 8: "Grow" };
+export type BarGroup = { label: string; ids: number[] };
+export function barOf(steps: number[]): BarGroup[] {
+  const out: BarGroup[] = [];
+  for (const id of steps) {
+    const label = BAR_LABEL[id] ?? LABEL[id];
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.ids.push(id); else out.push({ label, ids: [id] });
+  }
+  return out;
+}

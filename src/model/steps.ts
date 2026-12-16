@@ -86,11 +86,19 @@ export function buildSteps(file: GardenFile, t: Takeoff): BuildStep[] {
   if (woodBeds) {
     add({ id: "bcut", phase: "Bed frames", title: "Cut the boards and posts", repeat: woodBeds, unit: "bed", hours: h(1), text: "Cut each bed's boards and corner posts to the cut list. Skip this if the yard cut them for you.", source: "B-201 cut list" });
     add({ id: "bbot", phase: "Bed frames", title: "Build the bottom course", repeat: woodBeds, unit: "bed", hours: h(1, 1.5), needs: ["bcut"], text: "Stand a post in each inside corner, 2 in below the bottom edge. Fit the ends between the sides and screw each board end into its post.", source: "B-102, keynote 4" });
-    add({ id: "btop", phase: "Bed frames", title: "Add the top course", repeat: woodBeds, unit: "bed", hours: h(1, 1.5), needs: ["bbot"], text: "Set the second row on the first, tops flush with the posts, and screw it the same way." });
-    add({ id: "bset", phase: "Bed frames", title: "Set each frame and level it", repeat: woodBeds, unit: "bed", hours: h(0.5, 1), needs: ["btop", "lsod"], dig: true, text: "Carry the frame onto its stripped patch, push the posts 2 in into the ground and level it along and across. Shim with soil, not stones.", source: "B-102, note 5" });
-    add({ id: "bline", phase: "Bed frames", title: "Line the inside of the boards", repeat: woodBeds, unit: "bed", hours: h(0.5, 1), needs: ["bset"], text: "Staple the liner to the soil side of the boards only. Leave the bottom open so the bed drains.", source: "B-102, keynote 5" });
+    // by level: Good is one course and bare; Better adds the second course and the liner; Best adds the cap and stain
+    const ty0 = file.beds.find((x) => x.type.kind === "wood" || x.type.kind === "lowSun")?.type;
+    const bt = ty0 && (ty0.kind === "wood" || ty0.kind === "lowSun") ? ty0.tier : "better";
+    const two = bt !== "good";
+    if (two) add({ id: "btop", phase: "Bed frames", title: "Add the top course", repeat: woodBeds, unit: "bed", hours: h(1, 1.5), needs: ["bbot"], text: "Set the second row on the first, tops flush with the posts, and screw it the same way." });
+    add({ id: "bset", phase: "Bed frames", title: "Set each frame and level it", repeat: woodBeds, unit: "bed", hours: h(0.5, 1), needs: [two ? "btop" : "bbot", "lsod"], dig: true, text: "Carry the frame onto its stripped patch, push the posts 2 in into the ground and level it along and across. Shim with soil, not stones.", source: "B-102, note 5" });
+    if (two) add({ id: "bline", phase: "Bed frames", title: "Line the inside of the boards", repeat: woodBeds, unit: "bed", hours: h(0.5, 1), needs: ["bset"], text: "Staple the liner to the soil side of the boards only. Leave the bottom open so the bed drains.", source: "B-102, keynote 5" });
+    if (bt === "best") {
+      add({ id: "bcap", phase: "Bed frames", title: "Miter and fit the cap", repeat: woodBeds, unit: "bed", hours: h(1.5, 2.5), needs: ["bline"], estimated: false, text: "Miter the 2×6 cap at the corners and screw it down into the posts and boards.", source: "B-103" });
+      add({ id: "bstain", phase: "Bed frames", title: "Stain the outside", repeat: woodBeds, unit: "bed", hours: h(1, 1.5), needs: ["bcap"], estimated: false, text: "Stain the outside faces and top edge only. Keep stain off anything that touches soil.", source: "B-103" });
+    }
   }
-  const bedLast = woodBeds ? "bline" : "lbeds";
+  const bedLast = !woodBeds ? "lbeds" : out.some((x) => x.id === "bstain") ? "bstain" : out.some((x) => x.id === "bline") ? "bline" : "bset";
   if (t.drip) {
     add({ id: "wmain", phase: "Water", title: "Run the drip head and main", repeat: 1, hours: h(2.25, 3.25), needs: ["lbeds"], text: "Screw the head onto the spigot: backflow preventer, timer, 25 psi regulator, filter. Run the main to each bed with a tee and riser at each.", source: "D-101; Clemson HGIC, Installing Drip Irrigation in Home Gardens" });
   }
@@ -99,7 +107,7 @@ export function buildSteps(file: GardenFile, t: Takeoff): BuildStep[] {
     add({ id: "wemit", phase: "Water", title: "Lay the emitter lines", repeat: nBeds, unit: "bed", hours: h(0.5, 0.75), needs: ["sfill", "wmain"], text: "Lay the emitter runs the length of the bed, connect them to the riser, cap the ends and pin them down." });
     add({ id: "wtest", phase: "Water", title: "Water deeply and test the drip", repeat: 1, hours: h(0.5, 1), needs: ["wemit"], text: "Run the timer. Look for a wet spot at every emitter, flush the line ends and tighten any fitting that leaks.", source: "Clemson HGIC" });
   }
-  if (t.path.areaSqFt > 0) add({ id: "pchips", phase: "Paths", title: "Spread the path material", repeat: 1, hours: h(3.25, 4.25), needs: [bedLast], text: `Spread the path material on every path: ${Math.round(t.path.areaSqFt)} sq ft.`, source: "Takeoff path" });
+  if (t.path.areaSqFt > 0 && t.path.surface !== "grass") add({ id: "pchips", phase: "Paths", title: "Spread the path material", repeat: 1, hours: h(3.25, 4.25), needs: [bedLast], text: `Spread the path material on every path: ${Math.round(t.path.areaSqFt)} sq ft.`, source: "Takeoff path" });
 
   // ---- covers: only while the gate is not hung
   if (fence && t.counts.some((c) => c.scope === "covers")) {

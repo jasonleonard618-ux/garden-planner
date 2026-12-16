@@ -7,6 +7,7 @@ import { MapArea } from "./garden/MapArea";
 import { Panel } from "./garden/Panel";
 import { TabBar } from "./garden/TabBar";
 import { Dialogs } from "./garden/Dialogs";
+import { BuildPage } from "./build/BuildPage";
 
 /**
  * The planner. State lives in useGardenState and reaches every piece through GardenContext.
@@ -21,6 +22,7 @@ export default function GardenApp({ initialQuery }: { initialQuery?: string }) {
         <MapArea />
         <Panel />
         <TabBar />
+        {garden.step === 6 && <BuildPage />}
         <Dialogs />
       </div>
     </GardenContext.Provider>

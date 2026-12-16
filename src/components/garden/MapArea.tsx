@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { ringCenter } from "@/lib/geo";
 import { useGarden } from "./context";
 import { SEASON_SHORT } from "./constants";
@@ -17,10 +18,13 @@ export function MapArea() {
     beesOpen, hiveSpots, hiveRings, mapSpots, mapBeds, setSunBySeason, win, minute, playing, setPlaying, setStudyMin, season,
     drawing, rectMode, toast,
   } = useGarden();
+  const [trouble, setTrouble] = useState(false);
+  const other = imagery === "usgs" ? "esri" : "usgs";
   return (
     <main className="mapwrap">
       <MapView
         flyTo={flyTo}
+        onImageryTrouble={setTrouble}
         imagery={imagery}
         garden={garden}
         objects={objects}
@@ -45,6 +49,13 @@ export function MapArea() {
         beds={mapBeds}
         showSides={step < 1 || (step === 1 && !mapSpots.length)}
       />
+      {trouble && (
+        <div className="map-ui glass" role="status" style={{ top: 84, left: "50%", transform: "translateX(-50%)", padding: "10px 16px", maxWidth: 420, textAlign: "center" }}>
+          <p className="small" style={{ margin: "0 0 6px" }}>The yard photo isn&apos;t loading. Your plan is safe and still saves.</p>
+          <button className="btn ghost" onClick={() => { setImagery(other); setTrouble(false); }}>Try {other === "esri" ? "Esri satellite" : "USGS aerial"}</button>{" "}
+          <button className="link" onClick={() => setTrouble(false)}>Keep going without it</button>
+        </div>
+      )}
       <div className="map-ui top-right">
         <div className="seg glass">
           <button className={imagery === "usgs" ? "on" : ""} onClick={() => setImagery("usgs")}>USGS aerial</button>

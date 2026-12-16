@@ -1,0 +1,12 @@
+/* The planner's top bar in the Hortara look (M13 frames): night bar, handwriting wordmark, no frosted glass or shadow. */
+.topbar { background: #10241D; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 1px solid rgba(201, 214, 204, .25); border-radius: 18px; }
+.topbar .brand-hortara { display: inline-flex; align-items: center; gap: 10px; }
+.topbar .brand-hortara img { display: block; }
+.topbar .step { color: #C9D6CC; border-radius: 12px; }
+.topbar .step:disabled { color: rgba(201, 214, 204, .5); }
+.topbar .step.done .step-n { background: #C9D6CC; color: #10241D; border-color: #C9D6CC; }
+.topbar .step.on { background: #FAF7F0; color: #1F4A36; }
+.topbar .step.on .step-n { background: #B04A2A; border-color: #B04A2A; color: #fff; }
+.topbar .tools-btn { border-radius: 14px; border-color: rgba(201, 214, 204, .4); }
+.topbar .tools-btn.on, .topbar .tools-btn:hover { background: #FAF7F0; border-color: #FAF7F0; color: #10241D; }
+@media (max-width: 760px) { .topbar .brand-hortara img[alt="Hortara"] { height: 26px !important; } }

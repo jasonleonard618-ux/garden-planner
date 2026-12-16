@@ -49,6 +49,8 @@ export type DrawMode = "idle" | "garden" | "bed" | "structure" | "clear" | "tree
 type Props = {
   flyTo: { center: LngLat; zoom: number; key: number; padLeft?: number; padBottom?: number } | null;
   showSides?: boolean;
+  /** True while the photo tiles keep failing to load, false again once one arrives. */
+  onImageryTrouble?: (trouble: boolean) => void;
   imagery: "usgs" | "esri";
   garden: LngLat[] | null;
   objects: SiteObject[];
@@ -124,6 +126,16 @@ export default function MapView(props: Props) {
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
     m.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
     m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "top-right");
+    // Blank imagery: several tile failures in a row with none arriving in between.
+    let misses = 0;
+    m.on("error", (e) => {
+      const id = (e as unknown as { sourceId?: string }).sourceId;
+      if ((id === "usgs" || id === "esri") && ++misses === 4) latest.current.onImageryTrouble?.(true);
+    });
+    m.on("data", (e) => {
+      const d = e as unknown as { sourceId?: string; tile?: unknown };
+      if ((d.sourceId === "usgs" || d.sourceId === "esri") && d.tile && misses) { misses = 0; latest.current.onImageryTrouble?.(false); }
+    });
     m.on("load", () => {
       m.addSource("shade", { type: "image", url: transparentPng, coordinates: [[0, 0.001], [0.001, 0.001], [0.001, 0], [0, 0]] });
       m.addLayer({ id: "shade", type: "raster", source: "shade", paint: { "raster-opacity": 0.72, "raster-fade-duration": 0, "raster-resampling": "nearest" }, layout: { visibility: "none" } });

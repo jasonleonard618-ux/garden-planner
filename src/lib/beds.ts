@@ -1,5 +1,5 @@
 import type { LngLat } from "./types";
-import { toMerc } from "./geo";
+import { toMerc } from "./geo.ts";
 
 const FT = 0.3048;
 
@@ -13,7 +13,9 @@ export type Bed = {
 };
 
 export type Orient = "auto" | "ns" | "outline" | "ew";
-export type BedOptions = { widthFt: number; lengthFt: number; pathFt: number; walkways: number[]; edgeFt?: number; orient?: Orient };
+export type BedOptions = { widthFt: number; lengthFt: number; pathFt: number; walkways: number[]; edgeFt?: number; orient?: Orient;
+  /** Extra feet added to the middle aisle that runs north to south, so the path in from a south-side gate is gate width + 6 in (M13, Q7). */
+  gateGapFt?: number };
 export type BedFit = {
   beds: Bed[]; cols: number; rows: number;
   /** The direction actually used, and how many beds each direction fits (outline is null when it matches N–S or E–W). */
@@ -100,12 +102,18 @@ function fitAt(localIn: [number, number][], o: BedOptions, angleDeg: number) {
 
   let best: { cells: { c: number; r: number; x: number; y: number }[]; cols: number; rows: number } = { cells: [], cols: 0, rows: 0 };
   const steps = 8;
+  // The aisle that runs north to south sits between columns when the beds run north-south, and between rows when they run east-west.
+  const gx = Math.abs(angleDeg) < 1 ? (o.gateGapFt ?? 0) * FT : 0, gy = Math.abs(Math.abs(angleDeg) - 90) < 1 ? (o.gateGapFt ?? 0) * FT : 0;
   for (let i = 0; i < steps; i++) for (let j = 0; j < steps; j++) {
     const ox = x0 + (i / steps) * sx, oy = y0 + (j / steps) * sy;
-    const cols = Math.floor((x1 - ox + gap) / sx), rows = Math.floor((y1 - oy + gap) / sy);
+    let cols = Math.floor((x1 - ox + gap - gx) / sx), rows = Math.floor((y1 - oy + gap - gy) / sy);
+    const useX = cols >= 2 ? gx : 0, useY = rows >= 2 ? gy : 0;
+    if (!useX) cols = Math.floor((x1 - ox + gap) / sx);
+    if (!useY) rows = Math.floor((y1 - oy + gap) / sy);
+    const kc = Math.floor(cols / 2), kr = Math.floor(rows / 2);
     const cells = [];
     for (let cc = 0; cc < cols; cc++) for (let r = 0; r < rows; r++) {
-      const x = ox + cc * sx, y = oy + r * sy;
+      const x = ox + cc * sx + (cc >= kc ? useX : 0), y = oy + r * sy + (r >= kr ? useY : 0);
       if (inside(x, y)) cells.push({ c: cc, r, x, y });
     }
     if (cells.length > best.cells.length) best = { cells, cols, rows };

@@ -3,6 +3,7 @@
 import { Checklist, Problems, Timeline, type ToolView } from "../../GrowTools";
 import { useGarden } from "../context";
 import { TOOL_LABEL } from "../constants";
+import { GrowHandoff } from "./GrowHandoff";
 
 /** Grow step: seed-to-harvest timeline, problems and season checklist for the picked crops. */
 export function GrowPanel() {
@@ -10,6 +11,7 @@ export function GrowPanel() {
   return (
     <>
       <p className="lede">{have ? "These tools follow your crops and frost dates through the season." : "Your plan doesn't stop at the build. These tools follow your crops and frost dates through the season."}</p>
+      <GrowHandoff />
       {have && <div className="notice"><p><b>Season planner, free for your first year.</b> Save your plan and next year we&apos;ll suggest a new rotated layout from what you grew this year.</p></div>}
       <div className="tabs grow-tabs" role="tablist" aria-label="Grow tools">
         {(Object.keys(TOOL_LABEL) as ToolView[]).map((k) => (
