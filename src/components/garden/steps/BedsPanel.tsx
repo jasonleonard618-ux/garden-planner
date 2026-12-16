@@ -6,6 +6,7 @@ import { SOURCES } from "@/data/crops";
 import { useGarden } from "../context";
 import { SEASON_SHORT } from "../constants";
 import { Busy, Stat, Why } from "../ui";
+import { BedStyle } from "./BedStyle";
 
 /** Step 4 (new road): fit raised beds into the outline, with direction, path width, walkways and sun per bed. */
 export function BedsPanel() {
@@ -77,6 +78,7 @@ function BedsStep({ total, onGoals, fit, cols, opts, setOpts, suns, season, sunB
           </button>
         ))}
       </div>
+      <BedStyle />
       {cols > 1 && (
         <>
           <h3>Walkway</h3>

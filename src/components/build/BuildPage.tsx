@@ -58,7 +58,7 @@ export function BuildPage() {
           </div>
         )}
         {section === "project" && !shelf ? (
-          <YourProject p={proj} goLayout={() => go(5)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
+          <YourProject p={proj} goLayout={() => go(3)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
         ) : section === "ready" && !shelf ? (
           <GetReady p={proj} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} onNext={() => setSection("build")} />
         ) : section === "build" && !shelf ? (
