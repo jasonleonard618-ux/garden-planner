@@ -10,8 +10,9 @@ import { cropPlan, mdToDate, type CropPlan } from "@/lib/schedule";
 import type { SiteData } from "@/lib/types";
 import { guideFor, type RegionGuide } from "@/data/regions";
 import type { CropVerdict } from "@/lib/sunfit";
+import { thisWeek, weekDigest, type WeekTask } from "@/lib/thisWeek";
 
-export type ToolView = "timeline" | "problems" | "checklist";
+export type ToolView = "week" | "timeline" | "problems" | "checklist";
 type Frost = NonNullable<SiteData["frost"]>;
 
 const DAY = 864e5;
@@ -227,6 +228,60 @@ export function Checklist({ frost }: { frost: Frost | null }) {
           </ul>
         </section>
       ))}
+    </>
+  );
+}
+
+// ---------- this week ----------
+
+const WHEN: Record<WeekTask["note"], string> = { start: "Starts", now: "Through", end: "Last day" };
+
+function TaskCard({ t, guide }: { t: WeekTask; guide: RegionGuide | null }) {
+  const [open, setOpen] = useState(false);
+  const when = t.note === "start" ? fmtD(t.from) : t.note === "end" ? fmtD(t.to) : fmtD(t.to);
+  return (
+    <li className="wk-task">
+      <button className="wk-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <b>{t.title}</b>
+        <span className="muted small">{WHEN[t.note]} {when}</span>
+      </button>
+      {open && (
+        <div className="wk-body">
+          <ol className="small">
+            {t.steps.map((x) => <li key={x.text}>{x.text} <SourceLink k={x.src} /></li>)}
+          </ol>
+          {t.germF && <p className="small">Best soil temperature for sprouting: about {t.germF}°F. <SourceLink k="rutgers" /></p>}
+          {t.success.length > 0 && <><p className="eyebrow">What makes it work</p><ul className="small">{t.success.map((x) => <li key={x.text}>{x.text} <SourceLink k={x.src} /></li>)}</ul></>}
+          {t.tips.length > 0 && <><p className="eyebrow">For {t.cropName?.toLowerCase()}</p><ul className="small">{t.tips.map((x) => <li key={x.text}>{x.text} {guide?.sources[x.src] ? <RegionLink g={guide} k={x.src} /> : x.src in SRC ? <SourceLink k={x.src as SrcKey} /> : <SourceLink k={x.src === "packet" ? "packet" : "practical"} />}</li>)}</ul></>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** This week: what to do from Monday to Sunday, from the same dates as the Seed to harvest timeline. */
+export function ThisWeek({ picks, frost, state, onPick }: { picks: string[]; frost: Frost | null; state?: string | null; onPick: () => void }) {
+  const guide = guideFor(state);
+  const w = useMemo(() => thisWeek({
+    picks, frost, state, today: new Date(),
+    weeksOverride: guide ? Object.fromEntries(Object.entries(guide.weeks).map(([k, v]) => [k, v.weeks])) : undefined,
+  }), [picks, frost, state, guide]);
+  const [copied, setCopied] = useState(false);
+  if (!frost) return <><h1 className="title">This week</h1><p className="warn">We need your frost dates for this. Find your yard first, or try again if the climate lookup failed.</p></>;
+  return (
+    <>
+      <h1 className="title">This week</h1>
+      <p className="lede">{fmtD(w.start)} to {fmtD(w.end)}. Dates come from your frost dates, the same ones as your seed to harvest timeline.</p>
+      {picks.length === 0 && <div className="notice"><p>You haven&apos;t picked crops yet, so only the season jobs show. <button className="btn ghost" onClick={onPick}>Pick crops</button></p></div>}
+      {w.tasks.length === 0 ? <p className="muted">Nothing is due this week.</p> : <ul className="wk-list">{w.tasks.map((t) => <TaskCard key={t.key} t={t} guide={guide} />)}</ul>}
+      {w.next.length > 0 && (
+        <section>
+          <h3>Coming up in the next two weeks</h3>
+          <ul className="wk-list">{w.next.map((t) => <TaskCard key={t.key} t={t} guide={guide} />)}</ul>
+        </section>
+      )}
+      <p><button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(weekDigest(w)).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy this week as text"}</button></p>
+      <p className="source">Steps marked &ldquo;practical choice&rdquo; are our wording, not an Extension number.</p>
     </>
   );
 }

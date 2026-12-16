@@ -1,6 +1,6 @@
 "use client";
 
-import { Checklist, Problems, Timeline, type ToolView } from "../../GrowTools";
+import { Checklist, Problems, ThisWeek, Timeline, type ToolView } from "../../GrowTools";
 import { useGarden } from "../context";
 import { TOOL_LABEL } from "../constants";
 import { GrowHandoff } from "./GrowHandoff";
@@ -18,6 +18,7 @@ export function GrowPanel() {
           <button key={k} role="tab" aria-selected={growTab === k} className={growTab === k ? "tab on" : "tab"} onClick={() => setGrowTab(k)}>{TOOL_LABEL[k]}</button>
         ))}
       </div>
+      {growTab === "week" && <ThisWeek picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
       {growTab === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
       {growTab === "problems" && <Problems />}
       {growTab === "checklist" && <Checklist frost={frost} />}

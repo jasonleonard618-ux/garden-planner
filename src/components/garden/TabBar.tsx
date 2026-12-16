@@ -9,7 +9,7 @@ export function TabBar() {
   const { beesOpen, setBeesOpen, view, setView, setCollapsed, panelRef } = useGarden();
   return (
     <nav className="tabbar" aria-label="Sections">
-      {([[null, "Plan"], ["timeline", "Seed to harvest"], ["problems", "What's wrong?"], ["checklist", "Checklist"]] as [ToolView | null, string][]).map(([k, label]) => (
+      {([[null, "Plan"], ["week", "This week"], ["timeline", "Seed to harvest"], ["problems", "What's wrong?"], ["checklist", "Checklist"]] as [ToolView | null, string][]).map(([k, label]) => (
         <button key={label} className={!beesOpen && view === k ? "on" : ""} aria-current={!beesOpen && view === k ? "page" : undefined} onClick={() => { setBeesOpen(false); setView(k); setCollapsed(false); panelRef.current?.scrollTo({ top: 0 }); }}>
           <TabIcon k={k} />
           <span>{label}</span>
