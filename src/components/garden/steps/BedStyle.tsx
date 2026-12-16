@@ -28,7 +28,7 @@ export function BedStyle() {
   return (
     <>
       <h3>Bed style</h3>
-      <div className="opt-grid" role="radiogroup" aria-label="Bed style">
+      <div className="opt-grid" style={{ gridTemplateColumns: "1fr" }} role="radiogroup" aria-label="Bed style">
         {ORDER.map((k) => (
           <button key={k} role="radio" aria-checked={sel === k} className={sel === k ? "opt on" : "opt"} onClick={() => setBuildC({ ...buildC, mat: k === "cedar" && mat === "pine" ? "pine" : k })}>
             <span className={`opt-sw sw-mat-${k}`} aria-hidden />
