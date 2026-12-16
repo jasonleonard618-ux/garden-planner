@@ -135,6 +135,17 @@ function terrainFor(url) {
     await page.click('.m8-act >> text=Go to Get ready');
     await snap('ready-hired');
   });
+  await run({ width: 1440, height: 1800 }, 'buildit', async (page, snap) => {
+    await toBuild(page);
+    await page.click('.m8-act >> text=Go to Get ready');
+    await page.click('.m8-act >> text=Go to Build it').catch(() => {});
+    await page.waitForTimeout(500);
+    await snap('buildit-w1');
+    await page.locator('.m8-wk li button').nth(1).click();
+    await snap('buildit-w2');
+    await page.locator('.m8-wk li button').last().click();
+    await snap('buildit-last');
+  });
   await run({ width: 390, height: 844 }, 'phone', async (page, snap) => { await toBuild(page); await snap('build'); });
   await browser.close();
   console.log(shots.join('\n'));

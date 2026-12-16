@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { YourProject } from "./YourProject";
 import { GetReady } from "./GetReady";
+import { BuildIt } from "./BuildIt";
 import { useProject } from "./useProject";
 import { dateLong, FENCE_FT, headline, lede, readyWords } from "./words";
 import { useGarden } from "../garden/context";
@@ -49,6 +50,8 @@ export function BuildPage() {
           <YourProject p={proj} goLayout={() => go(5)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
         ) : section === "ready" && !shelf ? (
           <GetReady p={proj} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} onNext={() => setSection("build")} />
+        ) : section === "build" && !shelf ? (
+          <BuildIt p={proj} />
         ) : <p className="num">Stage in progress.</p>}
         {section !== "project" && section !== "ready" && <div className="m8-foot">
           <button className="m8-quiet" onClick={() => go(5)}>Back to Layout</button>

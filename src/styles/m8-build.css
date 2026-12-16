@@ -193,3 +193,17 @@
 .m8-callout.warn b { color: var(--terraink); display: inline-flex; gap: 8px; align-items: center; }
 @media (max-width: 1100px) { .m8-ready { grid-template-columns: 1fr; gap: 24px; } .m8-crew { order: -1; } }
 @media (max-width: 860px) { .m8-task { grid-template-columns: 28px 1fr; } .m8-task .due { grid-column: 2; padding-top: 0; } }
+
+/* Build it (F14 to F16, P3) */
+.m8-buildit { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+.m8-wk ul { list-style: none; margin: 0; padding: 0; }
+.m8-wk li button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 14px 0; cursor: pointer; font: inherit; color: var(--ink); }
+.m8-wk li button.on { box-shadow: inset 3px 0 0 var(--forest); padding-left: 12px; }
+.m8-wk .blurb { grid-column: 1 / -1; color: var(--ink2); font-size: 14px; }
+.m8-wkh { font: 400 28px/1.2 var(--font-display); margin: 0 0 4px; }
+.m8-stepbtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.m8-task.on h3 .m8-stepbtn { text-decoration: underline; text-underline-offset: 4px; }
+.m8-stepfig { position: sticky; top: 24px; }
+.m8-stepfig img { width: 100%; height: auto; margin: 12px 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+@media (max-width: 1100px) { .m8-buildit { grid-template-columns: 1fr; gap: 24px; } .m8-stepfig { position: static; order: 3; } }
+.m8-wkblurb { color: var(--ink2); margin: 8px 0 24px; max-width: 46em; }
