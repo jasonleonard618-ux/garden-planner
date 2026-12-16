@@ -1,6 +1,7 @@
 import type { Tier } from "@/lib/buildOptions";
 import { dateLong, dateShort, FENCE_FT } from "./words";
 import type { Project } from "./useProject";
+import { buildSummary } from "@/model/summary";
 
 const D = (s: string) => new Date(`${s}T12:00:00`);
 export const addDays = (iso: string, n: number) => { const d = D(iso); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -57,6 +58,10 @@ export function getReadyTasks(p: Project): Task[] {
     text: `${b.takeoff.counts.filter((c) => (fenceHired ? c.scope !== "fence" && c.scope !== "gate" : true)).length} lines on the list.${!fenceHired && fence ? ` The ${b.takeoff.counts.find((c) => c.sku === "concrete-80")?.qty ?? 0} bags of post-hole concrete weigh ${((b.takeoff.counts.find((c) => c.sku === "concrete-80")?.qty ?? 0) * 80).toLocaleString()} lb, so have them delivered.` : ""}${fenceHired ? " The fence and gate are on the bid, not on your list." : ""}` });
   if (fence && !fenceHired && steps.some((s) => s.id === "fhole") && tier !== "good" && tier !== "better") t.push({ id: "auger", title: `Rent the auger for ${dateLong(start)}`, text: `A 12 in two-person power auger for the ${posts} post holes. Booking 3 days ahead is our suggestion.`, due: addDays(start, -3) });
   t.push({ id: "spots", title: "Choose spots for the lumber stack and soil pile", text: "Soil on a tarp outside the fence line where the truck can reach and a wheelbarrow can roll to the gate.", due: addDays(start, -1) });
+  // tools: the ones the picked parts need; a hired fence drops its own tools
+  const tools = [...new Set(buildSummary(b.file, b.takeoff).items.filter((i) => !(fenceHired && (i.type.startsWith("fence-") || i.type.startsWith("gate-")))).flatMap((i) => i.tools))];
+  if (tools.length) t.push({ id: "tools", title: "Gather the tools", due: addDays(start, -2), source: "Tool lists from sheets B-101 to B-104 and F-101 to F-104",
+    text: `Borrow, rent or buy: ${tools.map((x) => x[0].toLowerCase() + x.slice(1)).join(", ")}.` });
   const soil = b.takeoff.soil[0];
   if (soil) {
     const top = soil.parts.find((x) => x.key === "topsoil")?.orderCuYd, comp = soil.parts.find((x) => x.key === "compost")?.orderCuYd;
