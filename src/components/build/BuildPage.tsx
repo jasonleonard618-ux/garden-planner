@@ -36,6 +36,7 @@ export function BuildPage() {
   const [shelf, setShelf] = useState<ShelfId | null>(null);
   const proj = useProject();
   if (!(area && fit) || !proj) return null;
+  const errors = proj.b.findings.filter((f) => f.severity === "error");
   const townCheck = buildC.fence !== "none" && FENCE_FT[buildC.fence] > 6;
   const w = section === "project" ? { title: headline(buildC, fit.beds.length), lede: lede(buildC) } : section === "ready" ? readyWords(proj.hired.includes("fence"), townCheck, dateLong(proj.start)) : WORDS[section];
   const nav = [
@@ -48,6 +49,14 @@ export function BuildPage() {
     <div className="m8" role="dialog" aria-label="Build">
       <HortaraHeader nav={nav} stepNo={barOf(steps).findIndex((g) => g.ids.includes(6)) + 1} stepName="Build" stepCount={barOf(steps).length} onHome={() => go(0)} />
       <BuildShell section={section} shelf={shelf} onSection={setSection} onShelf={(s) => { setShelf(s); if (s === "sheets") setSheets(true); }} title={shelf ? SECTIONS.find((x) => x.id === section)!.label : w.title} lede={w.lede}>
+        {errors.length > 0 && (
+          <div className="m8-callout" role="alert" style={{ marginBottom: 24 }}>
+            <div className="num small">{errors.length === 1 ? "One problem" : `${errors.length} problems`} with this layout</div>
+            <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>{errors.map((e) => <li key={e.code + e.message}>{e.message}</li>)}</ul>
+            <p>Nothing you entered is lost. Fix it on Layout and the drawings and bid form come back. The steps and shopping list stay open meanwhile.</p>
+            <button className="m8-link" onClick={() => go(5)}>Go to Layout</button>
+          </div>
+        )}
         {section === "project" && !shelf ? (
           <YourProject p={proj} goLayout={() => go(5)} onNext={<button className="m8-act" style={{ marginTop: 24 }} onClick={() => setSection("ready")}>Go to Get ready</button>} />
         ) : section === "ready" && !shelf ? (
