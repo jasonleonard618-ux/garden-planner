@@ -7,6 +7,7 @@ import { bedCapacity, planBeds, plantingsOf } from "../src/lib/layout.ts";
 import { pickFit } from "../src/model/plants.ts";
 import { cropVerdict } from "../src/lib/sunfit.ts";
 import { CROPS } from "../src/data/crops.ts";
+import { fitBeds, DEFAULT_BEDS } from "../src/lib/beds.ts";
 
 // The sample garden: 30 × 24 ft at 48 Sample Lane, Meriden CT, beds 4 × 8 ft with 3 ft paths, 1½ ft from the edge.
 // `beds`: 6 beds with a walkway column in the middle, so the gate path is wide enough (gate + 6 in).
@@ -101,6 +102,18 @@ test("gate: placed on the widest gap of the south side (D10 default); 3 ft paths
   assert.equal(t.gate, "blocked");
   assert.deepEqual(t.findings.filter((f) => f.severity === "error").map((f) => f.code), ["G-GATE-PATH", "G-GATE-SWING"]);
   assert.equal(gardenTakeoff(site, outline, tight, { ...choices, fence: "none" }, TODAY).gate, "render", "no fence, no gate rule");
+});
+
+// M13 Q7: the layout leaves the path in from the gate (gate 48 in + 6 in = 54 in), so the sample keeps its 8 beds and the gate rule passes.
+test("M13 gate path: the layout widens the middle aisle, keeps 8 beds, and the gate renders", () => {
+  const plain = fitBeds(outline, DEFAULT_BEDS), wide = fitBeds(outline, { ...DEFAULT_BEDS, gateGapFt: 54 / 12 - 3 });
+  assert.equal(plain.beds.length, 8);
+  assert.equal(wide.beds.length, 8, "the 30 ft width has room for the extra 1 1/2 ft");
+  const g = gardenTakeoff(site, outline, wide.beds, choices, TODAY);
+  assert.equal(g.gate, "render", JSON.stringify(g.findings.filter((f) => f.severity === "error").map((f) => f.code)));
+  assert.ok(g.takeoff.gate.pathWidthAtGateIn >= 54 - 0.01, `path ${g.takeoff.gate.pathWidthAtGateIn}`);
+  const t = gardenTakeoff(site, outline, plain.beds, choices, TODAY);
+  assert.equal(t.gate, "blocked");
 });
 
 // M12: the sample garden's 8 beds (9.6 to 10.4 hrs, Site 06) and the 9 crops on the Grow picks storyboard frame.

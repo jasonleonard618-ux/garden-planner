@@ -19,6 +19,7 @@ import { listAccountPlans, saveToAccount, useSession } from "../Account";
 import { track } from "@/lib/supabase";
 import { sunnierSpots } from "@/lib/bestspot";
 import { bedsArea, bedSun, DEFAULT_BEDS, fitBeds, type BedOptions } from "@/lib/beds";
+import { SITE } from "@/model/rules";
 import { bedCapacity, planBeds, plantingsOf, squareKey, type Half, type Placements } from "@/lib/layout";
 import { pickFit } from "@/model/plants";
 import { cropVerdict } from "@/lib/sunfit";
@@ -312,8 +313,10 @@ export function useGardenState(initialQuery?: string) {
   const mapSpots = useMemo(() => (editing || !spotResult ? [] : spotResult.spots.map((s) => ({ ...s, label: `${s.id} · ${fmt(s.avg, 1)} hrs` }))), [spotResult, editing]);
 
   // ---------- beds, plants, layout ----------
-  const fitAll = useMemo(() => (garden ? fitBeds(garden, bedOpts) : null), [garden, bedOpts]);
-  const allCols = useMemo(() => (garden ? fitBeds(garden, { ...bedOpts, walkways: [] }) : null), [garden, bedOpts]);
+  // The layout leaves the path in from the gate: gate width + 6 in (Jason 12/8 card; M13 Q7).
+  const layoutOpts = useMemo<BedOptions>(() => ({ ...bedOpts, gateGapFt: Math.max(0, (SITE.defaultGateClear + SITE.gatePathExtra.value) / 12 - bedOpts.pathFt) }), [bedOpts]);
+  const fitAll = useMemo(() => (garden ? fitBeds(garden, layoutOpts) : null), [garden, layoutOpts]);
+  const allCols = useMemo(() => (garden ? fitBeds(garden, { ...layoutOpts, walkways: [] }) : null), [garden, layoutOpts]);
   const allSuns = useMemo(() => {
     if (!fitAll || !sun || grid.state !== "done" || sun.key !== sunKey) return null;
     return fitAll.beds.map((b) => bedSun(b, sun.hours, grid.data));
