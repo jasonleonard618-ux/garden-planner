@@ -878,3 +878,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .wk-head { width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; background: none; border: 0; padding: 10px 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .wk-body { padding: 0 0 12px; }
 .wk-body ol, .wk-body ul { margin: 4px 0 8px 18px; padding: 0; }
+.wk-row { display: flex; align-items: center; gap: 10px; }
+.wk-row .wk-head { flex: 1; }
+.wk-box { width: 22px; height: 22px; flex: none; accent-color: var(--teal); }
+.wk-task.done .wk-head b { text-decoration: line-through; color: var(--muted); font-weight: 500; }
