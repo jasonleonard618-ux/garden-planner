@@ -29,7 +29,7 @@ So the model is not wrong arithmetic. The open question is which design is right
 - **B. One 2 x 8 tank per bed ($10,218).** Half the growing area (about 16 sq ft against 32), so Grow would plant roughly half as much, or the layout would need to pack twice as many tanks in the same yard.
 - **C. One 3 x 8 tank per bed ($11,682).** Wider, 24 sq ft of area, still less than a wood bed.
 
-Recommendation: A for the sample, because every other bed style is compared at the same growing area, and show the one-per-bed price as the cheaper alternate. Either way the frame (F16) and options map prices need updating to match the choice.
+**Decided (Jason, 2026-12-16 8:07 PM): A is the default, and the user can switch to one tank per bed.** Built in PR #24 (Bed style, Beds step). One tank halves the plantable area in Grow. Original recommendation: A for the sample, because every other bed style is compared at the same growing area, and show the one-per-bed price as the cheaper alternate. Either way the frame (F16) and options map prices need updating to match the choice.
 
 ## 3. Sample garden, every line
 

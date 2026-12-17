@@ -41,7 +41,7 @@ o.append('So the model is not wrong arithmetic. The open question is which desig
 o.append('- **A. Two tanks per bed (today, $14,408).** Same growing area as a wood bed, so Grow capacity stays 4 x 8. Costs $4,191 more.')
 o.append('- **B. One 2 x 8 tank per bed ($10,218).** Half the growing area (about 16 sq ft against 32), so Grow would plant roughly half as much, or the layout would need to pack twice as many tanks in the same yard.')
 o.append('- **C. One 3 x 8 tank per bed ($11,682).** Wider, 24 sq ft of area, still less than a wood bed.\n')
-o.append('Recommendation: A for the sample, because every other bed style is compared at the same growing area, and show the one-per-bed price as the cheaper alternate. Either way the frame (F16) and options map prices need updating to match the choice.\n')
+o.append('**Decided (Jason, 2026-12-16 8:07 PM): A is the default, and the user can switch to one tank per bed.** Built in PR #24 (Bed style, Beds step). One tank halves the plantable area in Grow. Original recommendation: A for the sample, because every other bed style is compared at the same growing area, and show the one-per-bed price as the cheaper alternate. Either way the frame (F16) and options map prices need updating to match the choice.\n')
 o.append('## 3. Sample garden, every line\n')
 o.append('Full table also in `docs/cost-audit-sample.csv`. "Status" is the trust level of the price, not of the quantity.\n')
 o.append('| Scope | Item | Unit | Qty | Each | Extended | How the quantity is worked out | Price source | Status |\n|---|---|---|---|---|---|---|---|---|')
