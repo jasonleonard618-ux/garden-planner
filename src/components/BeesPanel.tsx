@@ -2,7 +2,7 @@
 
 import { CROPS } from "@/data/crops";
 import {
-  ALL_BEES, BEE_CROPS, BEE_SRC, BLOOM, BLOOM_MONTHS, BLOOM_TARGET, CALENDAR, CT_HELP, CT_RULES, GEAR, NESTS, SITE, TOWN_QUESTIONS,
+  ALL_BEES, BEE_CROPS, BEE_SRC, BLOOM, BLOOM_MONTHS, BLOOM_TARGET, CALENDAR, CT_HELP, GEAR, STATE_BEE_RULES, NESTS, SITE, TOWN_QUESTIONS,
   type BeeSrc,
 } from "@/data/bees";
 import { fmt } from "@/lib/geo";
@@ -253,16 +253,17 @@ function HiveSpot({ bees, set, wind, sun, sunBusy, hasPlace, placing, onPlace, o
 
 function Rules({ state, bees, set }: { state: string | null; bees: BeeState; set: (p: Partial<BeeState>) => void }) {
   const ct = state === "CT";
+  const sr = state ? STATE_BEE_RULES[state.toUpperCase()] : undefined;
   const check = (k: string, v: boolean) => set({ checks: { ...bees.checks, [k]: v } });
   return (
     <>
       <h1 className="title">Check the rules</h1>
       <p className="lede">Most places allow a hive or two, but the rules come from your state and your town. Here’s what we know, and what to ask.</p>
-      <h2 className="bee-h">{ct ? "Connecticut" : "State rules"}</h2>
-      {ct ? (
-        <ul className="bee-list">{CT_RULES.map((r) => <li key={r.text}>{r.text} <BeeLink k={r.src} /></li>)}</ul>
+      <h2 className="bee-h">{sr ? sr.name : "State rules"}</h2>
+      {sr ? (
+        <ul className="bee-list">{sr.rules.map((r) => <li key={r.text}>{r.text} <BeeLink k={r.src} /></li>)}</ul>
       ) : (
-        <p className="small">We have state rules for Connecticut so far. Most states ask beekeepers to register with the state department of agriculture; check yours before your bees arrive. Here is the Connecticut page as an example <BeeLink k="caesReg" />.</p>
+        <p className="small">We have state rules for {Object.values(STATE_BEE_RULES).map((x) => x.name).join(", ")} so far. Most states ask beekeepers to register with the state department of agriculture; check yours before your bees arrive. Here is the Connecticut page as an example <BeeLink k="caesReg" />.</p>
       )}
       <h2 className="bee-h">Ask your town</h2>
       <p className="small">Call the zoning office, and check any HOA or deed rules.</p>
