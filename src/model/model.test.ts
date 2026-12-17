@@ -402,7 +402,7 @@ test("M13: standard concrete is Quikrete 1101 80 lb (0.60 cu ft), 24 h wait; cov
   assert.equal(t.counts.find((c) => c.sku === "concrete-80")!.qty, 100);
   const hoops = t.counts.find((c) => c.sku === "pvc-hoop-10")!, net = t.counts.find((c) => c.sku === "deer-net-7x100")!;
   assert.equal(hoops.qty, 24); assert.equal(net.qty, 1);
-  assert.equal(+(t.cost.byScope.covers!).toFixed(2), 310.44);
+  assert.equal(+(t.cost.byScope.covers!).toFixed(2), 168.23);
   assert.match(hoops.from, /gate is not hung/);
   assert.equal(takeoff({ ...f, fence: null }).counts.some((c) => c.scope === "covers"), false);
 });

@@ -93,7 +93,8 @@ test("lumberyard lumber is flagged for a quote (C-YARD) and stays out of the ret
   const yard = g.findings.find((f) => f.code === "C-YARD");
   assert.ok(yard && yard.severity === "warning", "C-YARD warning on the sample");
   assert.ok(g.takeoff.cost.lines.some((l) => l.price?.channel === "lumberyard"));
-  assert.ok(!g.findings.some((f) => f.code === "C-DATED" && /Cedar 2×10/.test(f.message)), "yard lines are not double-listed as retail placeholders");
+  assert.ok(/Cedar 4×4/.test(yard.message), "the 14 ft cedar 4×4 is a yard line");
+  assert.ok(!g.findings.some((f) => f.code === "C-DATED" && /Cedar 4×4/.test(f.message)), "yard lines are not double-listed as retail placeholders");
 });
 
 test("stock tanks: two per bed by default, one per bed on request, priced and counted from the model", () => {

@@ -4,6 +4,9 @@ d = json.load(open('/tmp/dump.json')); S = {r['name']: r for r in d}
 U = {'boards':'EA board (priced per LF x stock length)','panels':'EA panel','cu yd':'CY','cu ft':'CF','ft':'LF','boxes':'EA box','rolls':'EA roll','bags':'EA bag','sets':'EA set','set':'LS set','kits':'EA kit','kit':'LS kit','packs':'EA pack','posts':'EA post','ea':'EA','tanks':'EA tank','blocks':'EA block','cans':'EA can','gate':'LS gate','pipes':'EA pipe','lb':'LB'}
 def status(l):
     s = l['src'] or ''
+    if (l['src'] or '').startswith('Market audit'):
+        base = 'Audited Dec 16: store listing or item number' if not l['ph'] else 'Audited Dec 16: range midpoint (estimate)'
+        return base + (', lumberyard length (get a quote)' if l.get('ch') == 'lumberyard' else '')
     if l.get('ch') == 'lumberyard': return 'Lumberyard quote needed (estimate)'
     if l['ph']: return 'Proposed (placeholder or one-site listing)'
     if s.startswith('Light & Loam starting estimate'): return 'App estimate (no store listing)'
@@ -28,12 +31,13 @@ o = []
 o.append('# Hortara cost audit (2026-12-17)\n')
 o.append('What this is: every material in the sample garden total, with its unit, how the quantity is worked out, where the price came from, and how far to trust it. Generated from the live takeoff (`scripts/audit/dump-materials.mjs`), so the numbers match the app. Sample = 30 x 24 ft yard, 48 Sample Lane, Meriden CT, 8 beds 4 x 8 ft, Better beds, Excellent fence, drip. Rules 2026-12-15.1, prices 2026-12-15.1.\n')
 o.append('Unit key: EA each, LF linear foot, CF cubic foot, CY cubic yard, LB pound, LS lump sum (a set or kit bought as one item).\n')
-o.append(f'## 1. The headline\n\nSample total **${r["total"]:,.2f}**. Nothing in it is Verified yet. Split by how much the price can be trusted:\n')
+o.append(f'## 1. The headline\n\nSample total **${r["total"]:,.2f}** (was $9,180.76 before the audit). Nothing in it is Verified in a store yet. Split by how much the price can be trusted:\n')
 o.append('| Status | Dollars | Share |\n|---|---|---|')
 for k,v in sorted(by.items(), key=lambda kv:-kv[1]): o.append(f'| {k} | ${v:,.2f} | {v/tot:.0%} |')
 o.append('')
-o.append('Two things stand out. First, most of the money rides on the app\'s own first price list from Nov 27, not on a Home Depot or Lowe\'s listing; that includes all the lumber, which is about two-thirds of the total. Second, the total has no sales tax, bulk delivery, or tools (see section 5).\n')
+o.append('History: until Dec 16 the prices were hand-typed round figures from the Nov 26 build screen (no store, no date). On Dec 16 Jason\'s market audit (hortara-sample-prices-audited.xlsx) replaced them; the app now carries those prices (price book 2026-12-17.2). Jason\'s rules: use our own data where it is better than the sheet; carry the lower price when a lumberyard and Home Depot differ; use the grade the build recommends, else the lower grade (the sheets name no cedar grade). The cedar 4x4 uses the Home Depot 2-pack price ($84.60 a post at 8 ft, so $148.05 at 14 ft) instead of the sheet\'s $6 per foot. The total has no sales tax, bulk delivery, or tools (see section 5).\n')
 o.append('## 2. The stock tank gap, settled\n')
+o.append('*Figures in this section are at the Nov 27 starting prices, when the gap arose. At the Dec 16 audited prices the model gives $16,294.86 for two tanks per bed.*\n')
 o.append('**$14,408.26 (app) vs $10,129.32 (frame) is two separate things:**\n')
 o.append('1. **$4,190.50: tank count.** The frame and the options map priced **8 tanks, one 2 x 8 ft tank per bed**. The model builds **2 tanks per bed (16)**, because two 2 x 8 tanks fill the 4 x 8 ft footprint the layout reserves. Pricing the model at one tank per bed gives $10,217.76.')
 o.append('2. **$88.44: later changes.** The frame was priced on Dec 15 before the Quikrete change (-$222.00) and the covers (+$310.44). Net +$88.44, the same on every tank size. With that added, the frame numbers match the model to the cent for all four sizes (2x4 $8,664.76, 2x6 $9,494.76, 2x8 $10,217.76, 3x8 $11,681.76 at one per bed).\n')
@@ -62,7 +66,7 @@ F = [
  'Crushed gravel is priced $2 per CF (about $54 per CY bulk), but the sample needs only 7.9 CF, which a person would buy as bagged stone at several times that price. Small, but the unit is wrong for the amount.',
  'The tool list has no cost: post-hole auger rental, level, drill. Left out on purpose so far; say if a "tools you may need" allowance belongs in the total.',
  'Home Depot and Lowe\'s, not Tractor Supply (Jason 12/15): the tank prices still cite Tractor Supply and Behlen (B-104). Home Depot may not stock a 2 x 8 ft galvanized tank, so check whether a 2 x 8 exists there or whether the size list changes.',
- 'Placeholders: 17 of 40 lines are flagged Proposed (placeholder, or a single-store listing), $2,066 of the total (see table). The big ones are concrete ($618), hardware cloth ($225), topsoil ($428), gate hardware ($120).',
+ 'After the Dec 16 audit, 31 of the 40 sample lines are range midpoints (estimates) and 9 name a store listing or item number. None is checked in a store; the cedar 2x8 and 4x4 are lumberyard lengths that need a quote.',
  'Wood chips are $0 on the assumption of a free tree-service load. If it is bought it is about 4.3 CY.',
  'The frame and options-map dollar figures are stale in three places: tank count (above), the $88.44, and the bundle prices (frames F01 etc. were patched, the storyboard was not republished).',
 ]
@@ -74,7 +78,7 @@ o.append('Check these first. They are '+f'{sum(x[5] for x in top)/tot:.0%}'+' of
 o.append('| Line | Qty | Price in the app now | Store price (fill in) |\n|---|---|---|---|')
 for x in top: o.append(f'| {x[1]} | {x[3]:g} {x[2].split(" ")[0] if x[2].startswith("EA") else x[2]} | ${x[4]:,.2f} each | |')
 o.append('')
-o.append('## 7. Lumberyard datapoints found 2026-12-17 (NOT entered in the price book)\n')
+o.append('## 7. Lumberyard datapoints found 2026-12-17 (reference; the price book follows the audit sheet and the Home Depot 4x4 price)\n')
 o.append('Read from saved copies of store pages, so dates are unknown to Nov 14 and none is a quote for the Danbury store. Grades differ from what the sheets specify, so treat these as a warning, not a price.\n')
 o.append('| Item | Price found | Per LF | App uses per LF | Source |\n|---|---|---|---|---|')
 o.append('| Cedar 2x10 x 8 ft, #3 rough sawn | as low as $93.20 each | $11.65 | $5.25 | Ring\'s End product page (store selection needed to confirm) |')
