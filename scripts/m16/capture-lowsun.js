@@ -114,6 +114,7 @@ function terrainFor(url) {
     await toGrow(page);
     await page.getByRole('tab', { name: 'Low sun', exact: true }).first().click(); await page.waitForTimeout(500);
     await snap(tag + 'lowsun-1-hours');
+    await page.locator('.lowsun h4', { hasText: '2. Find a sunny patch' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await snap(tag + 'lowsun-1b-patch');
     await page.getByRole('radio', { name: /Under 2 hrs/ }).click().catch(() => {});
     await page.getByRole('button', { name: 'Tomato', exact: true }).click(); await page.waitForTimeout(300);
     await page.locator('.lowsun-calc').scrollIntoViewIfNeeded(); await snap(tag + 'lowsun-2-light');

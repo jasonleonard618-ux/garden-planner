@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BANDS, BAND_SOURCES, CT_FACTS, E101_ACK, E101_LIMITS, E101_NOTICE_ID, ELECTRICIAN_LIST, HOUR_STEPS, LIGHT_CROPS, OPEN_SUN_DLI, PPFD_STEPS, bandFor, dli, lightVerdict } from "@/data/lowsun";
+import { roomFor } from "@/lib/sunnypatch";
 import { CdSheet } from "./BuildPlan";
 import { useGarden } from "./garden/context";
 
@@ -9,11 +10,12 @@ const ACK_PREFIX = `ack:${E101_NOTICE_ID}:`;
 
 /** Low-sun path (M16, frames LS-00 to LS-05): shows in Grow when no bed spot reaches 6 hours of direct sun. */
 export function LowSun() {
-  const { bestSun, buildC, setBuildC } = useGarden();
+  const { bestSun, buildC, setBuildC, patches, garden } = useGarden();
   const [band, setBand] = useState(() => Math.max(0, bandFor(bestSun)));
   const [p, setP] = useState(2), [h, setH] = useState(2), [c, setC] = useState(0);
   const [tick, setTick] = useState(false);
   const acked = (buildC.ticks ?? []).find((t) => t.startsWith(ACK_PREFIX));
+  const best6 = patches?.find((x) => x.reaches6);
   const hrs = bestSun == null ? null : Math.round(bestSun * 10) / 10;
   const b = BANDS[band];
   const crop = LIGHT_CROPS[c];
@@ -45,8 +47,34 @@ export function LowSun() {
       <p className="muted small">Sources: {BAND_SOURCES.join("; ")}.</p>
 
       <h4>2. Find a sunny patch (stock tank or pots)</h4>
-      <p>Iowa State: grow fruiting crops in a container placed in full sun. A stock tank (sheet B-104) or a pot of 12 to 18 inches of mix works on paving, with no lawn under it. A full 2 × 8 ft tank is about a ton wet (our estimate), so check a deck before you place one. Any spot on the lot with 6 hours counts, including the driveway edge, the deck or the front walk.</p>
-      <p className="muted small">The planner does not yet scan the whole lot for these spots. Until it does, look at your sun map for any spot that reaches 6 hours. Source: UW-Madison XHT1278.</p>
+      <p>We search the area around your garden for open spots with 6 hours of direct sun. Hard surfaces count: a stock tank or pots do not need lawn under them. Iowa State: grow fruiting crops in a container placed in full sun.</p>
+      {!patches ? (
+        <p className="muted small">{garden ? "The patch search runs once your sun study has finished. Give it a moment." : "The patch search needs your garden outline and sun study. Draw the outline on the Address step first."}</p>
+      ) : patches.length === 0 ? (
+        <p className="muted small">We found no open spot within about 130 ft of your garden with 5 or more hours. Look at your sun map for a spot we missed, such as a roof, a neighbour&apos;s yard you have permission to use, or a community garden.</p>
+      ) : (
+        <>
+          <ul className="lowsun-patches">
+            {patches.map((x) => {
+              const room = roomFor(x.areaSqFt);
+              return (
+                <li key={x.id}>
+                  <b>Patch {x.id}: {x.hours.toFixed(1)} hrs</b>, about {x.lFt} × {x.wFt} ft, {Math.round(x.metres * 3.28084)} ft {x.dir} of your garden.{" "}
+                  {x.reaches6
+                    ? room.tanks > 0 ? `Room for about ${room.tanks} stock tank${room.tanks > 1 ? "s" : ""} (2 × 8 ft), or ${room.pots} pots of 15 gal. Tomatoes and peppers can move here.` : `Room for about ${room.pots} pots of 15 gal.`
+                    : "Short of 6 hours. Good for herbs, lettuce, peas and beans in pots."}
+                </li>
+              );
+            })}
+          </ul>
+          {best6 && (
+            <p><b>Your plan, split.</b> Shade beds at {hrs ?? "your"} hours: lettuce, kale, chard, spinach, peas, parsley, mint. Patch {best6.id} at {best6.hours.toFixed(1)} hours: fruiting crops such as tomatoes, peppers and basil in tanks or pots.</p>
+          )}
+          <p className="muted small">The patches are dashed outlines on the map. We do not know where your property lines are, so confirm each patch is on land you can use. Room for tanks and pots is our estimate, counting a foot of reach around each. Patch hours are for the season shown on your sun map.</p>
+        </>
+      )}
+      <p><b>Stock tank.</b> Sheet B-104: 24 in of root depth, no carpentry, and it sits fine on paving. A full 2 × 8 tank is about a ton wet (our estimate, on B-104), so check a deck before placing one there.</p>
+      <p><b>Containers.</b> 12 to 18 in of mix for tomatoes, peppers and squash; smaller pots for herbs and greens. A drip line (sheet D-101) keeps them from drying out. Source: UW-Madison XHT1278.</p>
 
       <h4>3. Add grow lights as a boost (sheet E-101)</h4>
       <p>Plants count light per day: brightness times hours. Full sun is about 2,000 µmol/m²/s; a typical LED over a bed gives 100 to 250. Move the settings to see what lights add against what a crop needs.</p>
