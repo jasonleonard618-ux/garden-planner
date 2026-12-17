@@ -42,7 +42,6 @@ export function BeesPanel({ tab, setTab, bees, setBees, picks, state, wind, sun,
   const set = (p: Partial<BeeState>) => setBees({ ...bees, ...p });
   return (
     <>
-      <p className="eyebrow">Bees</p>
       <div className="tabs bee-tabs" role="tablist">
         {BEE_TABS.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{label}</button>

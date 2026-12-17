@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogoStacked, Wordmark } from "./Logo";
+import "../styles/m8-home.css";
 import { CROPS } from "@/data/crops";
 
 const STEPS = [
-  { n: "01", tag: "Site", title: "Find the sunniest spot", body: "We trace shade from your house, trees and fences across a whole day in spring, summer and late summer, using a government height survey of your block.", art: "site" },
-  { n: "02", tag: "Grow", title: "Pick what grows there", body: "Crops are matched to your sun and frost dates. Pairings are only suggested when field trials back them, with the source attached.", art: "grow" },
+  { n: "01", tag: "Site", title: "See where the sun falls", body: "We trace shade from your house, trees and fences across a whole day in spring, summer and late summer, using a government height survey of your block.", art: "site" },
+  { n: "02", tag: "Grow", title: "Plant for the sun you have", body: "Crops are matched to your sun and frost dates. Pairings are only suggested when field trials back them, with the source attached.", art: "grow" },
   { n: "03", tag: "Layout", title: "Lay out the beds", body: "A planting plan you can tap through. Turn a column into a wide walkway and the plant list updates.", art: "layout" },
-  { n: "04", tag: "Build", title: "Build it, good to excellent", body: "Exploded drawings, cut lists, fence cut-aways and footing details, with a price for each level.", art: "build" },
+  { n: "04", tag: "Build", title: "Drawings you can build from", body: "Exploded drawings, cut lists, fence cut-aways and footing details, with a price for each level.", art: "build" },
 ] as const;
 
 export default function Home({ skipIntro }: { skipIntro?: boolean }) {
@@ -48,14 +48,20 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
     <div className={`home${phase === "done" ? " revealed" : ""}`}>
       {phase !== "done" && (
         <div className={`intro${phase === "leaving" ? " leaving" : ""}`} onClick={() => setPhase("done")} role="presentation">
-          <LogoStacked size={132} className="intro-logo" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="intro-wordmark" src="/brand/hortara-wordmark.svg" alt="Hortara" />
           <button className="intro-skip" onClick={() => setPhase("done")}>Skip</button>
         </div>
       )}
 
       {/* At the top the hero carries the full logo, so the bar holds just the links; the wordmark slides in once the hero scrolls away. */}
       <header className={`home-nav${pastHero ? " past" : ""}`}>
-        <Link href="/" className="brand" aria-label="Light & Loam home"><Wordmark size={30} /></Link>
+        <Link href="/" className="brand" aria-label="Hortara home">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hortara-mark.svg" width={28} height={28} alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hortara-wordmark.svg" className="nav-wordmark" alt="Hortara" />
+        </Link>
         <nav>
           <a href="#how">How it works</a>
           <a href="#sources">Sources</a>
@@ -67,10 +73,8 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
         <div className="hero-img" role="img" aria-label="Aerial photo of an example neighborhood" />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <LogoStacked size={84} className="hero-logo" />
-          <p className="eyebrow light">A garden planner for the yard you already have</p>
-          <h1>Grow where the sun already falls.</h1>
-          <p className="hero-lede">Find the sunniest spot, choose what grows there, lay out the beds and get build plans with a shopping list. Free to try, no sign-up until you save.</p>
+          <h1>Find the sunniest spot in your yard.<span className="deck">Know what will grow there.</span></h1>
+          <p className="hero-lede">Choose what grows in that sun, lay out the beds and get build plans with a shopping list. Free to try, no sign-up until you save.</p>
           <AddressForm />
         </div>
         <p className="hero-note glass">
@@ -80,9 +84,8 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
 
       <section id="how" className="how">
         <div className="how-head">
-          <p className="eyebrow">How it works</p>
-          <h2>From a satellite photo to a shopping list.</h2>
-          <p className="lede">About fifteen minutes. Everything is drawn on your own yard, and every recommendation shows its source.</p>
+          <h2>A plan drawn on your own yard.</h2>
+          <p className="lede">About fifteen minutes from address to shopping list.</p>
         </div>
         <div className="how-sticky">
           <div className="how-stage" aria-hidden>
@@ -95,7 +98,7 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
             {STEPS.map((s, i) => (
               <li key={s.n} data-step={i} className={i === active ? "on" : ""}>
                 <div className={`step-art art art-${s.art}`} aria-hidden><Art kind={s.art} /></div>
-                <p className="eyebrow">{s.n} · {s.tag}</p>
+                <p className="step-label">{s.n}&nbsp;&nbsp;{s.tag}</p>
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
               </li>
@@ -106,8 +109,7 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
 
       <section id="sources" className="evidence">
         <div>
-          <p className="eyebrow light">No garden folklore</p>
-          <h2>Advice you can check.</h2>
+          <h2>Every claim has a source.</h2>
         </div>
         <ul>
           <li><strong>Pairings from trials.</strong> University of Minnesota Extension, USDA-ARS Salinas, and peer-reviewed field trials.</li>
@@ -122,7 +124,7 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
       </section>
 
       <footer className="home-foot">
-        <span>Light &amp; Loam · pilot 2027</span>
+        <span>Hortara · pilot 2027</span>
         <span>Sample aerial imagery: Esri World Imagery · Sources listed on every screen</span>
       </footer>
     </div>
@@ -135,7 +137,7 @@ function AddressForm() {
   return (
     <form className="home-search" onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? `/plan?q=${encodeURIComponent(q.trim())}` : "/plan"); }}>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street address, city, state" aria-label="Street address" />
-      <button className="btn pill" type="submit">See my yard →</button>
+      <button className="btn pill" type="submit">See my yard</button>
     </form>
   );
 }
@@ -147,18 +149,18 @@ function Art({ kind }: { kind: string }) {
   if (kind === "site")
     return (
       <div className="art-yard">
-        <span className="art-glow" />
-        <span className="art-spot"><small>SPOT A · JUNE</small><b>14.4 hrs</b></span>
+        <span className="art-outline" />
+        <span className="art-spot"><small>Spot A, June</small><b>14.4 hrs</b></span>
         <span className="art-sample">Sample yard</span>
       </div>
     );
   if (kind === "grow")
     return (
       <ul className="art-tags">
-        <li><span><b>Tomato + basil</b><small>Fewer thrips and whiteflies in a field trial</small></span><i className="t-ok">Backed by trials</i></li>
-        <li><span><b>Lettuce + sweet alyssum</b><small>Hoverflies eat the aphids</small></span><i className="t-ok">Backed by trials</i></li>
-        <li><span><b>Strawberries</b><small>No proven companion, so they grow alone</small></span><i className="t-plain">Single crop</i></li>
-        <li><span><b>Peppers</b><small>Need {PEPPER_SUN}+ hrs of sun; this spot has 11</small></span><i className="t-ok">Fits your sun</i></li>
+        <li><span><b>Tomato + basil</b><small>Fewer thrips and whiteflies in a field trial</small></span></li>
+        <li><span><b>Lettuce + sweet alyssum</b><small>Hoverflies eat the aphids</small></span></li>
+        <li><span><b>Strawberries</b><small>No proven companion, so they grow alone</small></span></li>
+        <li><span><b>Peppers</b><small>Need {PEPPER_SUN}+ hrs of sun; this spot has 11</small></span></li>
       </ul>
     );
   if (kind === "layout") return <div className="art-plan" role="img" aria-label="Hand-drawn planting plan with an 8 ft walkway" />;
@@ -166,7 +168,7 @@ function Art({ kind }: { kind: string }) {
     <div className="art-draw">
       <img src="/drawings/bed-better-thumb.svg" alt="Exploded drawing of a raised bed" />
       <img src="/drawings/fence-excellent-thumb.svg" alt="Cut-away drawing of the excellent fence" />
-      <span className="art-tiers">{["Good", "Better", "Best", "Excellent"].map((t) => <span key={t}>{t}</span>)}</span>
+      <span className="art-tiers">Good, Better, Best, Excellent</span>
     </div>
   );
 }
