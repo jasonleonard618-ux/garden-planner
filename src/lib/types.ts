@@ -1,3 +1,4 @@
+import type { HarvestRecord } from "./harvest";
 export type LngLat = [number, number];
 
 export type Place = { label: string; lat: number; lon: number; zip?: string; state?: string };
@@ -96,6 +97,8 @@ export type SiteProfile = {
   goals?: { people: number; use: "fresh" | "preserve"; beds: number | null; fill: boolean };
   road?: Road;
   myBeds?: MyBed[];
+  /** M15: harvest log and field notes. */
+  harvest?: HarvestRecord;
   bees?: { hives: 0 | 1 | 2; plants: string[]; hive: LngLat | null; facing: string | null; lotFt: number | null; waterFt: number | null; checks: Record<string, boolean> };
   summary: {
     areaSqFt?: number;

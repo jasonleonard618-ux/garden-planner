@@ -14,6 +14,7 @@
  * Only `import type` here, so `node --experimental-strip-types` can run the checks in scripts/.
  */
 import type { Road, SiteProfile } from "./types";
+import { cleanHarvest, hasHarvest } from "./harvest.ts";
 
 export const GARDEN_FILE_VERSION = 2 as const;
 
@@ -75,6 +76,8 @@ function normalize(p: SiteProfile): SiteProfile {
     const ok = isObj(out.placements) ? Object.entries(out.placements).filter(([k, v]) => /^\d+-(north|south)$/.test(k) && (v === null || typeof v === "string")) : [];
     if (ok.length) out.placements = Object.fromEntries(ok); else delete out.placements;
   }
+  // M15: keep a well-formed harvest log and notes; drop an empty record.
+  if (out.harvest !== undefined) { const h = cleanHarvest(out.harvest); if (hasHarvest(h)) out.harvest = h; else delete out.harvest; }
   return out;
 }
 

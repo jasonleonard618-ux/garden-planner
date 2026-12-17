@@ -3,6 +3,7 @@
 import { Checklist, Problems, ThisWeek, Timeline, type ToolView } from "../../GrowTools";
 import { useGarden } from "../context";
 import { TOOL_LABEL } from "../constants";
+import { Harvest } from "../../HarvestTab";
 import { GrowHandoff } from "./GrowHandoff";
 
 /** Grow step: seed-to-harvest timeline, problems and season checklist for the picked crops. */
@@ -20,6 +21,7 @@ export function GrowPanel() {
       </div>
       {growTab === "week" && <ThisWeek picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} />}
       {growTab === "timeline" && <Timeline picks={picks} frost={frost} state={siteState} onPick={() => go(garden ? 4 : 0)} fitOf={fitOf} />}
+      {growTab === "harvest" && <Harvest />}
       {growTab === "problems" && <Problems />}
       {growTab === "checklist" && <Checklist frost={frost} />}
     </>
