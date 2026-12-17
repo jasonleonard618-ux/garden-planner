@@ -1,6 +1,6 @@
 // Low-sun path checks (M16). Run: npm run test:lowsun
 import assert from "node:assert/strict";
-import { BANDS, bandFor, dli, lightVerdict, LIGHT_CROPS, FULL_SUN_HRS, PPFD_STEPS, HOUR_STEPS } from "../src/data/lowsun.ts";
+import { BANDS, bandFor, dli, lightVerdict, LIGHT_CROPS, FULL_SUN_HRS, electricalFacts, PPFD_STEPS, HOUR_STEPS } from "../src/data/lowsun.ts";
 let n = 0; const test = (name, fn) => { fn(); n++; console.log("ok", name); };
 const near = (a, b, e = 0.05) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 
@@ -21,4 +21,12 @@ test("no setting reaches a fruiting crop on lights alone", () => {
   const max = Math.max(...PPFD_STEPS) * Math.max(...HOUR_STEPS) * 3600 / 1e6;
   assert.ok(max < LIGHT_CROPS.find((c) => c.name === "Tomato").lo);
 });
-console.log(`${n} of 4 low-sun checks pass`);
+test("electrician rules follow the state: CT, NY, MA, RI, then a pointer for any other", () => {
+  assert.equal(electricalFacts("CT").name, "Connecticut");
+  assert.match(electricalFacts("ny").lines[0], /municipality/);
+  assert.match(electricalFacts("MA").lines[0], /Board of State Examiners/);
+  assert.ok(electricalFacts("RI").lines.some((l) => /owner-occupied/.test(l)));
+  assert.match(electricalFacts("TX").lines[0], /building office/);
+  assert.match(electricalFacts(null).name, /state/);
+});
+console.log(`${n} of 5 low-sun checks pass`);

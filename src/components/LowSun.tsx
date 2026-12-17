@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BANDS, BAND_SOURCES, CT_FACTS, E101_ACK, E101_LIMITS, E101_NOTICE_ID, ELECTRICIAN_LIST, HOUR_STEPS, LIGHT_CROPS, OPEN_SUN_DLI, PPFD_STEPS, bandFor, dli, lightVerdict } from "@/data/lowsun";
+import { BANDS, BAND_SOURCES, E101_ACK, E101_LIMITS, E101_NOTICE_ID, ELECTRICIAN_LIST, HOUR_STEPS, electricalFacts, LIGHT_CROPS, OPEN_SUN_DLI, PPFD_STEPS, bandFor, dli, lightVerdict } from "@/data/lowsun";
 import { roomFor } from "@/lib/sunnypatch";
 import { CdSheet } from "./BuildPlan";
 import { useGarden } from "./garden/context";
@@ -10,7 +10,8 @@ const ACK_PREFIX = `ack:${E101_NOTICE_ID}:`;
 
 /** Low-sun path (M16, frames LS-00 to LS-05): shows in Grow when no bed spot reaches 6 hours of direct sun. */
 export function LowSun() {
-  const { bestSun, buildC, setBuildC, patches, garden } = useGarden();
+  const { bestSun, buildC, setBuildC, patches, garden, siteState } = useGarden();
+  const elec = electricalFacts(siteState);
   const [band, setBand] = useState(() => Math.max(0, bandFor(bestSun)));
   const [p, setP] = useState(2), [h, setH] = useState(2), [c, setC] = useState(0);
   const [tick, setTick] = useState(false);
@@ -99,11 +100,11 @@ export function LowSun() {
       <p>Water, soil and electricity together can kill. Hortara draws the frame, not the wiring. Sheet E-101 shows where the outlet and cords go so you can plan the bed. Every circuit, outlet, fixture choice and connection must be designed, installed and checked by a licensed electrician under a permit, then inspected by your town. Don&apos;t plug outdoor lights into an indoor outlet or an indoor extension cord.</p>
       <p><b>Ask your electrician for</b></p>
       <ul>{ELECTRICIAN_LIST.map((x) => <li key={x}>{x}</li>)}</ul>
-      <p><b>Connecticut</b></p>
-      <ul>{CT_FACTS.map((x) => <li key={x}>{x}</li>)}</ul>
+      <p><b>{elec.name}</b></p>
+      <ul>{elec.lines.map((x) => <li key={x}>{x}</li>)}</ul>
       <p><b>What we don&apos;t do</b></p>
       <ul>{E101_LIMITS.map((x) => <li key={x}>{x}</li>)}</ul>
-      <p className="muted small">Sources: Leviton on NEC 406.9; call811.com; CT Department of Consumer Protection. Our own wording where marked; this is not legal advice.</p>
+      <p className="muted small">Sources: Leviton on NEC 406.9; call811.com{elec.sources.length ? `; ${elec.sources.join("; ")}` : ""}. Our own wording where marked; this is not legal advice.</p>
 
       {acked ? (
         <>

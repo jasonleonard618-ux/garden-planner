@@ -75,3 +75,27 @@
 .app .lowsun-groups dt { font-weight: 600; font-size: 13px; }
 .app .lowsun-groups dd { margin: 0; }
 .app .lowsun h4 { margin: 18px 0 6px; }
+
+/* Bees panel in the Hortara look (2026-12-17): ruled lists instead of boxed cards, sun-coloured bars, plain labels */
+.app .bee-tabs { margin: 0 0 12px; }
+.app .bee-h { font-size: 21px; line-height: 1.2; margin: 22px 0 6px; color: var(--teal); }
+.app .bee-list b { color: var(--ink); }
+.app .bloom { background: none; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; padding: 6px 0; }
+.app .bloom-row { border-radius: 0; }
+.app .bloom-row.on { background: rgba(226, 162, 59, .12); }
+.app .bloom-row.on .bloom-name { color: var(--ink); }
+.app .bloom-box { border-radius: 3px; border-color: #8C8472; }
+.app .bloom-row.on .bloom-box { background: var(--teal); border-color: var(--teal); }
+.app .bloom-bar { border-radius: 2px; background: #C9D6CC; }
+.app .bloom-row.on .bloom-bar { background: var(--amber); }
+.app .bloom-n.ok { background: none; color: var(--teal); border-radius: 0; box-shadow: inset 0 -2px 0 var(--amber); }
+.app .bloom-n.low { color: var(--coral-ink); }
+.app .bee-cards { display: block; margin: 6px 0 10px; }
+.app .bee-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+.app .bee-card h3 { border-top: 0; padding-top: 0; font-size: 20px; margin: 0 0 4px; }
+.app .bee-inputs input { border-radius: 10px; border-color: #B5A88E; background: var(--paper); }
+.app .bee-bar { border-radius: 2px; background: var(--teal-2); opacity: 1; }
+.app .bee-bar.law { background: var(--coral); }
+.app .bee-tabs + .eyebrow, .app .panel > .eyebrow { font: 600 13px/1.3 var(--sans); color: var(--muted); }
+.app .label-pc { display: block; margin-top: 2px; padding: 0; border: 0; border-radius: 0; background: none; font: 500 12px var(--mono); color: var(--muted); }
+.app .chips .chip, .app .chip { border-radius: 12px; corner-shape: squircle; }
