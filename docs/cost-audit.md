@@ -10,8 +10,9 @@ Sample total **$9,180.76**. Nothing in it is Verified yet. Split by how much the
 
 | Status | Dollars | Share |
 |---|---|---|
-| App estimate (no store listing) | $7,115.14 | 78% |
+| Lumberyard quote needed (estimate) | $5,777.50 | 63% |
 | Proposed (placeholder or one-site listing) | $2,065.62 | 22% |
+| App estimate (no store listing) | $1,337.64 | 15% |
 
 Two things stand out. First, most of the money rides on the app's own first price list from Nov 27, not on a Home Depot or Lowe's listing; that includes all the lumber, which is about two-thirds of the total. Second, the total has no sales tax, bulk delivery, or tools (see section 5).
 
@@ -36,16 +37,16 @@ Full table also in `docs/cost-audit-sample.csv`. "Status" is the trust level of 
 
 | Scope | Item | Unit | Qty | Each | Extended | How the quantity is worked out | Price source | Status |
 |---|---|---|---|---|---|---|---|---|
-| bed | Cedar 2×10, 12 ft | EA board (priced per LF x stock length) | 32 | $63.00 | $2,016.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| bed | Cedar 4×4, 14 ft | EA board (priced per LF x stock length) | 4 | $52.50 | $210.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| fence | Cedar 2×8, 8 ft | EA board (priced per LF x stock length) | 1 | $30.00 | $30.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| fence | Cedar 2×8, 12 ft | EA board (priced per LF x stock length) | 9 | $45.00 | $405.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| fence | Cedar 2×8, 14 ft | EA board (priced per LF x stock length) | 5 | $52.50 | $262.50 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| fence | Cedar 2×8, 16 ft | EA board (priced per LF x stock length) | 10 | $60.00 | $600.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
-| fence | Cedar 2×4, 16 ft | EA board (priced per LF x stock length) | 43 | $28.00 | $1,204.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
+| bed | Cedar 2×10, 12 ft | EA board (priced per LF x stock length) | 32 | $63.00 | $2,016.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| bed | Cedar 4×4, 14 ft | EA board (priced per LF x stock length) | 4 | $52.50 | $210.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| fence | Cedar 2×8, 8 ft | EA board (priced per LF x stock length) | 1 | $30.00 | $30.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| fence | Cedar 2×8, 12 ft | EA board (priced per LF x stock length) | 9 | $45.00 | $405.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| fence | Cedar 2×8, 14 ft | EA board (priced per LF x stock length) | 5 | $52.50 | $262.50 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| fence | Cedar 2×8, 16 ft | EA board (priced per LF x stock length) | 10 | $60.00 | $600.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
+| fence | Cedar 2×4, 16 ft | EA board (priced per LF x stock length) | 43 | $28.00 | $1,204.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
 | fence | Cattle panel 50", 16 ft | EA panel | 7 | $40.00 | $280.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
 | fence | Cedar 1×2, 8 ft | EA board (priced per LF x stock length) | 16 | $6.00 | $96.00 | (cut list: pieces packed onto stock boards, least total feet) | Provisional, not yet checked against a listing (2026-11-27) | Proposed (placeholder or one-site listing) |
-| fence | Cedar 4×4, 14 ft | EA board (priced per LF x stock length) | 20 | $52.50 | $1,050.00 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
+| fence | Cedar 4×4, 14 ft | EA board (priced per LF x stock length) | 20 | $52.50 | $1,050.00 | (cut list: pieces packed onto stock boards, least total feet) | Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md) (2026-11-27) | Lumberyard quote needed (estimate) |
 | fence | Pressure-treated 2×6, 8 ft | EA board (priced per LF x stock length) | 1 | $10.64 | $10.64 | (cut list: pieces packed onto stock boards, least total feet) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
 | bed | #10 × 3" exterior screws, box of 75 | EA box | 6 | $12.00 | $72.00 | 384 screws: 3 per board end per face (D9) | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
 | bed | 6 mil poly liner, 10 × 25 ft | EA roll | 2 | $25.00 | $50.00 | 296 sq ft, soil side of boards only | App's first price list (Nov 27) (2026-11-27) | App estimate (no store listing) |
@@ -127,3 +128,15 @@ Check these first. They are 87% of the sample total. Look up the listed item at 
 | 1/2 in galvanized hardware cloth, 19 ga, 24 in × 50 ft (low 24 in of every bay and the gate) | 3 EA | $75.00 each | |
 | Cedar 4×4, 14 ft | 4 EA | $52.50 each | |
 | 1/2 in PVC pipe, 10 ft (bed cover hoop) | 24 EA | $7.56 each | |
+
+## 7. Lumberyard datapoints found 2026-12-17 (NOT entered in the price book)
+
+Read from saved copies of store pages, so dates are unknown to Nov 14 and none is a quote for the Danbury store. Grades differ from what the sheets specify, so treat these as a warning, not a price.
+
+| Item | Price found | Per LF | App uses per LF | Source |
+|---|---|---|---|---|
+| Cedar 2x10 x 8 ft, #3 rough sawn | as low as $93.20 each | $11.65 | $5.25 | Ring's End product page (store selection needed to confirm) |
+| Cedar 2x4, C and better, kiln dried | as low as $7.40 per LF | $7.40 | $1.75 | Ring's End product page |
+| Cedar 4x4 x 8 ft fence post | $169.20 per 2-pack, $84.60 each | $10.58 | $3.75 | Home Depot cedar posts list, copy of Nov 14 |
+
+If figures like these are close, the five cedar lumber lines (now $5,777.50 of the sample, flagged C-YARD in the app) are low by a large factor. A quote from Ring's End or a similar yard for the actual sizes and lengths is the next step. The app now carries these lines as "Lumberyard quote needed" instead of looking like store prices.

@@ -557,14 +557,14 @@ function priceIt(file: GardenFile, packs: PackResult[], counts: Count[], pieces:
       const unitUsd = e ? (pk.member === "panel" ? e.usd : e.usd * ft) : 0;
       const item = pk.member === "panel" ? `${labelFor("panel")}, ${ft} ft` : `${SPECIES_NAME[pk.species]} ${labelFor(pk.member)}, ${ft} ft`;
       lines.push({ sku, item, qty, unit: pk.member === "panel" ? "panels" : "boards", unitUsd, extUsd: unitUsd * qty, scope,
-        price: e ? { region: e.region, asOf: e.asOf, source: e.source, placeholder: !!e.placeholder } : null });
+        price: e ? { region: e.region, asOf: e.asOf, source: e.source, placeholder: !!e.placeholder, channel: e.channel ?? "retail" } : null });
     }
   }
   for (const k of counts) {
     const e = findPrice(prices, k.sku, region);
     const unitUsd = e?.usd ?? 0;
     lines.push({ sku: k.sku, item: k.item, qty: k.qty, unit: k.unit, unitUsd, extUsd: unitUsd * k.qty, scope: k.scope,
-      price: e ? { region: e.region, asOf: e.asOf, source: e.source, placeholder: !!e.placeholder } : null });
+      price: e ? { region: e.region, asOf: e.asOf, source: e.source, placeholder: !!e.placeholder, channel: e.channel ?? "retail" } : null });
   }
   const byScope: Partial<Record<CostScope, number>> = {};
   for (const l of lines) byScope[l.scope] = (byScope[l.scope] ?? 0) + l.extUsd;

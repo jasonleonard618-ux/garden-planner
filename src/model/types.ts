@@ -114,7 +114,7 @@ export type DripTakeoff = {
 };
 export type PathTakeoff = { areaSqFt: number; surface: PathSurface; depthIn: number; volumeCuYd: number; fabricRolls: number; cardboardBoxes: number };
 
-export type CostLine = { sku: string; item: string; qty: number; unit: string; unitUsd: number; extUsd: number; scope: CostScope; price: { region: string; asOf: string; source: string; placeholder: boolean } | null };
+export type CostLine = { sku: string; item: string; qty: number; unit: string; unitUsd: number; extUsd: number; scope: CostScope; price: { region: string; asOf: string; source: string; placeholder: boolean; channel?: "retail" | "lumberyard" } | null };
 
 /** Excellent pergola beam on one side: run from a0 to a1 (inches along the side), two faces of pieces with joints on posts. */
 export type BeamRun = {

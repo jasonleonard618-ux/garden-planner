@@ -4,6 +4,7 @@ d = json.load(open('/tmp/dump.json')); S = {r['name']: r for r in d}
 U = {'boards':'EA board (priced per LF x stock length)','panels':'EA panel','cu yd':'CY','cu ft':'CF','ft':'LF','boxes':'EA box','rolls':'EA roll','bags':'EA bag','sets':'EA set','set':'LS set','kits':'EA kit','kit':'LS kit','packs':'EA pack','posts':'EA post','ea':'EA','tanks':'EA tank','blocks':'EA block','cans':'EA can','gate':'LS gate','pipes':'EA pipe','lb':'LB'}
 def status(l):
     s = l['src'] or ''
+    if l.get('ch') == 'lumberyard': return 'Lumberyard quote needed (estimate)'
     if l['ph']: return 'Proposed (placeholder or one-site listing)'
     if s.startswith('Light & Loam starting estimate'): return 'App estimate (no store listing)'
     if s.startswith('Tractor Supply'): return 'Listing from Tractor Supply/Behlen (not HD/Lowe\'s)'
@@ -73,6 +74,13 @@ o.append('Check these first. They are '+f'{sum(x[5] for x in top)/tot:.0%}'+' of
 o.append('| Line | Qty | Price in the app now | Store price (fill in) |\n|---|---|---|---|')
 for x in top: o.append(f'| {x[1]} | {x[3]:g} {x[2].split(" ")[0] if x[2].startswith("EA") else x[2]} | ${x[4]:,.2f} each | |')
 o.append('')
+o.append('## 7. Lumberyard datapoints found 2026-12-17 (NOT entered in the price book)\n')
+o.append('Read from saved copies of store pages, so dates are unknown to Nov 14 and none is a quote for the Danbury store. Grades differ from what the sheets specify, so treat these as a warning, not a price.\n')
+o.append('| Item | Price found | Per LF | App uses per LF | Source |\n|---|---|---|---|---|')
+o.append('| Cedar 2x10 x 8 ft, #3 rough sawn | as low as $93.20 each | $11.65 | $5.25 | Ring\'s End product page (store selection needed to confirm) |')
+o.append('| Cedar 2x4, C and better, kiln dried | as low as $7.40 per LF | $7.40 | $1.75 | Ring\'s End product page |')
+o.append('| Cedar 4x4 x 8 ft fence post | $169.20 per 2-pack, $84.60 each | $10.58 | $3.75 | Home Depot cedar posts list, copy of Nov 14 |')
+o.append('\nIf figures like these are close, the five cedar lumber lines (now $5,777.50 of the sample, flagged C-YARD in the app) are low by a large factor. A quote from Ring\'s End or a similar yard for the actual sizes and lengths is the next step. The app now carries these lines as "Lumberyard quote needed" instead of looking like store prices.\n')
 open('docs/cost-audit.md','w').write('\n'.join(o))
 ph = sum(x[5] for x in rows if x[9].startswith('Proposed')); print('placeholder $',round(ph,2), 'lines', sum(1 for x in rows if x[9].startswith('Proposed')), 'of', len(rows)); print({k:round(v,2) for k,v in by.items()})
 lum = sum(x[5] for x in rows if 'Cedar' in x[1] or 'Pressure' in x[1] or 'Cattle' in x[1]); print('lumber+panel', lum, lum/tot)

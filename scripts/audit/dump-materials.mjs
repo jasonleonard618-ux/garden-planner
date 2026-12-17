@@ -13,7 +13,7 @@ const out = [];
 for (const r of runs) {
   const g = gardenTakeoff(site, outline, beds, { ...base, ...(r.c ?? {}) }, "2026-12-08");
   out.push({ name: r.name, beds: beds.length, total: g.takeoff.cost.totalUsd, byScope: g.takeoff.cost.byScope,
-    lines: g.takeoff.cost.lines.map((l) => ({ sku: l.sku, item: l.item, qty: l.qty, unit: l.unit, unitUsd: l.unitUsd, extUsd: l.extUsd, scope: l.scope, ph: !!l.price?.placeholder, src: l.price?.source, asOf: l.price?.asOf })),
+    lines: g.takeoff.cost.lines.map((l) => ({ sku: l.sku, item: l.item, qty: l.qty, unit: l.unit, unitUsd: l.unitUsd, extUsd: l.extUsd, scope: l.scope, ph: !!l.price?.placeholder, ch: l.price?.channel, src: l.price?.source, asOf: l.price?.asOf })),
     counts: g.takeoff.counts.map((c) => ({ sku: c.sku, item: c.item, qty: c.qty, from: c.from })),
     packs: g.takeoff.packs.map((k) => ({ key: k.key, member: k.member, species: k.species, boards: k.boards?.length, byLength: k.byLength, pieces: k.boards?.reduce((s, b) => s + b.pieces.length, 0) })) });
 }

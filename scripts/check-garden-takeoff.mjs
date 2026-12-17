@@ -88,6 +88,14 @@ test("stock tanks, pine and in-ground beds price through the model", () => {
   }
 });
 
+test("lumberyard lumber is flagged for a quote (C-YARD) and stays out of the retail placeholder list", () => {
+  const g = gardenTakeoff(site, outline, beds, choices, TODAY);
+  const yard = g.findings.find((f) => f.code === "C-YARD");
+  assert.ok(yard && yard.severity === "warning", "C-YARD warning on the sample");
+  assert.ok(g.takeoff.cost.lines.some((l) => l.price?.channel === "lumberyard"));
+  assert.ok(!g.findings.some((f) => f.code === "C-DATED" && /Cedar 2×10/.test(f.message)), "yard lines are not double-listed as retail placeholders");
+});
+
 test("a validation error blocks the bid form and printed plan", () => {
   const off = [...beds.slice(0, 5), { n: 6, ring: rect(13, 0.5, 4, 8) }];   // bed 6 hangs off the east edge
   const g = gardenTakeoff(site, outline, off, choices, TODAY);

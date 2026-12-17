@@ -14,6 +14,8 @@ export type PriceEntry = {
   source: string;
   asOf: string;             // ISO date
   placeholder?: boolean;
+  /** "retail" (default): a Home Depot or Lowe's shelf item. "lumberyard": cedar and other stock a hardware store does not carry in these lengths; needs a yard quote (Jason 2026-12-17). */
+  channel?: "retail" | "lumberyard";
 };
 export type PriceBook = { version: string; entries: PriceEntry[] };
 
@@ -22,18 +24,19 @@ const B104 = "Tractor Supply (CountyLine) and Behlen Country listings, per sheet
 const TBD = "Provisional, not yet checked against a listing";
 
 /** Lumber is priced per linear foot so any stock length the cut optimizer picks has a price. */
-const lf = (sku: string, item: string, usd: number, source = APP, placeholder = false): PriceEntry =>
-  ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
+const lf = (sku: string, item: string, usd: number, source = APP, placeholder = false, channel?: "lumberyard"): PriceEntry =>
+  ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder, ...(channel ? { channel } : {}) });
+const YARD = "Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md)";
 
 export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-15.1",
+  version: "2026-12-17.1",
   entries: [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
-    lf("cedar-2x10", "Cedar 2×10", 5.25),
-    lf("cedar-2x8", "Cedar 2×8", 3.75),
-    lf("cedar-2x6", "Cedar 2×6", 3.0),
-    lf("cedar-2x4", "Cedar 2×4", 1.75),
-    lf("cedar-4x4", "Cedar 4×4", 3.75),
+    lf("cedar-2x10", "Cedar 2×10", 5.25, YARD, true, "lumberyard"),
+    lf("cedar-2x8", "Cedar 2×8", 3.75, YARD, true, "lumberyard"),
+    lf("cedar-2x6", "Cedar 2×6", 3.0, YARD, true, "lumberyard"),
+    lf("cedar-2x4", "Cedar 2×4", 1.75, YARD, true, "lumberyard"),
+    lf("cedar-4x4", "Cedar 4×4", 3.75, YARD, true, "lumberyard"),
     lf("cedar-1x2", "Cedar 1×2", 0.75, TBD, true),
     lf("pine-2x10", "Untreated pine 2×10", 2.36),
     lf("pine-2x6", "Untreated pine 2×6", 1.35),
