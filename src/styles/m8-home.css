@@ -13,7 +13,7 @@ div.home {
 }
 
 /* intro: the wordmark over the photo, once */
-div.home .intro { background: rgba(16, 36, 29, .95); transition: opacity .9s ease; }
+div.home .intro { background: rgba(16, 36, 29, .28); transition: opacity .9s ease; }
 div.home .intro.leaving { transform: none; }
 div.home .intro-wordmark { height: clamp(64px, 11vw, 130px); width: auto; }
 div.home .intro-skip { border-radius: 12px; corner-shape: squircle; border-color: rgba(250, 247, 240, .4); color: #FAF7F0; }
@@ -69,3 +69,16 @@ div.home .home-foot { font-family: var(--sans); }
   div.home .nav-wordmark { height: 26px; }
   div.home .home-nav nav a:not(.btn) { display: none; }
 }
+
+/* the decided opening: the big wordmark alone over the photo, then it goes and the headline arrives */
+div.home:not(.revealed) .hero-copy, div.home:not(.revealed) .hero-note, div.home:not(.revealed) .home-nav { opacity: 0; }
+div.home .hero-copy, div.home .hero-note, div.home .home-nav { transition: opacity .7s ease .15s; }
+div.home .intro-wordmark { filter: drop-shadow(0 0 0 transparent); }
+@media (prefers-reduced-motion: reduce) { div.home .hero-copy, div.home .hero-note, div.home .home-nav { transition: none; } }
+
+/* hero = the decided opening still: big centred handwriting wordmark over the photo (sun-motion clip to follow) */
+div.home .hero-shade { background: radial-gradient(ellipse at 50% 50%, rgba(16, 36, 29, .5) 0%, rgba(16, 36, 29, .28) 70%); }
+div.home .hero-copy { max-width: none; margin: 0 auto; width: 100%; align-items: center; text-align: center; padding: 96px 24px 80px; }
+div.home .hero-mark { margin: 0; font-size: 0; line-height: 0; }
+div.home .hero-mark img { height: clamp(72px, 13vw, 170px); width: auto; display: block; }
+div.home .hero-copy .home-search { margin-top: 18px; }

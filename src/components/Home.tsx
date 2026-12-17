@@ -15,7 +15,7 @@ const STEPS = [
 
 export default function Home({ skipIntro }: { skipIntro?: boolean }) {
   const [pastHero, setPastHero] = useState(false);
-  const [phase, setPhase] = useState<"intro" | "leaving" | "done">(skipIntro ? "done" : "intro");
+  const [phase, setPhase] = useState<"intro" | "leaving" | "done">("done") // the big wordmark now lives in the hero itself; the old logo intro is retired (Jason, Dec 9: wordmark over the photo);
 
   useEffect(() => {
     if (phase !== "intro") return;
@@ -73,8 +73,10 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
         <div className="hero-img" role="img" aria-label="Aerial photo of an example neighborhood" />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <h1>Find the sunniest spot in your yard.<span className="deck">Know what will grow there.</span></h1>
-          <p className="hero-lede">Choose what grows in that sun, lay out the beds and get build plans with a shopping list. Free to try, no sign-up until you save.</p>
+          <h1 className="hero-mark">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/hortara-wordmark.svg" alt="Hortara" />
+          </h1>
           <AddressForm />
         </div>
         <p className="hero-note glass">
@@ -84,8 +86,8 @@ export default function Home({ skipIntro }: { skipIntro?: boolean }) {
 
       <section id="how" className="how">
         <div className="how-head">
-          <h2>A plan drawn on your own yard.</h2>
-          <p className="lede">About fifteen minutes from address to shopping list.</p>
+          <h2>Find the sunniest spot in your yard.</h2>
+          <p className="lede">Know what will grow there, then get a plan drawn on your own yard. About fifteen minutes from address to shopping list.</p>
         </div>
         <div className="how-sticky">
           <div className="how-stage" aria-hidden>
