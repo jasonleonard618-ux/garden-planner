@@ -1,5 +1,6 @@
 "use client";
 
+import { sunnyPatches } from "@/lib/sunnypatch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, measure, ringBbox, ringCenter, terrainStats, toMerc, uid } from "@/lib/geo";
 import { clockOffsetHours, dayWindow, gridCorners, lightAt, pointSunSplit, prepare, SEASON_DATES, sunColor } from "@/lib/shade";
@@ -11,7 +12,7 @@ import { rectAt } from "../HaveSteps";
 import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
 import type { DraftApi, DrawMode } from "../MapView";
 import type { ToolView } from "../GrowTools";
-import type { BuildChoices } from "@/lib/buildOptions";
+import { matOf, type BuildChoices } from "@/lib/buildOptions";
 import type { GardenSite } from "@/lib/gardenTakeoff";
 import { DEFAULT_BEES, type BeeState, type BeeTab } from "../BeesPanel";
 import { DEFAULT_GOALS, type Goals } from "../GoalsStep";
@@ -312,6 +313,13 @@ export function useGardenState(initialQuery?: string) {
     if (sunStats.full >= 80) return { current: sunStats.avgHours, spots: [], fullSun: true };
     return { ...sunnierSpots(grid.data, objects, place.lat, place.lon, sun.hours, garden, { radiusM: 20, max: 3 }) ?? { current: sunStats.avgHours, spots: [] }, fullSun: false };
   }, [step, sun, garden, grid, sunKey, objects, place, sunStats]);
+  // M16 low-sun path, step 2: open patches with 6 hours of sun anywhere in the measured area (only while the Low sun tab is open).
+  const patchesOn = (step === 7 && growTab === "lowsun") || view === "lowsun";
+  const patches = useMemo(() => {
+    if (!patchesOn || !sun || !garden || grid.state !== "done" || sun.key !== sunKey || !place) return null;
+    return sunnyPatches(grid.data, objects, place.lat, place.lon, sun.hours, garden);
+  }, [patchesOn, sun, garden, grid, sunKey, objects, place]);
+  const patchSpots = useMemo(() => (patches ?? []).map((p) => ({ id: p.id, ring: p.ring, center: p.center, label: `${p.id} · ${fmt(p.hours, 1)} hrs` })), [patches]);
   const mapSpots = useMemo(() => (editing || !spotResult ? [] : spotResult.spots.map((s) => ({ ...s, label: `${s.id} · ${fmt(s.avg, 1)} hrs` }))), [spotResult, editing]);
 
   // ---------- beds, plants, layout ----------
@@ -372,9 +380,10 @@ export function useGardenState(initialQuery?: string) {
     }
     return out;
   }, [myBeds]);
+  const oneTankBeds = matOf(buildC.mat) === "tank" && buildC.tanks === 1;
   const plan = useMemo(() => have
-    ? planBeds(haveRows, picks, { fixed: placements, avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
-    : planBeds(bedRows, picks, { fixed: placements }), [have, haveRows, bedRows, picks, recent, placements]);
+    ? planBeds(haveRows, picks, { fixed: placements, oneTankBeds, avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
+        : planBeds(bedRows, picks, { fixed: placements, oneTankBeds }), [have, haveRows, bedRows, picks, recent, placements, oneTankBeds]);
   const plantSuns = have ? annual.map((x) => x.h) : bedSuns;
   const plantBest = have ? (plantSuns?.length ? Math.max(...plantSuns.map((h) => h ?? 0)) : null) : bestSun;
   // M12: one sun-fit answer per pick (the model's I-PICKS check) and per-bed capacity, from the same plan.
@@ -665,7 +674,7 @@ export function useGardenState(initialQuery?: string) {
     setBeeSheet, buildC, setBuildC, session, cloud, setCloud, kindFilter, setKindFilter, panelRef, treeForm,
     setTreeForm, structForm, setStructForm, choosePlace, loadGrid, onRingComplete, onPoint, measured, tStats, sunKey,
     overlay, study, setStudy, studyMin, setStudyMin, playing, setPlaying, win, minute, studyShot,
-    sunStats, spotResult, mapSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
+    sunStats, spotResult, mapSpots, patches, patchSpots, fitAll, allCols, allSuns, size, wantBeds, fit, bedSuns,
     area, bedRows, bestSun, frost, siteState, gardenSite, have, mySuns, annual, haveRows, recent,
     plan, plantSuns, plantBest, lastYearByBed, placements, setPlacements, placeCrop, plantings, fits, fitOf, capacity, mapBeds, hiveRing, hiveSpots, hiveRings, hiveSun, flyToHive,
     savedOnce, saveState, savedAtMs, finishLater, finished, workStep,

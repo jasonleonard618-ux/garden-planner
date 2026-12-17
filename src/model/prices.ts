@@ -14,6 +14,8 @@ export type PriceEntry = {
   source: string;
   asOf: string;             // ISO date
   placeholder?: boolean;
+  /** "retail" (default): a Home Depot or Lowe's shelf item. "lumberyard": cedar and other stock a hardware store does not carry in these lengths; needs a yard quote (Jason 2026-12-17). */
+  channel?: "retail" | "lumberyard";
 };
 export type PriceBook = { version: string; entries: PriceEntry[] };
 
@@ -22,18 +24,17 @@ const B104 = "Tractor Supply (CountyLine) and Behlen Country listings, per sheet
 const TBD = "Provisional, not yet checked against a listing";
 
 /** Lumber is priced per linear foot so any stock length the cut optimizer picks has a price. */
-const lf = (sku: string, item: string, usd: number, source = APP, placeholder = false): PriceEntry =>
-  ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder });
+const lf = (sku: string, item: string, usd: number, source = APP, placeholder = false, channel?: "lumberyard"): PriceEntry =>
+  ({ sku, item, unit: "lin ft", usd, region: "US", source, asOf: "2026-11-27", placeholder, ...(channel ? { channel } : {}) });
+const YARD = "Lumberyard stock. The app's Nov 27 starting estimate; a yard quote is needed (see docs/cost-audit.md)";
 
-export const DEFAULT_PRICES: PriceBook = {
-  version: "2026-12-15.1",
-  entries: [
+const BASE_ENTRIES: PriceEntry[] = [
     // lumber, per linear foot (from the app's per-board prices: $42 per 8 ft cedar 2×10 = $5.25/ft, etc.)
-    lf("cedar-2x10", "Cedar 2×10", 5.25),
-    lf("cedar-2x8", "Cedar 2×8", 3.75),
-    lf("cedar-2x6", "Cedar 2×6", 3.0),
-    lf("cedar-2x4", "Cedar 2×4", 1.75),
-    lf("cedar-4x4", "Cedar 4×4", 3.75),
+    lf("cedar-2x10", "Cedar 2×10", 5.25, YARD, true, "lumberyard"),
+    lf("cedar-2x8", "Cedar 2×8", 3.75, YARD, true, "lumberyard"),
+    lf("cedar-2x6", "Cedar 2×6", 3.0, YARD, true, "lumberyard"),
+    lf("cedar-2x4", "Cedar 2×4", 1.75, YARD, true, "lumberyard"),
+    lf("cedar-4x4", "Cedar 4×4", 3.75, YARD, true, "lumberyard"),
     lf("cedar-1x2", "Cedar 1×2", 0.75, TBD, true),
     lf("pine-2x10", "Untreated pine 2×10", 2.36),
     lf("pine-2x6", "Untreated pine 2×6", 1.35),
@@ -113,7 +114,60 @@ export const DEFAULT_PRICES: PriceBook = {
     { sku: "gravel-pea-yd", item: "Pea gravel", unit: "cu yd", usd: 55, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "fabric-3x50", item: "Landscape fabric, 3 × 50 ft", unit: "roll", usd: 25, region: "US", source: APP, asOf: "2026-11-27" },
     { sku: "cardboard-box", item: "Plain brown cardboard, tape removed", unit: "box", usd: 0, region: "US", source: APP + "; free", asOf: "2026-11-27" },
-  ],
+];
+
+
+/**
+ * Market audit, Dec 16 2026 (Jason's sheet hortara-sample-prices-audited.xlsx), applied over the Nov 27 starting estimates.
+ * Rules he set: where we hold better data than the sheet, use ours; a lumberyard (Ring's End) is dearer than Home Depot, so carry the
+ * lower price when one exists; use the grade the build recommends, and the lower grade where no source names one (the sheets name no
+ * cedar grade, so rough or standard grade). `ph: false` = a named store listing or item number; true = a range midpoint ("Est.").
+ * Board prices are per linear foot, so a stock length costs the figure times its length.
+ */
+const AUDIT_DATE = "2026-12-16";
+const A = (usd: number, note: string, ph: boolean, channel?: "retail" | "lumberyard") =>
+  ({ usd, source: `Market audit 2026-12-16 (Jason): ${note}`, asOf: AUDIT_DATE, placeholder: ph, ...(channel ? { channel } : {}) });
+const AUDIT: Record<string, Partial<PriceEntry>> = {
+  "cedar-2x10": A(78.68 / 12, "HD rough green western red cedar #00513, 2x10x12 at $78.68 (estimated from the online list); lower grade, as no source names one", true, "retail"),
+  "cedar-2x8": A(4.25, "regional cedar 2x8, about $34 at 8 ft to $68 at 16 ft (estimate)", true, "lumberyard"),
+  "cedar-2x4": A(24.68 / 16, "HD S4S cedar #281800, 2x4x16 at $24.68 with the 10% discount on 35 or more", false, "retail"),
+  "cedar-4x4": A(169.2 / 2 / 8, "HD western red cedar 4x4x8 sold as a 2-pack at $169.20 = $84.60 a post (saved page, Nov 14); 14 ft is a lumberyard length, so this is a floor", true, "lumberyard"),
+  "cedar-1x2": A(5.98 / 8, "HD select tight knot cedar 7/8x2x8 at $5.98", false, "retail"),
+  "pt-2x6": A(11 / 8, "ground-contact pressure-treated 2x6x8, about $11 (estimate)", true),
+  panel: A(37.99, "Tractor Supply Max 50 10-line #3502077, $37.99 to $42.99 (Tractor Supply, not Home Depot or Lowe's)", false),
+  "screw-3in": A(13.5, "exterior structural screws, 75 ct, about $12 to $15 (estimate)", true),
+  "liner-roll": A(27, "6 mil poly sheeting 10x25, about $24 to $30 (estimate)", true),
+  "topsoil-yd": A(47.5, "CT bulk topsoil, midpoint of $40 to $55 a cu yd, delivery not included (estimate)", true),
+  "compost-yd": A(52.5, "CT bulk compost, midpoint of $45 to $60 a cu yd, delivery not included (estimate)", true),
+  "concrete-80": A(6.47, "HD Quikrete #110180, $6.47 online ($6.98 at local CT stores)", false),
+  "gravel-cuft": A(2.75, "3/4 in crushed gravel, midpoint of $2.00 to $3.50 a cu ft (estimate)", true),
+  "bolt-8": A(4.25, "HDG through-bolt, washers and nut, about $3.50 to $5.00 (estimate)", true),
+  "hanger-2x8": A(4, "Simpson Strong-Tie LUS28Z, about $3.50 to $4.50 (estimate)", true),
+  "hanger-fasteners-100": A(14, "Simpson connector screws, 100 ct, about $12 to $16 (estimate)", true),
+  "ht-wire-ft": A(0.065, "12.5 ga high-tensile wire, about $0.05 to $0.08 a ft (estimate)", true),
+  standoff: A(1.25, "galvanized screw-in offset bracket, about $1.00 to $1.50 (estimate)", true),
+  "wire-strainer": A(5, "in-line ratchet wire strainer, about $4 to $6 (estimate)", true),
+  "crimp-sleeve": A(0.3, "crimp sleeve, 12.5 ga, about $0.25 to $0.35 (estimate)", true),
+  "hex-3x50": A(34.64, "HD Acorn Hardware #PN13650, 1 in x 3 ft x 50 ft", false),
+  "staples-25": A(8, "6 in 11-ga landscape staples, 25 ct, about $7 to $9 (estimate)", true),
+  "hw-cloth-2x50": A(40, "VEVOR HDG 1/2 in 19 ga 24 in x 50 ft, $36.79 to $40.04 online (big-box $60 to $75)", false),
+  "cloth-staples-250": A(8, "1 in HDG poultry staples, 250 ct, about $7.29 to $9.00 (estimate)", true),
+  "fence-staples-lb": A(7, "1 1/2 in HDG fence staples, about $6 to $8 a lb (estimate)", true),
+  "screw-batten-100": A(10, "1 1/4 in exterior screws, 100 ct, about $9 to $11 (estimate)", true),
+  "screw-tails": A(30, "3 in exterior screws, box, about $25 to $35 (estimate)", true),
+  "gate-hw-excellent": A(120, "gate hardware set HW-1 to HW-5, about $100 to $140 (estimate)", true),
+  "pvc-hoop-10": A(4.51, "HD IPEX Sch 40 1/2 in x 10 ft #319692959 ($3.61 each at 8 or more)", false),
+  "deer-net-7x100": A(59.99, "Ace Tenax $69.99 or HD OGETFUUR $49.99; midpoint", false),
+  "drip-head": A(82, "drip head assembly D-101, about $70 to $95 (estimate)", true),
+  "drip-main-50": A(17.5, "1/2 in mainline tubing, 50 ft, about $15 to $20 (estimate)", true),
+  "drip-tee": A(4.25, "tee and 1/2 in riser, about $3.50 to $5.00 (estimate)", true),
+  "drip-emitter-50": A(24, "1/2 in emitter tubing, 12 in spacing, 50 ft, about $20 to $28 (estimate)", true),
+  "drip-fittings": A(6.5, "fittings, end caps and stakes kit, about $5 to $8 (estimate)", true),
+};
+
+export const DEFAULT_PRICES: PriceBook = {
+  version: "2026-12-17.2",
+  entries: BASE_ENTRIES.map((e) => (AUDIT[e.sku] ? { ...e, ...AUDIT[e.sku] } : e)),
 };
 
 /** SKUs that may legitimately cost $0. */

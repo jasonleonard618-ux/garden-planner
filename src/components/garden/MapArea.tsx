@@ -15,7 +15,7 @@ export function MapArea() {
   const {
     flyTo, imagery, setImagery, garden, setGarden, objects, study, step, studyShot, overlay, overlayVisible, place, mode, setMode,
     onRingComplete, onPoint, draftRef, draftCount, setDraftCount, shape, square, editing, setEditing, editBed, myBeds, setMyBeds,
-    beesOpen, hiveSpots, hiveRings, mapSpots, mapBeds, setSunBySeason, win, minute, playing, setPlaying, setStudyMin, season,
+    beesOpen, hiveSpots, hiveRings, mapSpots, patchSpots, mapBeds, setSunBySeason, win, minute, playing, setPlaying, setStudyMin, season,
     drawing, rectMode, toast,
   } = useGarden();
   const [trouble, setTrouble] = useState(false);
@@ -40,7 +40,7 @@ export function MapArea() {
         square={square}
         editRing={editing && step <= 1 ? garden : step === 9 && editBed ? myBeds.find((b) => b.id === editBed)?.ring ?? null : null}
         editRigid={step === 9 && !!editBed}
-        spots={beesOpen ? hiveSpots : mapSpots}
+        spots={beesOpen ? hiveSpots : mapSpots.length ? mapSpots : patchSpots}
         rings={beesOpen ? hiveRings : undefined}
         onEditRing={(r) => {
           if (step === 9 && editBed) { setMyBeds((all) => all.map((b) => (b.id === editBed ? { ...b, ring: r, center: ringCenter(r) } : b))); return; }

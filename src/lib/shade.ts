@@ -3,7 +3,7 @@
 // worker so the page stays responsive.
 import * as SunCalc from "suncalc";
 import type { LngLat, Season, SiteObject, SurfaceGrid } from "./types";
-import { fromMerc, toMerc } from "./geo";
+import { fromMerc, toMerc } from "./geo.ts";
 
 export const SEASON_DATES: Record<Season, { label: string; month: number; day: number; leafOff: boolean }> = {
   spring: { label: "Early spring (Apr 15), leaves off", month: 3, day: 15, leafOff: true },

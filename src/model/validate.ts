@@ -182,13 +182,15 @@ export function validate(file: GardenFile, t: Takeoff, opts: { today?: string; c
   // ---------------- cost
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
   const placeholders = new Set<string>();
+  const yard = new Map<string, number>();
   for (const l of t.cost.lines) {
     if (!l.price) { err("C-PRICED", `No price for "${l.item}".`); continue; }
     if (l.unitUsd === 0 && !FREE_OK.has(l.sku)) err("C-PRICED", `"${l.item}" is priced at $0.`);
     const age = (Date.parse(today) - Date.parse(l.price.asOf)) / 86400000;
     if (age > PRICE_MAX_AGE_DAYS) warn("C-DATED", `The price for "${l.item}" is from ${l.price.asOf}, over ${PRICE_MAX_AGE_DAYS} days old.`);
-    if (l.price.placeholder) placeholders.add(l.item);
+    if (l.price.channel === "lumberyard") yard.set(l.item, l.extUsd); else if (l.price.placeholder) placeholders.add(l.item);
   }
+  if (yard.size) warn("C-YARD", `${yard.size} lumber lines are priced as estimates because a hardware store does not stock them in these sizes; get a lumberyard quote ($${Math.round([...yard.values()].reduce((a, b) => a + b, 0)).toLocaleString("en-US")} of the total): ${[...yard.keys()].join("; ")}.`);
   if (placeholders.size) warn("C-DATED", `${placeholders.size} prices are provisional and not yet checked against a listing: ${[...placeholders].join("; ")}.`);
   const sum = t.cost.lines.reduce((s, l) => s + l.qty * l.unitUsd, 0);
   if (!near(sum, t.cost.totalUsd, 0.005)) err("C-TOTAL", `Line items add to $${sum.toFixed(2)} but the total says $${t.cost.totalUsd.toFixed(2)}.`);

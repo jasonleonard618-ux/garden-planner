@@ -32,13 +32,13 @@ export function rectFromCorners(c: XY[], wIn: number, lIn: number): { at: XY; be
 }
 
 /** What v1 actually saves in `build` (BuildChoices in src/components/BuildPlan.tsx). */
-type BuildV1 = { bed?: string; fence?: string; drip?: boolean; mat?: string; path?: string; water?: string; hives?: number };
+type BuildV1 = { bed?: string; fence?: string; drip?: boolean; mat?: string; path?: string; water?: string; hives?: number; tanks?: number };
 
 function bedTypeV1(build: BuildV1 | undefined, wFt: number, lFt: number): BedType {
   const tier = (WOOD.find((t) => t === build?.bed) ?? "better") as WoodTier;
   const mat = build?.mat ?? "cedar";
   // Plans saved before stock tanks replaced the steel kit read "steel" (same rule as matOf in build.ts).
-  if (mat === "steel" || mat === "tank") return { kind: "stockTank", size: "2x8" as TankSize, perBed: 2 };
+  if (mat === "steel" || mat === "tank") return { kind: "stockTank", size: "2x8" as TankSize, perBed: build?.tanks === 1 ? 1 : 2 };
   if (mat === "ground") return { kind: "inGround", wFt, lFt, moundIn: 6 };
   return { kind: "wood", tier, species: mat === "pine" ? "pine" : "cedar", wFt, lFt };
 }

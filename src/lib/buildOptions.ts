@@ -11,6 +11,8 @@ export type FenceTier = Tier | "none";
 /** What the planner saves in a garden's `build` field. */
 export type BuildChoices = {
   bed: BedTier; fence: FenceTier; drip: boolean; mat?: BedMat; path?: PathKind; water?: Water; hives?: 0 | 1 | 2;
+  /** Stock tank beds: 2 tanks side by side fill the 4 × 8 ft bed (default); 1 tank is half the bed (Jason 2026-12-17). */
+  tanks?: 1 | 2;
   /** M13: the two questions on Your project, the crew and the first build day. The lines below them stay changeable on their own. */
   matters?: Matters; critter?: Critter; crew?: 1 | 2 | 3 | 4; start?: string;
   /** Parts a builder does. A hired part leaves Build it and its materials move to the bid form (frame F09). */

@@ -2,6 +2,7 @@
 
 import { CROPS } from "@/data/crops";
 import { planBeds } from "@/lib/layout";
+import { matOf } from "@/lib/buildOptions";
 import { useGarden } from "../context";
 import { pickBeds } from "../helpers";
 
@@ -13,14 +14,14 @@ const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1
  * and which stay on the plan for next year. It reads the same plantings the timeline uses.
  */
 export function GrowHandoff() {
-  const { fit, fitAll, plantings, picks, plan, allSuns, wantBeds } = useGarden();
+  const { fit, fitAll, plantings, picks, plan, allSuns, wantBeds, buildC } = useGarden();
   if (!fit || !fitAll || fit.beds.length >= fitAll.beds.length || !fit.beds.length) return null;
   const built = fit.beds.length, later = fitAll.beds.length - built;
   const planted = new Set(plantings.map((p) => p.crop));
   const left = picks.filter((id) => !planted.has(id));
   // "Moved here from Bed N": the crop sat in a bed that is waiting for next year in the full layout (frame F20)
   const keep = pickBeds(fitAll.beds, allSuns, wantBeds);
-  const full = planBeds(fitAll.beds.map((b, i) => ({ n: b.n, sun: allSuns?.[i] ?? null })), picks);
+  const full = planBeds(fitAll.beds.map((b, i) => ({ n: b.n, sun: allSuns?.[i] ?? null })), picks, { oneTankBeds: matOf(buildC.mat) === "tank" && buildC.tanks === 1 });
   const keptOriginal = new Set(keep.map((i) => fitAll.beds[i].n));
   const cropsIn = (bed: { north: { crop: { id: string } | null }; south: { crop: { id: string } | null } }) => [bed.north.crop?.id, bed.south.crop?.id].filter((x): x is string => !!x);
   const movedFrom = new Map<string, number>(); // `${new bed n}|${crop}` -> original bed n
