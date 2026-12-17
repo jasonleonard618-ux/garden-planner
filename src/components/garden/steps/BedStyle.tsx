@@ -22,8 +22,12 @@ export function BedStyle() {
   const beds = fit?.beds;
   const totals = useMemo(() => {
     if (!area || !beds?.length) return null;
-    return Object.fromEntries(ORDER.map((k) => [k, gardenTakeoff(gardenSite, area, beds, { ...buildC, mat: k }).total])) as Record<BedMat, number>;
+    return Object.fromEntries(ORDER.map((k) => [k, gardenTakeoff(gardenSite, area, beds, { ...buildC, mat: k, tanks: k === "tank" ? buildC.tanks : undefined }).total])) as Record<BedMat, number>;
   }, [gardenSite, area, beds, buildC]);
+  const tankTotals = useMemo(() => {
+    if (!area || !beds?.length || sel !== "tank") return null;
+    return { 1: gardenTakeoff(gardenSite, area, beds, { ...buildC, mat: "tank", tanks: 1 }).total, 2: gardenTakeoff(gardenSite, area, beds, { ...buildC, mat: "tank", tanks: 2 }).total };
+  }, [gardenSite, area, beds, buildC, sel]);
   if (!beds?.length) return null;
   return (
     <>
@@ -40,7 +44,21 @@ export function BedStyle() {
           </button>
         ))}
       </div>
-      {sel === "tank" && <p className="muted small">A tank bed keeps the 4 × 8 ft footprint, so your crops stay where they are. Tanks fill with half soilless mix and half compost, and get two drip runs each.</p>}
+      {sel === "tank" && (
+        <>
+          <div className="opt-grid" style={{ gridTemplateColumns: "1fr" }} role="radiogroup" aria-label="Tanks per bed">
+            {([2, 1] as const).map((n) => (
+              <button key={n} role="radio" aria-checked={(buildC.tanks === 1 ? 1 : 2) === n} className={(buildC.tanks === 1 ? 1 : 2) === n ? "opt on" : "opt"} onClick={() => setBuildC({ ...buildC, tanks: n })}>
+                <span className="opt-b">
+                  <span className="opt-t"><b>{n === 2 ? "Two tanks per bed (default)" : "One tank per bed"}</b><span className="mono">{tankTotals ? `$${Math.round(tankTotals[n]).toLocaleString("en-US")}` : ""}</span></span>
+                  <small>{n === 2 ? "Two 2 × 8 ft tanks side by side fill the 4 × 8 ft bed, so your crops stay where they are." : "One 2 × 8 ft tank is half a bed. It costs less, and half as much is planted in each bed."}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">Tanks fill with half soilless mix and half compost, and get two drip runs each.</p>
+        </>
+      )}
       {sel === "ground" && <p className="muted small">Beds dug into the ground keep the same footprint. They drain slowly in clay, so test the soil first.</p>}
       <p className="muted small">Prices are the whole garden with this style, fence and watering as you have them now.</p>
     </>

@@ -11,7 +11,7 @@ import { rectAt } from "../HaveSteps";
 import { familyOf, FAMILY_LABEL, ROTATION_YEARS } from "@/data/families";
 import type { DraftApi, DrawMode } from "../MapView";
 import type { ToolView } from "../GrowTools";
-import type { BuildChoices } from "@/lib/buildOptions";
+import { matOf, type BuildChoices } from "@/lib/buildOptions";
 import type { GardenSite } from "@/lib/gardenTakeoff";
 import { DEFAULT_BEES, type BeeState, type BeeTab } from "../BeesPanel";
 import { DEFAULT_GOALS, type Goals } from "../GoalsStep";
@@ -372,9 +372,10 @@ export function useGardenState(initialQuery?: string) {
     }
     return out;
   }, [myBeds]);
+  const oneTankBeds = matOf(buildC.mat) === "tank" && buildC.tanks === 1;
   const plan = useMemo(() => have
-    ? planBeds(haveRows, picks, { fixed: placements, avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
-    : planBeds(bedRows, picks, { fixed: placements }), [have, haveRows, bedRows, picks, recent, placements]);
+    ? planBeds(haveRows, picks, { fixed: placements, oneTankBeds, avoid: (n, c) => { const f = familyOf(c.id); return !c.perennial && !!f && !!recent.get(n)?.has(f); } })
+        : planBeds(bedRows, picks, { fixed: placements, oneTankBeds }), [have, haveRows, bedRows, picks, recent, placements, oneTankBeds]);
   const plantSuns = have ? annual.map((x) => x.h) : bedSuns;
   const plantBest = have ? (plantSuns?.length ? Math.max(...plantSuns.map((h) => h ?? 0)) : null) : bestSun;
   // M12: one sun-fit answer per pick (the model's I-PICKS check) and per-bed capacity, from the same plan.

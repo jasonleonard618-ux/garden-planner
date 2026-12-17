@@ -59,7 +59,7 @@ export function projectLines(g: GardenTakeoff, c: BuildChoices): Line[] {
   out.push({ key: "beds", kicker: "Beds and soil",
     title: mat === "tank" ? "Stock tank beds" : mat === "ground" ? "In-ground beds" : `${BED_TIERS[c.bed].name} ${MATS[mat].name.toLowerCase()} beds`,
     text: mat === "tank" || mat === "ground" ? MATS[mat].sub : `${BED_TIERS[c.bed].summary} Sheet ${bedSheet}.`,
-    detail: `${n} beds, ${c.mat === "tank" ? "2 tanks each" : "4 × 8 ft"}, ${halves(soilCuYd)} cu yd fill`, price: sum("beds", "soil") });
+    detail: `${n} beds, ${c.mat === "tank" ? (c.tanks === 1 ? "1 tank each" : "2 tanks each") : "4 × 8 ft"}, ${halves(soilCuYd)} cu yd fill`, price: sum("beds", "soil") });
   const pk = c.path ?? "chips";
   out.push({ key: "paths", kicker: "Paths", title: PATHS[pk].name, text: PATHS[pk].sub, detail: `${Math.round(t.path.areaSqFt)} sq ft, ${halves(t.path.volumeCuYd)} cu yd`, price: sum("paths") });
   const w = c.water ?? (c.drip ? "drip" : "hand");

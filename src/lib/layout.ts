@@ -1,7 +1,7 @@
 import { CROPS, PAIRINGS, plantsPerSquare, type Crop } from "../data/crops.ts";
 
 export type Half = "north" | "south";
-export type Square = { bed: number; half: Half; sun: number | null; crop: Crop | null; plants: number; lowSun: boolean; repeat?: boolean; manual?: boolean; keptOpen?: boolean };
+export type Square = { bed: number; half: Half; sun: number | null; crop: Crop | null; plants: number; lowSun: boolean; repeat?: boolean; closed?: boolean; manual?: boolean; keptOpen?: boolean };
 /** M12 manual placement: the owner's own choice for a half, keyed `${bed}-${half}`. A crop id places it there; null keeps the half open. */
 export type Placements = Record<string, string | null>;
 export const squareKey = (bed: number, half: Half) => `${bed}-${half}`;
@@ -13,7 +13,7 @@ export type Plan = { beds: { n: number; sun: number | null; north: Square; south
  * sunniest beds first; tall crops go in the north square so they don't shade the rest; crops
  * with a trial-backed pairing go in the same bed as their partner when there's room.
  */
-export function planBeds(beds: { n: number; sun: number | null }[], picks: string[], opts?: { avoid?: (bed: number, crop: Crop) => boolean; fixed?: Placements }): Plan {
+export function planBeds(beds: { n: number; sun: number | null }[], picks: string[], opts?: { avoid?: (bed: number, crop: Crop) => boolean; fixed?: Placements; oneTankBeds?: boolean }): Plan {
   // Rotation: a crop whose family grew in a bed in the last few years goes elsewhere when it can.
   const avoid = opts?.avoid ?? (() => false);
   const crops = picks.map((id) => CROPS.find((c) => c.id === id)).filter(Boolean) as Crop[];
@@ -22,12 +22,14 @@ export function planBeds(beds: { n: number; sun: number | null }[], picks: strin
     north: { bed: b.n, half: "north" as const, sun: b.sun, crop: null, plants: 0, lowSun: false } as Square,
     south: { bed: b.n, half: "south" as const, sun: b.sun, crop: null, plants: 0, lowSun: false } as Square,
   }));
+  // One stock tank per bed (2 × 8 ft) is half of the 4 × 8 ft bed: the south half cannot be planted.
+  if (opts?.oneTankBeds) for (const b of out) Object.assign(b.south, { keptOpen: true, closed: true });
   // The owner's own placements go in first and are never moved; crops they placed aren't placed again.
   const fixed = opts?.fixed ?? {};
   const placedByHand = new Set<string>();
   for (const b of out) for (const sq of [b.north, b.south]) {
     const k = squareKey(b.n, sq.half);
-    if (!(k in fixed)) continue;
+    if (sq.closed || !(k in fixed)) continue;
     const id = fixed[k];
     if (id === null) { sq.keptOpen = true; continue; }
     const c = crops.find((x) => x.id === id);
@@ -85,7 +87,7 @@ export function bedCapacity(plan: Plan): { beds: BedCapacity[]; full: number; wi
   const beds = plan.beds.map((b) => {
     const sqs = [b.north, b.south];
     const crops = [...new Map(sqs.filter((s) => s.crop).map((s) => [s.crop!.id, s.crop!])).values()];
-    const room = sqs.filter((s) => !s.crop).map((s) => {
+    const room = sqs.filter((s) => !s.crop && !s.closed).map((s) => {
       const other = sqs.find((x) => x !== s)!.crop;
       return { half: s.half, crop: other, more: other ? plantsPerSquare(other) : 0 };
     });

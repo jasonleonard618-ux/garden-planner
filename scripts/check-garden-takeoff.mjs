@@ -96,6 +96,17 @@ test("lumberyard lumber is flagged for a quote (C-YARD) and stays out of the ret
   assert.ok(!g.findings.some((f) => f.code === "C-DATED" && /Cedar 2×10/.test(f.message)), "yard lines are not double-listed as retail placeholders");
 });
 
+test("stock tanks: two per bed by default, one per bed on request, priced and counted from the model", () => {
+  const two = gardenTakeoff(site, outline, beds, { ...choices, mat: "tank" }, TODAY);
+  const one = gardenTakeoff(site, outline, beds, { ...choices, mat: "tank", tanks: 1 }, TODAY);
+  assert.equal(two.file.beds[0].type.perBed, 2);
+  assert.equal(one.file.beds[0].type.perBed, 1);
+  const tanks = (g) => g.takeoff.cost.lines.filter((l) => l.sku.startsWith("tank-")).reduce((s, l) => s + l.qty, 0);
+  assert.equal(tanks(two), 2 * beds.length);
+  assert.equal(tanks(one), beds.length);
+  assert.ok(one.total < two.total - 3000, `one ${one.total} vs two ${two.total}`);
+});
+
 test("a validation error blocks the bid form and printed plan", () => {
   const off = [...beds.slice(0, 5), { n: 6, ring: rect(13, 0.5, 4, 8) }];   // bed 6 hangs off the east edge
   const g = gardenTakeoff(site, outline, off, choices, TODAY);
