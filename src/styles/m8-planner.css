@@ -65,3 +65,13 @@
 .app .ripe-stages { display: grid; margin: 6px 0 2px; font: 500 12px/1.2 var(--font-mono, "IBM Plex Mono", monospace); text-align: center; }
 .app .ripe-stages.s3 { grid-template-columns: repeat(3, 1fr); }
 .app .ripe-stages.s2 { grid-template-columns: repeat(2, 1fr); }
+
+/* M16 low-sun path: settings in rows, a plain bar for daily light */
+.app .lowsun fieldset { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--rule, #d8d2c0); border-radius: 6px; margin: 0 0 10px; padding: 6px 8px 8px; }
+.app .lowsun legend { font-size: 12px; padding: 0 4px; }
+.app .lowsun fieldset .tab { flex: 0 0 auto; width: auto; padding: 6px 12px; }
+.app .lowsun-bars .ls-bar { width: 100%; height: 10px; background: rgba(0,0,0,.08); margin: 4px 0; }
+.app .lowsun-groups div { margin-bottom: 6px; }
+.app .lowsun-groups dt { font-weight: 600; font-size: 13px; }
+.app .lowsun-groups dd { margin: 0; }
+.app .lowsun h4 { margin: 18px 0 6px; }

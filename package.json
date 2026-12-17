@@ -14,7 +14,8 @@
     "model:takeoff": "node --experimental-strip-types --no-warnings scripts/export-takeoff.ts",
     "test:harvest": "node --experimental-strip-types --no-warnings scripts/check-harvest.mjs",
     "test:week": "node --experimental-strip-types --no-warnings scripts/check-this-week.mjs",
-    "test:takeoff": "node --experimental-strip-types --no-warnings scripts/check-garden-takeoff.mjs"
+    "test:takeoff": "node --experimental-strip-types --no-warnings scripts/check-garden-takeoff.mjs",
+    "test:lowsun": "node --experimental-strip-types --no-warnings scripts/check-low-sun.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

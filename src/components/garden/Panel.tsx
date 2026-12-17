@@ -7,6 +7,7 @@ import "../../styles/m8-planner.css";
 import { Harvest } from "../HarvestTab";
 import { useGarden } from "./context";
 import { LABEL, TOOL_LABEL, barOf } from "./constants";
+import { LowSun } from "../LowSun";
 import { AddressPanel } from "./steps/AddressPanel";
 import { SunPanel } from "./steps/SunPanel";
 import { GoalsPanel } from "./steps/GoalsPanel";
@@ -48,6 +49,7 @@ export function Panel() {
           {view === "problems" && <Problems />}
           {view === "harvest" && <Harvest />}
           {view === "checklist" && <Checklist frost={frost} />}
+          {view === "lowsun" && <LowSun />}
           <div className="stepnav">
             <button className="btn ghost" onClick={() => setView(null)}>Back to step {pos + 1}: {LABEL[step]}</button>
             <span />
