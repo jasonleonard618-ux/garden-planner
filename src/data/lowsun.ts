@@ -2,6 +2,7 @@
  * Low-sun path (M16, storyboard frames LS-00 to LS-05, Nov 28 2026). Every statement names its source; lines marked "ours" are
  * our own choice, not from a source. Light math: DLI = PPFD × hours × 3600 ÷ 1,000,000 (Virginia Tech SPES-720, 2025).
  */
+import { rulesFor } from "./stateRules.ts";
 export const FULL_SUN_HRS = 6;   // UConn, Vegetable Garden Basics: full sun is 6 to 8 hours; most vegetables need at least 6.
 
 export type SunBand = { key: string; title: string; sub: string; head: string; from: number; to: number; groups: { k: string; v: string; tone: "ok" | "no" }[]; tipK: string; tip: string };
@@ -64,6 +65,15 @@ export const CT_FACTS = [
   "Only licensed contractors (E-1 and other odd-numbered licenses) can pull permits and sign contracts. Journeymen (E-2) work for a contractor.",
   "Connecticut has an exemption for owners working on their own single-family home. We could not confirm its exact wording, so ask your town building office what permit and inspection apply before you start. We still recommend a licensed electrician.",
 ];
+export type ElectricalFacts = { name: string; lines: string[]; sources: string[] };
+/** Who may wire the frame, by state: CT here, NY, MA and RI from `stateRules.ts`; any other state gets a pointer to its own rules. */
+export function electricalFacts(state?: string | null): ElectricalFacts {
+  const st = state?.toUpperCase();
+  if (st === "CT") return { name: "Connecticut", lines: CT_FACTS, sources: ["CT Department of Consumer Protection"] };
+  const r = rulesFor(st);
+  if (r) return { name: r.name, lines: r.electrical.map((x) => x.text), sources: [...new Set(r.electrical.map((x) => r.sources[x.src].label))] };
+  return { name: "Your state", lines: ["We don't have your state's electrician rules yet. Ask your town or county building office who may do the work and who pulls the permit."], sources: [] };
+}
 export const E101_LIMITS = [
   "No wiring diagrams, wire sizes or breaker sizes.",
   "No fixture brands until we test a shortlist; E-101 specs fixtures by performance.",
